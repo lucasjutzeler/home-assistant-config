@@ -1,30 +1,20 @@
-# Tableau de bord « Maison 2026 » : vue Sections native, quelques cartes sur mesure.
-# L'ancien tableau « Maison » reste en place tant que celui-ci n'est pas validé.
-lovelace:
-  dashboards:
-    maison-2026:
-      mode: yaml
-      title: Maison 2026
-      icon: mdi:home-modern
-      show_in_sidebar: true
-      filename: lovelace/maison_2026.yaml
-
+# Santé de la maison, store RTS en vraie entité volet, et scripts utilisés par le tableau de bord.
 template:
-  # Santé de la maison : remplace la liste codée en JavaScript dans l'ancien tableau.
-  # Ajouter un appareil = lui mettre le label « Surveillé », rien d'autre.
+  # Santé de la maison : la liste « À surveiller » du tableau de bord, calculée une seule fois ici
+  # (règles dans custom_templates/sante_maison.jinja) au lieu de trois copies en JavaScript.
   - sensor:
       - name: Santé maison
         unique_id: sante_maison
         default_entity_id: sensor.sante_maison
         state: >-
-          {%- from 'sante_maison.jinja' import alertes_sante -%}
-          {{ alertes_sante() | from_json | count }}
+          {%- from 'sante_maison.jinja' import elements_surveillance -%}
+          {{ elements_surveillance() | from_json | count }}
         icon: >-
           {{ 'mdi:shield-check' if this.state in ['0', 'unknown'] else 'mdi:shield-alert' }}
         attributes:
-          details: >-
-            {%- from 'sante_maison.jinja' import alertes_sante -%}
-            {{ alertes_sante() | from_json }}
+          elements: >-
+            {%- from 'sante_maison.jinja' import elements_surveillance -%}
+            {{ elements_surveillance() | from_json }}
 
   # Store RTS : vraie entité volet à partir de l'estimation existante (packages/volet.yaml).
   # Donne le nouveau dialogue de volet de la 2026.12 avec la position estimée.
