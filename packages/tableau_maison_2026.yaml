@@ -1,0 +1,93 @@
+# Tableau de bord « Maison 2026 » : vue Sections native, quelques cartes sur mesure.
+# L'ancien tableau « Maison » reste en place tant que celui-ci n'est pas validé.
+lovelace:
+  dashboards:
+    maison-2026:
+      mode: yaml
+      title: Maison 2026
+      icon: mdi:home-modern
+      show_in_sidebar: true
+      filename: lovelace/maison_2026.yaml
+
+template:
+  # Santé de la maison : remplace la liste codée en JavaScript dans l'ancien tableau.
+  # Ajouter un appareil = lui mettre le label « Surveillé », rien d'autre.
+  - sensor:
+      - name: Santé maison
+        unique_id: sante_maison
+        default_entity_id: sensor.sante_maison
+        state: >-
+          {%- from 'sante_maison.jinja' import alertes_sante -%}
+          {{ alertes_sante() | from_json | count }}
+        icon: >-
+          {{ 'mdi:shield-check' if this.state in ['0', 'unknown'] else 'mdi:shield-alert' }}
+        attributes:
+          details: >-
+            {%- from 'sante_maison.jinja' import alertes_sante -%}
+            {{ alertes_sante() | from_json }}
+
+  # Store RTS : vraie entité volet à partir de l'estimation existante (packages/volet.yaml).
+  # Donne le nouveau dialogue de volet de la 2026.12 avec la position estimée.
+  - cover:
+      - name: Store
+        unique_id: store_rts_estime
+        default_entity_id: cover.store
+        device_class: shade
+        availability: "{{ states('cover.rfy_010203_1') != 'unavailable' }}"
+        position: "{{ states('input_number.volet_position_estimee') | float(0) | round(0) | int }}"
+        state: >-
+          {%- set m = states('input_select.volet_mouvement') -%}
+          {%- set p = states('input_number.volet_position_estimee') | float(0) -%}
+          {{ 'opening' if m == 'montee' else 'closing' if m == 'descente' else 'open' if p > 0 else 'closed' }}
+        open_cover:
+          - action: script.volet_commande
+            data:
+              commande: montee
+        close_cover:
+          - action: script.volet_commande
+            data:
+              commande: descente
+        stop_cover:
+          - action: script.volet_commande
+            data:
+              commande: stop
+
+script:
+  tout_eteindre:
+    alias: Maison · Tout éteindre
+    icon: mdi:power
+    mode: single
+    sequence:
+      - action: light.turn_off
+        continue_on_error: true
+        target:
+          label_id: eclairage_maison
+          entity_id:
+            - light.sejour_abat_jour
+            - light.sejour_iris_coin
+            - light.sejour_iris_tv
+      - action: switch.turn_off
+        continue_on_error: true
+        target:
+          entity_id:
+            - switch.spots
+            - switch.lustre
+      - action: media_player.turn_off
+        continue_on_error: true
+        target:
+          entity_id: media_player.tv_samsung_led65_ue60h7000
+
+  ambiance_tv:
+    alias: Salon · Ambiance TV
+    icon: mdi:television-ambient-light
+    mode: single
+    sequence:
+      - action: light.turn_on
+        target:
+          entity_id:
+            - light.sejour_iris_tv
+            - light.sejour_iris_coin
+            - light.sejour_abat_jour
+        data:
+          brightness_pct: 20
+          transition: 2

@@ -1,0 +1,18 @@
+{#- Santé de la maison : liste les problèmes des entités portant le label « Surveillé ».
+    Utilisé par sensor.sante_maison (packages/tableau_maison_2026.yaml). -#}
+{% macro alertes_sante(label='surveille') -%}
+{%- set ns = namespace(l=[]) -%}
+{%- for s in label_entities(label) | expand -%}
+  {%- set dc = s.attributes.get('device_class') -%}
+  {%- if s.state in ['unavailable', 'unknown'] -%}
+    {%- set ns.l = ns.l + [s.name ~ ' : hors ligne'] -%}
+  {%- elif s.domain == 'update' and s.state == 'on' -%}
+    {%- set ns.l = ns.l + [s.name ~ ' : mise à jour disponible'] -%}
+  {%- elif s.domain == 'sensor' and dc == 'battery' and is_number(s.state) and s.state | float < 20 -%}
+    {%- set ns.l = ns.l + [s.name ~ ' : batterie ' ~ s.state ~ ' %'] -%}
+  {%- elif s.domain == 'binary_sensor' and dc in ['battery', 'problem'] and s.state == 'on' -%}
+    {%- set ns.l = ns.l + [s.name ~ ' : à vérifier'] -%}
+  {%- endif -%}
+{%- endfor -%}
+{{- ns.l | to_json -}}
+{%- endmacro %}
