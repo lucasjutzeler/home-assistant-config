@@ -12,3 +12,9 @@ backups/
 *.log*
 .ha_run.lock
 .shopping_list.json
+# Fichiers générés ou gérés par HACS (réinstallés automatiquement)
+__pycache__/
+*.pyc
+image/
+www/community/
+custom_components/

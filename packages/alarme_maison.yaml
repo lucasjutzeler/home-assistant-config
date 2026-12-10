@@ -341,7 +341,7 @@ automation:
         entity_id:
         - switch.spots
         - switch.lustre
-    - action: cover.open_cover
+    - action: script.volet_commande
       continue_on_error: true
-      target:
-        entity_id: cover.rfy_010203_1
+      data:
+        commande: montee
