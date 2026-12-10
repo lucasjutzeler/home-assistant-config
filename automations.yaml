@@ -1,0 +1,364 @@
+- id: '1794948581229'
+  alias: Reveil lumineux salon
+  description: 'Du lundi au vendredi : lumière progressive de 06h00 à 06h30, ouverture
+    du store à 06h30, extinction des lampes à 08h15. Couleurs conservées. Aucune action
+    le week-end. Désactiver cette automatisation désactive les trois fonctions.'
+  triggers:
+  - trigger: time_pattern
+    seconds: /30
+    id: progression
+  - trigger: time
+    at: 06:30:00
+    id: ouverture_store
+  - trigger: time
+    at: 08:15:00
+    id: extinction
+  - trigger: homeassistant
+    event: start
+    id: redemarrage
+  conditions:
+  - condition: time
+    weekday:
+    - mon
+    - tue
+    - wed
+    - thu
+    - fri
+  - condition: or
+    conditions:
+    - condition: trigger
+      id: extinction
+    - condition: trigger
+      id: ouverture_store
+    - condition: time
+      after: 06:00:00
+      before: 06:30:00
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: extinction
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.sejour_iris_coin
+          - light.sejour_iris_tv
+          - light.sejour_abat_jour
+        data:
+          transition: 0
+    - conditions:
+      - condition: trigger
+        id: ouverture_store
+      sequence:
+      - action: cover.open_cover
+        target:
+          entity_id: cover.rfy_010203_1
+    default:
+    - if:
+      - condition: template
+        value_template: '{{ now().hour == 6 and now().minute == 0 and now().second
+          < 5 }}'
+      then:
+      - action: light.turn_on
+        target:
+          entity_id:
+          - light.sejour_iris_coin
+          - light.sejour_iris_tv
+          - light.sejour_abat_jour
+        data:
+          brightness_pct: 1
+          transition: 0
+      - delay:
+          seconds: 1
+    - action: light.turn_on
+      target:
+        entity_id:
+        - light.sejour_iris_coin
+        - light.sejour_iris_tv
+        - light.sejour_abat_jour
+      data:
+        brightness_pct: '{{ ([100, 1 + 99 * ((as_timestamp(now()) - as_timestamp(today_at(''06:00''))
+          + 30) / 1800)] | min) | round(0) | int }}'
+        transition: '{{ [1, 30 - now().second % 30] | max }}'
+  mode: restart
+- id: '1794949407915'
+  alias: Simulation presence maison
+  description: 'Chaque jour du coucher du soleil à 23h00 : simulation aléatoire toutes
+    les cinq minutes, uniquement si Lucas et Morgane sont absents. Nora ignorée. Localisation
+    inconnue : aucune commande. À 23h00, extinction des cinq éclairages si les deux
+    sont toujours absents. Accueil au retour et fermeture du store gérés séparément.'
+  triggers:
+  - trigger: sun
+    event: sunset
+    id: coucher
+  - trigger: time_pattern
+    minutes: /5
+    seconds: '0'
+    id: cycle
+  - trigger: template
+    value_template: '{{ states(''person.lucas'') not in [''home'', ''unknown'', ''unavailable'',
+      ''''] and states(''person.morgane'') not in [''home'', ''unknown'', ''unavailable'',
+      ''''] }}'
+    id: depart
+  - trigger: time
+    at: '23:00:00'
+    id: fin
+  - trigger: homeassistant
+    event: start
+    id: redemarrage
+  conditions:
+  - condition: template
+    value_template: '{{ states(''person.lucas'') not in [''home'', ''unknown'', ''unavailable'',
+      ''''] and states(''person.morgane'') not in [''home'', ''unknown'', ''unavailable'',
+      ''''] }}'
+  - condition: or
+    conditions:
+    - condition: trigger
+      id: fin
+    - condition: and
+      conditions:
+      - condition: sun
+        after: sunset
+      - condition: time
+        after: '12:00:00'
+        before: '23:00:00'
+  actions:
+  - condition: template
+    value_template: '{{ states(''person.lucas'') not in [''home'', ''unknown'', ''unavailable'',
+      ''''] and states(''person.morgane'') not in [''home'', ''unknown'', ''unavailable'',
+      ''''] }}'
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: fin
+      sequence:
+      - action: homeassistant.turn_off
+        target:
+          entity_id:
+          - light.sejour_iris_tv
+          - light.sejour_iris_coin
+          - light.sejour_abat_jour
+          - switch.spots
+          - switch.lustre
+    default:
+    - condition: sun
+      after: sunset
+    - condition: time
+      after: '12:00:00'
+      before: '23:00:00'
+    - variables:
+        eclairage_choisi: '{% set candidats = expand([''light.sejour_iris_tv'', ''light.sejour_iris_coin'',
+          ''light.sejour_abat_jour'', ''switch.spots'', ''switch.lustre'']) | selectattr(''state'',
+          ''in'', [''on'', ''off'']) | map(attribute=''entity_id'') | list %}
+
+          {{ (candidats + [''pause'']) | random }}'
+    - condition: template
+      value_template: '{{ eclairage_choisi != ''pause'' }}'
+    - condition: template
+      value_template: '{{ states(''person.lucas'') not in [''home'', ''unknown'',
+        ''unavailable'', ''''] and states(''person.morgane'') not in [''home'', ''unknown'',
+        ''unavailable'', ''''] }}'
+    - action: homeassistant.toggle
+      target:
+        entity_id: '{{ eclairage_choisi }}'
+  mode: single
+  max_exceeded: silent
+- id: '1795246648972'
+  alias: Arlo · Absence · Sortie 30 s · Entrée 30 s · Sirène 3 min
+  description: 'Ignore les mouvements pendant 30 secondes après le passage à armed_away.
+    Ensuite : mouvement, popup tablette immédiat à réception HA, 30 secondes pour
+    désarmer, puis sirènes 180 secondes maximum.'
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.aarlo_motion_marchissy
+    to: 'on'
+    id: mouvement
+  - trigger: state
+    entity_id: alarm_control_panel.aarlo_location_home
+    to: armed_away
+    for:
+      seconds: 30
+    id: fin_delai_sortie
+  conditions:
+  - condition: state
+    entity_id: alarm_control_panel.aarlo_location_home
+    state: armed_away
+    for:
+      seconds: 30
+  - condition: state
+    entity_id: binary_sensor.aarlo_motion_marchissy
+    state: 'on'
+  actions:
+  - variables:
+      tablette_browser_id: tablette_maison
+      debut_detection: '{{ as_timestamp(now()) }}'
+  - action: browser_mod.popup
+    continue_on_error: true
+    data:
+      browser_id:
+      - tablette_maison
+      title: Mouvement détecté · Désarmer
+      dismissable: false
+      content:
+        type: alarm-panel
+        entity: alarm_control_panel.aarlo_location_home
+        name: Alarme maison
+        states: []
+  - wait_template: '{{ is_state(''alarm_control_panel.aarlo_location_home'', ''disarmed'')
+      }}'
+    timeout:
+      seconds: '{{ [0, 30 - (as_timestamp(now()) - (debut_detection | float))] | max
+        }}'
+    continue_on_timeout: true
+  - choose:
+    - conditions:
+      - condition: state
+        entity_id: alarm_control_panel.aarlo_location_home
+        state: armed_away
+      sequence:
+      - action: siren.turn_on
+        continue_on_error: true
+        target:
+          entity_id: siren.aarlo_all_arlo_sirens
+        data:
+          duration: 180
+      - wait_template: '{{ is_state(''alarm_control_panel.aarlo_location_home'', ''disarmed'')
+          }}'
+        timeout: 180
+        continue_on_timeout: true
+      - action: siren.turn_off
+        continue_on_error: true
+        target:
+          entity_id: siren.aarlo_all_arlo_sirens
+  - action: browser_mod.close_popup
+    continue_on_error: true
+    data:
+      browser_id:
+      - tablette_maison
+  mode: single
+  max_exceeded: silent
+  trace:
+    stored_traces: 10
+- id: '1795723293869'
+  alias: Maison · Accueil au retour et store du soir
+  description: 'Tous les jours : fermeture du store à 22h30 indépendamment des présences.
+    Au retour de Lucas ou Morgane, tous les éclairages de 06h00 à 23h00 ; uniquement
+    les trois lampes du salon de 23h00 à 06h00. Les lumières déjà allumées ne sont
+    pas éteintes. Indépendant de la tuile simulation.'
+  triggers:
+  - trigger: state
+    entity_id:
+    - person.lucas
+    - person.morgane
+    to: home
+    id: retour
+  - trigger: time
+    at: '22:30:00'
+    id: store
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: store
+      sequence:
+      - action: cover.close_cover
+        target:
+          entity_id: cover.rfy_010203_1
+    - conditions:
+      - condition: trigger
+        id: retour
+      - condition: template
+        value_template: '{{ trigger.from_state is not none and trigger.from_state.state
+          not in [''home'', ''unknown'', ''unavailable'', ''''] }}'
+      sequence:
+      - choose:
+        - conditions:
+          - condition: time
+            after: '23:00:00'
+            before: 06:00:00
+          sequence:
+          - action: light.turn_on
+            target:
+              entity_id:
+              - light.sejour_iris_tv
+              - light.sejour_iris_coin
+              - light.sejour_abat_jour
+        default:
+        - action: light.turn_on
+          continue_on_error: true
+          target:
+            entity_id: all
+        - action: switch.turn_on
+          target:
+            entity_id:
+            - switch.spots
+            - switch.lustre
+  mode: queued
+  max: 5
+- id: '1795724690154'
+  alias: Tablette Lenovo - Luminosité jour et nuit
+  description: 'Fully Kiosk : écran actif à 100 %. Repos après 30 s : 50 % de 06h30
+    à 20h00, 10 % la nuit. Sortie du repos sur mouvement gérée localement par Fully.
+    Désactiver cette automatisation suspend les changements horaires, pas la détection
+    locale.'
+  triggers:
+  - trigger: time
+    at: 06:30:00
+  - trigger: time
+    at: '20:00:00'
+  - trigger: homeassistant
+    event: start
+  - trigger: state
+    entity_id: automation.tablette_lenovo_luminosite_jour_et_nuit
+    from: 'off'
+    to: 'on'
+  - trigger: state
+    entity_id: number.lenovo_tab_m10_hd_luminosite_de_l_economiseur_d_ecran
+    from: unavailable
+  conditions: []
+  actions:
+  - wait_template: '{{ states(''number.lenovo_tab_m10_hd_luminosite_de_l_economiseur_d_ecran'')
+      not in [''unknown'',''unavailable''] }}'
+    timeout: 00:02:00
+    continue_on_timeout: false
+  - action: number.set_value
+    target:
+      entity_id: number.lenovo_tab_m10_hd_luminosite_de_l_ecran
+    data:
+      value: 255
+  - action: number.set_value
+    target:
+      entity_id: number.lenovo_tab_m10_hd_luminosite_de_l_economiseur_d_ecran
+    data:
+      value: '{{ 128 if today_at(''06:30'') <= now() < today_at(''20:00'') else 26
+        }}'
+  - action: number.set_value
+    target:
+      entity_id: number.lenovo_tab_m10_hd_minuterie_de_l_economiseur_d_ecran
+    data:
+      value: 30
+  - action: number.set_value
+    target:
+      entity_id: number.lenovo_tab_m10_hd_minuterie_d_extinction_de_l_ecran
+    data:
+      value: 0
+  - action: switch.turn_on
+    target:
+      entity_id:
+      - switch.lenovo_tab_m10_hd_detection_de_mouvement
+      - switch.lenovo_tab_m10_hd_ecran
+  mode: restart
+- id: '1795976803282'
+  alias: Tablette Lenovo - Redemarrage Fully minuit
+  description: Redémarre Fully Kiosk chaque jour à minuit.
+  triggers:
+  - trigger: time
+    at: 00:00:00
+  conditions: []
+  actions:
+  - action: button.press
+    target:
+      entity_id: button.lenovo_tab_m10_hd_redemarrer_le_navigateur
+  mode: single

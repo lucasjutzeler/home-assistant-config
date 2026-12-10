@@ -1,0 +1,131 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Swiss Lottery",
+        "description": "Shows the published results of a Swisslos game – the latest draw, the jackpot and the next draw – and checks your own tickets against them. Add the integration once per game.",
+        "data": {
+          "game": "Game",
+          "tickets": "Your tickets (optional, one per line)"
+        },
+        "data_description": {
+          "tickets": "Main numbers followed by the bonus number(s), for example «4 11 19 27 33 41 + 5» for Swiss Lotto (6 numbers + lucky number), «3 17 24 38 46 + 2 9» for EuroMillions (5 numbers + 2 stars) or «4 8 15 16 23 38 + 1» for EuroDreams (6 numbers + dream number). Commas work too; without a «+» the last number(s) count as the bonus. Tickets can be changed later under Configure."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "swisslos.ch could not be reached. Check the internet connection and try again.",
+      "invalid_page": "The results page of swisslos.ch does not have the expected structure. The integration may need an update.",
+      "ticket_count": "Ticket «{line}» has the wrong number of picks for this game.",
+      "ticket_duplicate": "Ticket «{line}» contains the same number twice.",
+      "ticket_range": "Ticket «{line}» contains a number outside the allowed range.",
+      "ticket_too_many": "At most {line} tickets per game."
+    },
+    "abort": {
+      "already_configured": "This game is already set up. Change its tickets under Configure."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Tickets – {game}",
+        "description": "One ticket per line: the main numbers, then «+» and the bonus number(s). Leave empty to track the draws without tickets.",
+        "data": {
+          "tickets": "Your tickets"
+        }
+      }
+    },
+    "error": {
+      "ticket_count": "Ticket «{line}» has the wrong number of picks for this game.",
+      "ticket_duplicate": "Ticket «{line}» contains the same number twice.",
+      "ticket_range": "Ticket «{line}» contains a number outside the allowed range.",
+      "ticket_too_many": "At most {line} tickets per game."
+    }
+  },
+  "selector": {
+    "game": {
+      "options": {
+        "swisslotto": "Swiss Lotto (6 of 42 + lucky number, Wednesday and Saturday)",
+        "euromillions": "EuroMillions (5 of 50 + 2 stars, Tuesday and Friday)",
+        "eurodreams": "EuroDreams (6 of 40 + dream number, Monday and Thursday)"
+      }
+    }
+  },
+  "triggers": {
+    "ticket_won": {
+      "name": "A ticket has won",
+      "description": "Triggers when the latest draw pays out on at least one of your tickets. The winning tickets with rank and prize are attributes of the win sensor.",
+      "fields": {
+        "behavior": {
+          "name": "Trigger when"
+        },
+        "for": {
+          "name": "For at least"
+        }
+      }
+    },
+    "draw_published": {
+      "name": "A draw was published",
+      "description": "Triggers when Swisslos publishes a new draw of the game (the draw date changes).",
+      "fields": {
+        "behavior": {
+          "name": "Trigger when"
+        },
+        "for": {
+          "name": "For at least"
+        }
+      }
+    },
+    "jackpot_crossed_threshold": {
+      "name": "Jackpot crossed a threshold",
+      "description": "Triggers when the jackpot of the next draw crosses the configured amount in CHF.",
+      "fields": {
+        "behavior": {
+          "name": "Trigger when"
+        },
+        "for": {
+          "name": "For at least"
+        },
+        "threshold": {
+          "name": "Jackpot"
+        }
+      }
+    }
+  },
+  "conditions": {
+    "ticket_has_won": {
+      "name": "A ticket has won",
+      "description": "Tests if the latest draw pays out on at least one of your tickets.",
+      "fields": {
+        "behavior": {
+          "name": "Condition passes if"
+        },
+        "for": {
+          "name": "For at least"
+        }
+      }
+    },
+    "no_ticket_has_won": {
+      "name": "No ticket has won",
+      "description": "Tests if none of your tickets won the latest draw.",
+      "fields": {
+        "behavior": {
+          "name": "Condition passes if"
+        },
+        "for": {
+          "name": "For at least"
+        }
+      }
+    }
+  },
+  "issues": {
+    "unreachable": {
+      "title": "Swiss Lottery: data service unreachable",
+      "description": "The service at {host} has not answered for several refreshes in a row. Check your internet connection; if it is fine, the service itself is down. The entities stay unavailable until then and recover on their own; this notice disappears with the next successful refresh."
+    },
+    "page_changed": {
+      "title": "Swiss Lottery: swisslos.ch page not understood",
+      "description": "The results page of swisslos.ch could not be read for several refreshes in a row ({error}). Swisslos has most likely changed the page; the integration needs an update to follow. The draw entities are unavailable until then. Check the Marketplace for a newer version of Swiss Lottery or report the problem on GitHub; this notice disappears with the next successful refresh."
+    }
+  }
+}

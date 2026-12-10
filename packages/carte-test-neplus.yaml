@@ -1,0 +1,38 @@
+# Ajouter temporairement comme carte manuelle, sans remplacer le dashboard.
+type: custom:button-card
+name: Tester Net+ en popup
+icon: mdi:television-play
+show_name: true
+styles:
+  card:
+    - background: '#303538'
+    - border-radius: 16px
+    - padding: 20px
+  icon:
+    - color: '#e52b78'
+    - width: 48px
+  name:
+    - color: '#e5e8eb'
+    - margin-top: 12px
+tap_action:
+  action: fire-dom-event
+  browser_mod:
+    service: browser_mod.popup
+    data:
+      title: Net+ · Chaînes en direct
+      size: wide
+      dismissable: true
+      content:
+        type: iframe
+        url: https://netplus.tv/#/channel/normal
+        aspect_ratio: 65%
+        allow: autoplay; encrypted-media; fullscreen; picture-in-picture; presentation
+        # Net+ est le site de confiance choisi pour ce test.
+        # Évite que le sandbox de l'iframe bloque la présentation multimédia.
+        disable_sandbox: true
+        card_mod:
+          style: |
+            ha-card { border: none; background: #111; box-shadow: none; }
+            #root { height: 72vh !important; padding-top: 0 !important; }
+hold_action:
+  action: none

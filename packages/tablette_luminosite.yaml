@@ -1,0 +1,24 @@
+# Package Home Assistant : /config/packages/tablette_luminosite.yaml
+# Horaires selon le fuseau horaire configuré dans Home Assistant (Europe/Zurich).
+# Android : luminosité automatique désactivée et modification des paramètres
+# système autorisée pour Home Assistant. Fully : Screen Brightness laissé vide.
+automation:
+  - id: lenovo_luminosite_jour_nuit
+    alias: "Tablette Lenovo - Luminosité jour et nuit"
+    description: "80 % de 06:00 à 20:00, 20 % de 20:00 à 06:00."
+    triggers:
+      - trigger: time
+        at: "06:00:00"
+      - trigger: time
+        at: "20:00:00"
+      - trigger: homeassistant
+        event: start
+    actions:
+      - action: notify.mobile_app_lenovo_tb_x306f
+        data:
+          message: command_screen_brightness_level
+          data:
+            command: "{{ 204 if 6 <= now().hour < 20 else 51 }}"
+            priority: high
+            ttl: 0
+    mode: restart

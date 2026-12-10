@@ -1,0 +1,14 @@
+secrets.yaml
+.storage/
+.cloud/
+.cache/
+.aarlo/
+deps/
+tts/
+backups/
+*.db
+*.db-shm
+*.db-wal
+*.log*
+.ha_run.lock
+.shopping_list.json

@@ -1,0 +1,22 @@
+title: Caméra alarme
+views:
+- title: Direct
+  path: direct
+  icon: mdi:cctv
+  cards:
+  - type: picture-entity
+    entity: camera.aarlo_marchissy
+    name: Marchissy · Direct
+    camera_view: live
+    show_state: true
+  - type: alarm-panel
+    entity: alarm_control_panel.alarmo
+    name: Alarme maison
+    states:
+    - arm_home
+    - arm_away
+  - type: logbook
+    title: Historique alarme
+    hours_to_show: 24
+    entities:
+    - alarm_control_panel.alarmo

@@ -1,0 +1,10 @@
+# Mémorise uniquement le mode choisi. Aucune action sur les équipements.
+input_select:
+  mode_maison:
+    name: Mode maison
+    options:
+    - Maison
+    - Absent
+    - Nuit
+    - Vacances
+    icon: mdi:home-outline

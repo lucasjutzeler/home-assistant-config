@@ -1,0 +1,32 @@
+# À placer dans /config/packages/media_salon.yaml
+# Mémorise uniquement les lectures observées après installation.
+template:
+  - triggers:
+      - trigger: state
+        entity_id: media_player.salon
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ states('media_player.salon') in ['playing', 'paused', 'buffering']
+             and (state_attr('media_player.salon', 'media_title') or '') | trim != '' }}
+    sensor:
+      - name: Derniere lecture salon
+        unique_id: media_salon_derniere_lecture
+        default_entity_id: sensor.derniere_lecture_salon
+        icon: mdi:movie-open
+        state: >-
+          {{ (state_attr('media_player.salon', 'media_title') or '')[:255] }}
+        attributes:
+          titre: "{{ state_attr('media_player.salon', 'media_title') or '' }}"
+          application: "{{ state_attr('media_player.salon', 'app_name') or '' }}"
+          image: >-
+            {% set image = state_attr('media_player.salon', 'entity_picture') or '' %}
+            {% if image.startswith('https://') and '/api/media_player_proxy/' not in image %}
+              {{ image }}
+            {% elif this.attributes.get('titre', '') == state_attr('media_player.salon', 'media_title') %}
+              {{ this.attributes.get('image', '') }}
+            {% else %}
+              {{ '' }}
+            {% endif %}

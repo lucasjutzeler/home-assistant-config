@@ -1,0 +1,2429 @@
+# custom_components/philips_sonicare/coordinator.py
+from __future__ import annotations
+
+import asyncio
+from datetime import datetime, timedelta, timezone
+import logging
+import re
+from typing import Any, Callable
+
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.storage import Store
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.components import bluetooth as ha_bluetooth
+from homeassistant.components.bluetooth import (
+    BluetoothCallbackMatcher,
+    BluetoothScanningMode,
+    async_register_callback,
+)
+
+try:
+    from dbus_fast.aio import MessageBus
+    from dbus_fast import BusType, Message, MessageType
+    HAS_DBUS_FAST = True
+except ImportError:
+    HAS_DBUS_FAST = False
+
+from .transport import (
+    BleakTransport,
+    EspBridgeTransport,
+    SonicareTransport,
+    register_advertisements,
+)
+from .exceptions import ProxyEncryptionError, TransportError
+from .condor_adapter import resolve_brushing_mode
+from .helpers import async_get_own_device
+from .const import (
+    BLUETOOTH_ADAPTER_AUTO,
+    CONF_BLUETOOTH_ADAPTER,
+    DOMAIN,
+    SVC_CONDOR,
+    SVC_BRUSHHEAD,
+    CHAR_BATTERY_LEVEL,
+    CHAR_MODEL_NUMBER,
+    CHAR_SERIAL_NUMBER,
+    CHAR_FIRMWARE_REVISION,
+    CHAR_HARDWARE_REVISION,
+    CHAR_SOFTWARE_REVISION,
+    CHAR_MANUFACTURER_NAME,
+    CHAR_HANDLE_STATE,
+    CHAR_AVAILABLE_ROUTINE_IDS,
+    CHAR_MOTOR_RUNTIME,
+    CHAR_SESSION_ID,
+    CHAR_BRUSHING_MODE,
+    CHAR_BRUSHING_STATE,
+    CHAR_BRUSHING_TIME,
+    CHAR_ROUTINE_LENGTH,
+    CHAR_INTENSITY,
+    CHAR_LATEST_SESSION_ID,
+    CHAR_SESSION_COUNT,
+    CHAR_BRUSHHEAD_SERIAL,
+    CHAR_BRUSHHEAD_DATE,
+    CHAR_BRUSHHEAD_LIFETIME_LIMIT,
+    CHAR_BRUSHHEAD_LIFETIME_USAGE,
+    CHAR_BRUSHHEAD_NFC_VERSION,
+    CHAR_BRUSHHEAD_TYPE,
+    CHAR_BRUSHHEAD_PAYLOAD,
+    CHAR_BRUSHHEAD_RING_ID,
+    CHAR_ERROR_PERSISTENT,
+    CHAR_ERROR_VOLATILE,
+    CHAR_HANDLE_TIME,
+    HANDLE_STATE_RUNNING,
+    KIDS_CHAR_SERVICE_OVERRIDE,
+    is_kids_model,
+    uses_direct_session_read,
+    SENSOR_ENABLE_PRESSURE,
+    SENSOR_ENABLE_TEMPERATURE,
+    SENSOR_ENABLE_GYROSCOPE,
+    CONF_SENSOR_PRESSURE,
+    CONF_SENSOR_TEMPERATURE,
+    CONF_SENSOR_GYROSCOPE,
+    DEFAULT_SENSOR_PRESSURE,
+    DEFAULT_SENSOR_TEMPERATURE,
+    DEFAULT_SENSOR_GYROSCOPE,
+    supports_mode_write,
+    CHAR_SERVICE_MAP,
+    NOTIFICATION_CHARS,
+    POLL_READ_CHARS,
+    LIVE_READ_CHARS,
+    CONF_ADDRESS,
+    CONF_TRANSPORT_TYPE,
+    CONF_SERVICES,
+    CONF_CONDOR_PORTS,
+    CONDOR_DEVICE_PRODUCT,
+    CONDOR_GATING_PORTS,
+    CONDOR_PORT_BRUSHHEAD,
+    condor_serves_port,
+    learned_condor_ports,
+    TRANSPORT_ESP_BRIDGE,
+    TRANSPORT_MQTT_GATEWAY,
+    MIN_BRIDGE_VERSION,
+    CONF_NOTIFY_THROTTLE,
+    DEFAULT_NOTIFY_THROTTLE,
+    CONF_WARN_COUNTERFEIT,
+    CONF_ESP_DEVICE_NAME,
+    CONF_BOND_ADDRESS,
+    CONF_PENDING_IDENTITY,
+    IDF_BOND_LOSS_VERSIONS,
+    IDF_BOND_LOSS_ISSUE_URL,
+    ROTATING_ADDRESS_ISSUE_URL,
+    DEFAULT_WARN_COUNTERFEIT,
+    COUNTERFEIT_DETECTION_DELAY,
+)
+
+_LOGGER = logging.getLogger(__name__)
+_RAW_LOGGER = logging.getLogger(__name__ + ".raw")
+_RAW_LOGGER.setLevel(logging.WARNING)  # silent unless explicitly enabled
+
+# Delay before a failed ESP-bridge setup is retried. The bridge re-offers a
+# connected device every 15 s, so waiting much longer than that only adds
+# dead time.
+ESP_RETRY_DELAY = 20
+# Condor over a stock Bluetooth proxy (#52): pair() timeout, and after how
+# many failed encryptions in a row the repair issue is raised.
+PROXY_PAIR_TIMEOUT = 15
+PROXY_ENCRYPT_ISSUE_AFTER = 3
+# GATT errors that mean the link is not encrypted (ATT 0x05 Insufficient
+# Authentication, 0x0F Insufficient Encryption) as bleak_esphome words them.
+_ATT_ENCRYPTION_ERROR = re.compile(r"\berror=(?:5|15)\b")
+
+STORAGE_VERSION = 1
+# Debounced: brushing sessions update data every second, so the actual disk
+# write lands once, shortly after the burst ends. Store flushes any pending
+# save on HA shutdown by itself.
+STORAGE_SAVE_DELAY = 10
+
+# Live session state is not persisted — the brush is asleep again by the time
+# HA comes back up, so restoring "brushing" would be wrong and would unlock
+# the session-gated sensors (pressure/temperature) with stale values.
+UNPERSISTED_KEYS = {
+    "handle_state",
+    "handle_state_value",
+    "brushing_state",
+    "brushing_state_value",
+    "pressure",
+    "pressure_alarm",
+    "pressure_state",
+    "temperature",
+    # Never restore a stale counterfeit verdict across a restart — re-derive it
+    # from a live serial read instead.
+    "brushhead_counterfeit",
+}
+
+
+def _has_reported_value(value: str | None) -> bool:
+    """True when a Device Information string carries actual content.
+
+    Handles answer characteristics they don't populate in several ways:
+    an empty string, a run of ASCII zeros, or a block of NUL bytes that
+    arrives as "\\x00\\x00…" once decoded. All of them mean "not
+    reported" rather than a value worth putting on the device page —
+    written through, they leave a row with a blank value that reads as
+    broken data.
+    """
+    if not value:
+        return False
+    # Drop anything unprintable (NUL padding, stray control bytes) before
+    # deciding; a field made only of those carries nothing.
+    cleaned = "".join(c for c in value if c.isprintable()).strip()
+    return bool(cleaned) and any(c not in "0:" for c in cleaned)
+
+
+def _storage_key(entry_id: str) -> str:
+    return f"{DOMAIN}.{entry_id}"
+
+
+async def async_remove_stored_data(hass: HomeAssistant, entry_id: str) -> None:
+    """Delete the persisted device data of a removed config entry."""
+    await Store(hass, STORAGE_VERSION, _storage_key(entry_id)).async_remove()
+
+
+def _condor_gate_signature(
+    ports: dict[str, list[str]] | None,
+) -> frozenset[str] | None:
+    """The part of a port set that decides which entities exist.
+
+    Two sets with the same signature produce the same entities, so a change
+    between them never needs a reload.
+    """
+    if ports is None:
+        return None
+    device = set(ports.get(CONDOR_DEVICE_PRODUCT, ()))
+    return frozenset(p for p in CONDOR_GATING_PORTS if p in device)
+
+
+def _condor_ports_shrink(
+    stored: dict[str, list[str]], observed: dict[str, list[str]]
+) -> bool:
+    """True when ``observed`` drops a product or a port ``stored`` had."""
+    for prod, ports in stored.items():
+        if prod not in observed:
+            return True
+        if set(ports) - set(observed[prod]):
+            return True
+    return False
+
+
+class PhilipsSonicareCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+    """Data update coordinator for Philips Sonicare."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        transport: SonicareTransport,
+    ) -> None:
+        """Initialize the coordinator."""
+        self.entry = entry
+        self.address = entry.data.get("address", "unknown")
+        self.transport = transport
+        transport_type = entry.data.get(CONF_TRANSPORT_TYPE)
+        self._is_esp_bridge = transport_type == TRANSPORT_ESP_BRIDGE
+        self._is_mqtt_gateway = transport_type == TRANSPORT_MQTT_GATEWAY
+        # Something between HA and the brush holds the BLE link (ESP bridge
+        # or MQTT gateway): no advertisements to wait for, the brush shows
+        # up as a "connected" event on the transport instead.
+        self._is_gateway = self._is_esp_bridge or self._is_mqtt_gateway
+        if isinstance(transport, EspBridgeTransport):
+            transport.set_build_info_callback(self._on_bridge_build_changed)
+            transport.set_bond_address(entry.data.get(CONF_BOND_ADDRESS))
+            transport.set_identity_callback(self._on_bridge_identity)
+
+        # Protocol selection — Condor (framed, push-based, HX742X+) when
+        # its transport service is in the discovered set, Classic (direct
+        # GATT-per-property) otherwise. The two protocols produce the
+        # same ``coordinator.data`` shape through their respective
+        # adapters, so entity code stays protocol-agnostic.
+        discovered = {s.lower() for s in entry.data.get(CONF_SERVICES, [])}
+        # An MQTT gateway only carries Condor port data.
+        self._use_condor = (
+            SVC_CONDOR.lower() in discovered or self._is_mqtt_gateway
+        )
+        # Counterfeit detection only applies to devices that actually expose a
+        # brush-head NFC service (Classic ``SVC_BRUSHHEAD`` or Condor). Models
+        # without it — e.g. the HX63xx Kids — never report a serial, so the
+        # check would otherwise flag every brushing session as a fake.
+        # On Condor the brush-head data comes from a port, not a service, and
+        # not every handle enumerates it — the HX6600 has no BrushHead port at
+        # all. Until a port list has been learned the service gate applies, so
+        # an entry that has never connected behaves as it did before.
+        self._has_brushhead = SVC_BRUSHHEAD.lower() in discovered or (
+            self._use_condor
+            and condor_serves_port(
+                learned_condor_ports(entry.data),
+                CONDOR_PORT_BRUSHHEAD,
+                default=True,
+            )
+        )
+        # A shrunken port set observed once, awaiting a second identical
+        # observation before it is written. In-memory on purpose — see
+        # _learn_condor_ports.
+        self._pending_condor_ports: dict[str, list[str]] | None = None
+
+        if self._use_condor:
+            from .condor_protocol import CondorProtocol
+            self._protocol = CondorProtocol(
+                transport, link=getattr(transport, "link", None)
+            )
+        else:
+            from .classic_protocol import ClassicProtocol
+            self._protocol = ClassicProtocol(transport)
+
+        # Read options
+        options = entry.options
+        self._poll_chars = list(POLL_READ_CHARS)
+        self._live_chars = list(LIVE_READ_CHARS)
+        self._notify_chars = list(NOTIFICATION_CHARS)
+
+        # Filter by service availability (from setup discovery)
+        services = {s.lower() for s in entry.data.get(CONF_SERVICES, [])}
+        for char, svc in CHAR_SERVICE_MAP.items():
+            if svc.lower() not in services:
+                if char in self._poll_chars:
+                    self._poll_chars.remove(char)
+                if char in self._live_chars:
+                    self._live_chars.remove(char)
+                if char in self._notify_chars:
+                    self._notify_chars.remove(char)
+
+        # Remove 0x4022 for models without mode write — they use 0x4080 for mode
+        model = entry.data.get("model") or ""
+        # The protocol needs the model family to pick the right brushing-mode
+        # decode table (0x4022 mode-id on HX9996/HX999X vs 0x4080 sequential
+        # index elsewhere); the firmware model-number is stable for a paired
+        # device.
+        self._apply_model(model)
+        if not supports_mode_write(model):
+            for charlist in (self._poll_chars, self._live_chars, self._notify_chars):
+                if CHAR_AVAILABLE_ROUTINE_IDS in charlist:
+                    charlist.remove(CHAR_AVAILABLE_ROUTINE_IDS)
+
+        # Kids devices (HX63xx) have fewer chars within available services
+        if model.upper().startswith("HX63"):
+            for char in (CHAR_AVAILABLE_ROUTINE_IDS, CHAR_BRUSHING_STATE):
+                if char in self._poll_chars:
+                    self._poll_chars.remove(char)
+                if char in self._live_chars:
+                    self._live_chars.remove(char)
+                if char in self._notify_chars:
+                    self._notify_chars.remove(char)
+            # Session ID exists but doesn't support notify on Kids firmware
+            if CHAR_SESSION_ID in self._notify_chars:
+                self._notify_chars.remove(CHAR_SESSION_ID)
+
+        self._connection_lock = asyncio.Lock()
+        self._live_task: asyncio.Task | None = None
+        self._live_setup_done = False
+        # transport.disconnect_count as of the last live setup — a later
+        # mismatch means a disconnect/reconnect happened that the monitor
+        # loop never observed (see the connected wait loop).
+        self._setup_disconnect_count = 0
+        self._full_read_done = False
+        self._last_adapter_type: str | None = None
+        # Consecutive failures to encrypt a Condor link through a stock
+        # Bluetooth proxy (#52) — raises the repair issue.
+        self._proxy_encrypt_failures = 0
+        self._unsub_adv_debug = None
+        self._dbus_bus: MessageBus | None = None
+        self._counterfeit_timer_task: asyncio.Task | None = None
+        self._session_task: asyncio.Task | None = None
+        # Sessions whose time could not be established, and how often
+        # that has been tried. Deliberately not persisted: a restart is
+        # as good a moment as any to try the handle again.
+        self._place_attempts: dict[int | None, int] = {}
+        # Highest brushing time seen in the running session. The handle
+        # wipes the reading as it stops, so this is where the duration
+        # of a session survives long enough to be written down.
+        self._session_peak: int = 0
+        # Operations that share the link and would otherwise overlap: the
+        # sensor stream going up or down, and a stored record being fetched.
+        self._link_lock = asyncio.Lock()
+        self._counterfeit_detected: bool = False
+        self._counterfeit_cleanup_done: bool = False
+        # HA >= 2026.5 exposes async_clear_advertisement_history — preferred over
+        # the BlueZ D-Bus RSSI listener for waking on static-ADV devices.
+        self._use_adv_clear = hasattr(
+            ha_bluetooth, "async_clear_advertisement_history"
+        )
+        self._wake_event = asyncio.Event()
+        # Wake REASON for _wake_event: True only when a real ADV/RSSI signal
+        # arrived (_handle_wake). The disconnect callback sets the event too
+        # (to nudge the poll loop), so the reconnect loop must not treat a
+        # bare set event as "device is awake".
+        self._adv_wake = False
+        self._sensor_subscribed = False
+        self._brushhead_read_pending = False
+        self._live_cb: Callable | None = None
+        # Persists the last known device data across HA restarts — the brush
+        # sleeps between sessions, so without this every entity would stay
+        # empty until the next time it is used (mirrors what core's
+        # bluetooth.passive_update_processor store does for passive devices).
+        self._store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, _storage_key(entry.entry_id)
+        )
+
+        _LOGGER.debug(
+            "Initializing coordinator for %s (transport: %s)",
+            self.address,
+            "ESP" if self._is_esp_bridge
+            else "MQTT gateway" if self._is_mqtt_gateway
+            else "Direct BLE",
+        )
+        # Event-driven: no polling. Connect on ADV/D-Bus (Direct BLE)
+        # or ESP "ready" event (ESP bridge).
+        super().__init__(
+            hass,
+            _LOGGER,
+            name=f"Philips Sonicare {self.address}",
+            update_interval=None,
+        )
+
+        # Initial empty dataset
+        self.data = {
+            "battery": None,
+            "firmware": None,
+            "hardware_revision": None,
+            "software_revision": None,
+            "model_number": None,
+            "serial_number": None,
+            "manufacturer_name": None,
+            "available_mode_ids": None,
+            "selected_mode": None,
+            "handle_state": "off",
+            "handle_state_value": None,
+            "brushing_mode": None,
+            "brushing_mode_value": None,
+            "brushing_state": None,
+            "brushing_state_value": None,
+            "intensity": None,
+            "intensity_value": None,
+            "brushing_time": None,
+            "routine_length": None,
+            "session_id": None,
+            "latest_session_id": None,
+            "session_count": None,
+            "motor_runtime": None,
+            "brushhead_lifetime_limit": None,
+            "brushhead_lifetime_usage": None,
+            "brushhead_wear_pct": None,
+            "brushhead_sessions_left": None,
+            "brushhead_serial": None,
+            "brushhead_date": None,
+            "brushhead_nfc_version": None,
+            "brushhead_type": None,
+            "brushhead_payload": None,
+            "brushhead_ring_id": None,
+            "error_persistent": None,
+            "error_volatile": None,
+            "pressure": None,
+            "pressure_alarm": None,
+            "pressure_state": None,
+            "temperature": None,
+            "handle_time": None,
+            "last_seen": None,
+            "brushhead_counterfeit": False,
+        }
+
+    # ------------------------------------------------------------------
+    # Persisted device data
+    # ------------------------------------------------------------------
+
+    def _apply_model(self, model: str) -> None:
+        """Settle everything that depends on which handle this is.
+
+        Called again when the model arrives from a live read rather than
+        from the config entry - a fresh pair has no model stored yet, and a
+        handle left on the defaults would take the wrong path for the rest
+        of its life.
+        """
+        self._protocol.model = model
+        # How a stored record is fetched differs with the handle: selected
+        # and notified, or selected and read.
+        self._protocol.direct_session_read = uses_direct_session_read(model)
+        if is_kids_model(model):
+            # The bridge names a service on every read and write, so it has
+            # to be told where this handle keeps its session characteristics.
+            self.transport.char_service_overrides = dict(KIDS_CHAR_SERVICE_OVERRIDE)
+            # The service filter dropped the characteristic that names the
+            # newest session, because on every other handle it belongs to a
+            # service this one does not have. It is readable here, so it
+            # goes back into the read lists but not the notify list.
+            for charlist in (self._poll_chars, self._live_chars):
+                if CHAR_LATEST_SESSION_ID not in charlist:
+                    charlist.append(CHAR_LATEST_SESSION_ID)
+
+    async def async_load_stored_data(self) -> None:
+        """Merge the persisted device data into the initial dataset.
+
+        Called once during setup, before live monitoring starts, so the
+        entities come up with the last known values instead of empty ones.
+        Live reads overwrite these as soon as the brush is next seen.
+        """
+        stored = await self._store.async_load()
+        if not stored:
+            return
+        restored = {k: v for k, v in stored.items() if k not in UNPERSISTED_KEYS}
+        last_seen = restored.get("last_seen")
+        if isinstance(last_seen, str):
+            try:
+                restored["last_seen"] = datetime.fromisoformat(last_seen)
+            except ValueError:
+                restored.pop("last_seen")
+        # A session record is only worth restoring if it can still be placed
+        # in time. One written before the record carried a start cannot be,
+        # and keeping it would be worse than dropping it: the reconnect below
+        # leaves a record alone once its time is settled, so a shape that no
+        # longer reads would sit there unreadable until somebody brushed
+        # again. Dropped, the handle is simply asked afresh.
+        # Same for one written when a session that could not be dated was
+        # filed anyway: its start is the moment somebody happened to look,
+        # which is a bound and not a time. Dropped rather than shown, and
+        # the handle is asked for it again on the next connect.
+        held = restored.get("last_session") or {}
+        if not held.get("started_at") or held.get("time_source") == "collection":
+            restored.pop("last_session", None)
+        self.data = {**(self.data or {}), **restored}
+        _LOGGER.debug(
+            "Restored %d stored values for %s", len(restored), self.address
+        )
+
+    @callback
+    def async_set_updated_data(self, data: dict[str, Any]) -> None:
+        """Publish new data and schedule a debounced save to disk."""
+        super().async_set_updated_data(data)
+        self._store.async_delay_save(self._data_to_save, STORAGE_SAVE_DELAY)
+
+    @callback
+    def _data_to_save(self) -> dict[str, Any]:
+        """Serialize the persistable subset of ``self.data`` for storage."""
+        data = self.data or {}
+        out = {
+            k: v
+            for k, v in data.items()
+            if not k.startswith("_") and k not in UNPERSISTED_KEYS
+        }
+        if isinstance(out.get("last_seen"), datetime):
+            out["last_seen"] = out["last_seen"].isoformat()
+        return out
+
+    @property
+    def supports_writes(self) -> bool:
+        """True when the active protocol exposes mode / intensity / settings writes.
+
+        Condor's ``PutProps`` lands in a later phase — until then the
+        write-capable select and switch entities stay hidden so a user
+        can't trigger a ``NotImplementedError`` from the UI.
+        """
+        return not self._use_condor
+
+    async def async_start(self) -> None:
+        """Start live monitoring. Call after setup is complete."""
+        if not self._is_gateway:
+            self._start_advertisement_callback()
+            if not self._use_adv_clear:
+                # Fallback for HA < 2026.5 without async_clear_advertisement_history.
+                await self._start_dbus_rssi_listener()
+        self._live_task = self.entry.async_create_background_task(
+            self.hass, self._start_live_monitoring(), "philips_sonicare_monitoring"
+        )
+
+    def _handle_wake(self) -> None:
+        """Handle device wake — set activity to initializing and trigger connect."""
+        if not self.transport.is_connected and self.data:
+            self.data["_connecting"] = True
+            self.async_set_updated_data(self.data)
+        self._adv_wake = True
+        self._wake_event.set()
+
+    def _consume_wake(self) -> None:
+        """Consume a pending wake: event and wake-reason flag together.
+
+        The two form one unit of state — clearing only one of them would
+        desync the reconnect gate.
+        """
+        self._wake_event.clear()
+        self._adv_wake = False
+
+    @callback
+    def _clear_adv_history(self) -> None:
+        """Re-arm advertisement-based wake detection for static-ADV devices.
+
+        habluetooth deduplicates identical advertisements (core#141662), so the
+        registered advertisement callback stops firing after the first packet.
+        Clearing the dedup history makes the next (identical) ADV reach the
+        callback again. Called right before each ADV wait so every reconnect
+        cycle re-opens the guard; no periodic timer needed.
+
+        Replaces the BlueZ D-Bus RSSI listener on HA >= 2026.5. No-op on older
+        HA, which uses _start_dbus_rssi_listener instead.
+        """
+        if self._use_adv_clear:
+            ha_bluetooth.async_clear_advertisement_history(self.hass, self.address)
+
+    def _start_advertisement_callback(self) -> None:
+        """Register HA bluetooth callback for advertisement detection.
+
+        Note: habluetooth filters identical advertisements, so this only fires
+        when advertisement DATA changes (manufacturer_data, service_data,
+        service_uuids, or name). For devices like the Sonicare that send
+        static data, _clear_adv_history re-arms it before each ADV wait (or the
+        D-Bus RSSI listener provides the fallback on HA < 2026.5).
+
+        With a fixed adapter, the wake comes from that adapter's packets
+        only — see _start_fixed_adapter_callback.
+        """
+        if self._start_fixed_adapter_callback():
+            return
+
+        @callback
+        def _advertisement_callback(service_info, change):
+            # Ignore stale/cached history data (fires on registration, and on
+            # BlueZ RSSI-invalidation events for cached devices). Such an
+            # event still re-populated habluetooth's dedup history, spending
+            # the one-shot _clear_adv_history arm — re-open the guard, or the
+            # next real (identical-payload) ADV would be deduplicated away
+            # and this callback would never fire again.
+            if service_info.rssi is not None and service_info.rssi <= -127:
+                _LOGGER.debug("%s: ADV ignored (stale RSSI %s) — re-arming dedup guard", service_info.address, service_info.rssi)
+                self._clear_adv_history()
+                return
+            if not self.transport.is_connected:
+                _LOGGER.info(
+                    "Wake via ADV: %s | RSSI: %s dBm",
+                    service_info.address,
+                    service_info.rssi,
+                )
+            else:
+                _LOGGER.debug(
+                    "ADV while connected: %s | RSSI: %s dBm",
+                    service_info.address,
+                    service_info.rssi,
+                )
+            self._handle_wake()
+
+        self._unsub_adv_debug = async_register_callback(
+            self.hass,
+            _advertisement_callback,
+            BluetoothCallbackMatcher(address=self.address),
+            BluetoothScanningMode.ACTIVE,
+        )
+
+    def _start_fixed_adapter_callback(self) -> bool:
+        """Wake only on packets the fixed adapter itself receives.
+
+        HA's callback delivers one advertisement per change, from whichever
+        scanner the manager prefers — with hci1 fixed, a packet heard by a
+        stronger hci0 would start a connect through an adapter that does
+        not hear the brush. habluetooth's per-packet callback reports every
+        scanner, so the wake can be limited to the fixed one. It is not
+        deduplicated either, so no history clearing is needed. Returns
+        False (fall back to HA's callback) without a fixed adapter or on a
+        core without the per-packet callback.
+        """
+        fixed = self.entry.options.get(CONF_BLUETOOTH_ADAPTER)
+        if not fixed or fixed == BLUETOOTH_ADAPTER_AUTO:
+            return False
+
+        @callback
+        def _on_fixed_adapter_packet(service_info) -> None:
+            if service_info.rssi is not None and service_info.rssi <= -127:
+                return
+            if self._wake_event.is_set() and self._adv_wake:
+                return  # wake already pending; packets come several a second
+            if not self.transport.is_connected:
+                _LOGGER.info(
+                    "Wake via ADV on %s: %s | RSSI: %s dBm",
+                    fixed, service_info.address, service_info.rssi,
+                )
+            self._handle_wake()
+
+        try:
+            self._unsub_adv_debug = register_advertisements(
+                self.address, fixed, _on_fixed_adapter_packet
+            )
+        except LookupError as err:
+            _LOGGER.debug(
+                "%s: no per-packet advertisement callback (%s) — waking on "
+                "any adapter", self.address, err,
+            )
+            return False
+        return True
+
+    async def _start_dbus_rssi_listener(self) -> None:
+        """Listen for BlueZ D-Bus RSSI changes to detect device advertisements.
+
+        habluetooth deduplicates advertisements with identical data
+        (home-assistant/core#141662). Devices like the Sonicare that send
+        unchanged ADV content never trigger HA callbacks after first discovery.
+
+        RSSI changes with every advertisement packet due to signal fluctuation,
+        so BlueZ emits PropertiesChanged even when the ADV payload is identical.
+        This listener catches those RSSI updates as a wake signal.
+        """
+        if not HAS_DBUS_FAST:
+            _LOGGER.debug("dbus-fast not available — D-Bus RSSI listener disabled")
+            return
+
+        try:
+            self._dbus_bus = await MessageBus(bus_type=BusType.SYSTEM).connect()
+        except Exception as err:
+            _LOGGER.warning("D-Bus not available for RSSI wake detection: %s", err)
+            return
+
+        # One device object per adapter: listen on all of them, or only on
+        # the fixed adapter's — an RSSI wake from an adapter the entry
+        # never connects through would only start a doomed connect.
+        from .dbus_pairing import _device_paths_on_adapters, _find_device_paths
+        fixed = self.entry.options.get(CONF_BLUETOOTH_ADAPTER)
+        if fixed == BLUETOOTH_ADAPTER_AUTO:
+            fixed = None
+        try:
+            # Constructed paths cover adapters that have not heard the brush
+            # yet; the ones found by Address cover an object whose path still
+            # carries an older (rotating) address.
+            device_paths = set(await _device_paths_on_adapters(
+                self._dbus_bus, self.address, fixed
+            )) | set(await _find_device_paths(
+                self._dbus_bus, self.address, fixed
+            ))
+        except Exception as err:  # noqa: BLE001 — wake signal is optional
+            _LOGGER.debug("D-Bus RSSI listener: adapter lookup failed: %s", err)
+            device_paths = set()
+        if not device_paths and fixed is None:
+            # No adapter registered yet (e.g. during adapter recovery):
+            # listen where the default adapter will put the device.
+            mac_path = self.address.upper().replace(":", "_")
+            device_paths = {f"/org/bluez/hci0/dev_{mac_path}"}
+            _LOGGER.debug(
+                "No BlueZ adapter found, using default path: %s", device_paths
+            )
+        if not device_paths:
+            _LOGGER.debug(
+                "No local adapter to listen on — D-Bus RSSI listener disabled"
+            )
+            return
+
+        def _on_message(msg: Message) -> None:
+            if msg.message_type != MessageType.SIGNAL:
+                return
+            if msg.member != "PropertiesChanged":
+                return
+            if msg.path not in device_paths:
+                return
+            body = msg.body
+            if len(body) >= 2 and "RSSI" in body[1]:
+                rssi = body[1]["RSSI"].value
+                if not self.transport.is_connected:
+                    _LOGGER.info("Wake via D-Bus RSSI: %s from %s", rssi, self.address)
+                else:
+                    _LOGGER.debug("D-Bus RSSI while connected: %s from %s", rssi, self.address)
+                self._handle_wake()
+
+        self._dbus_bus.add_message_handler(_on_message)
+
+        for device_path in sorted(device_paths):
+            await self._dbus_bus.call(Message(
+                destination="org.freedesktop.DBus",
+                path="/org/freedesktop/DBus",
+                interface="org.freedesktop.DBus",
+                member="AddMatch",
+                signature="s",
+                body=[
+                    f"type='signal',"
+                    f"interface='org.freedesktop.DBus.Properties',"
+                    f"member='PropertiesChanged',"
+                    f"path='{device_path}'"
+                ],
+            ))
+
+        _LOGGER.info(
+            "D-Bus RSSI listener active for %s (%s)",
+            self.address, ", ".join(sorted(device_paths)),
+        )
+
+    # ------------------------------------------------------------------
+    # Called automatically by the coordinator (polling — ESP bridge only)
+    # ------------------------------------------------------------------
+    async def _async_update_data(self) -> dict[str, Any]:
+        """Fetch data via polling (ESP bridge) or return cached data (Direct BLE)."""
+
+        # No polling — all data comes from live monitoring
+        return self.data or {}
+
+    # ------------------------------------------------------------------
+    # Shared processing for poll + live
+    # ------------------------------------------------------------------
+    def _process_results(self, results: dict[str, bytes | None]) -> dict[str, Any]:
+        """Classic path: decode GATT bytes then apply shared post-processing.
+
+        Wire-format decoding lives in :meth:`ClassicProtocol.parse_results`;
+        the Condor path produces the same parsed shape through its own
+        adapter, so both call into :meth:`_apply_parsed` for the shared
+        bookkeeping.
+        """
+        if not any(v is not None for v in results.values()):
+            return self.data
+        parsed = self._protocol.parse_results(results)
+        return self._apply_parsed(parsed)
+
+    def _apply_parsed(self, parsed: dict[str, Any]) -> dict[str, Any]:
+        """Merge a parsed partial dict into ``self.data`` with side-effects.
+
+        Layers on top of the raw merge: sensor-stream gating for Classic
+        (keyed off ``brushing_state``), brush-head wear derivation,
+        last-seen bookkeeping, and device-registry sync on model/firmware
+        changes. Callers pass the output back through
+        :meth:`async_set_updated_data` once they've confirmed a state
+        transition is worth publishing.
+        """
+        old = self.data or {}
+        new_data = old.copy()
+        new_data.update(parsed)
+        self._track_session(old, new_data)
+
+        # Condor RoutineStatus.Mode is a position into the device's static
+        # RoutineIDs list, not a routine id — resolve it against the list we
+        # learned from the Sonicare port (persisted in new_data). Translate
+        # only a freshly-arrived position from ``parsed`` so we never re-index
+        # an already-resolved routine id on a later delta.
+        if self._use_condor and "brushing_mode_value" in parsed:
+            resolved = resolve_brushing_mode(
+                new_data.get("routine_ids"), parsed["brushing_mode_value"]
+            )
+            if resolved is not None:
+                new_data["brushing_mode_value"], new_data["brushing_mode"] = resolved
+
+        # Sensor stream gates on brushing_state for both protocols. Classic
+        # toggles the CCCD subscribe on the sensor char; Condor toggles the
+        # enable register plus a Subscribe on the ``SensorData.b`` port — both
+        # behind the same session gate via ``start_sensor_stream``.
+        if "brushing_state" in parsed:
+            old_state = old.get("brushing_state")
+            new_state = parsed["brushing_state"]
+            if new_state != old_state:
+                if new_state == "on" and not self._sensor_subscribed:
+                    self.hass.async_create_task(self._subscribe_sensor_data())
+                elif old_state == "on":
+                    # The sensor teardown belongs to the session ending and
+                    # to nothing else - it must happen whatever the handle
+                    # is, and whether or not a record is being fetched.
+                    if self._sensor_subscribed:
+                        self.hass.async_create_task(self._unsubscribe_sensor_data())
+                    self._file_observed_session(new_data)
+                    self._start_session_end_task()
+
+        # Counterfeit brush head detection
+        self._update_counterfeit(old, new_data)
+
+        # The handle's own record of the session that just finished, and of
+        # any it ran while nobody was connected.
+        self._update_stored_session(old, new_data, parsed)
+
+        # Derived: brush head wear percentage
+        limit = new_data.get("brushhead_lifetime_limit")
+        usage = new_data.get("brushhead_lifetime_usage")
+        if limit and usage is not None and limit > 0:
+            new_data["brushhead_wear_pct"] = min(round(usage / limit * 100, 1), 100.0)
+            # Estimated sessions left on the head: remaining lifetime seconds
+            # divided by the handle's routine length (120 s when unknown).
+            routine = new_data.get("routine_length") or 120
+            new_data["brushhead_sessions_left"] = max(0, (limit - usage) // routine)
+        elif usage == 0 and self._is_valid_serial(
+            new_data.get("brushhead_serial")
+        ):
+            # usage 0 only means "brand-new head" while a head is actually
+            # attached (valid serial); a bare handle reports usage 0 too.
+            new_data["brushhead_wear_pct"] = 0.0
+
+        # A bare handle answers the type characteristic with 0x00, which is
+        # also the Clean family code. A genuine Clean-family head always
+        # carries a readable chip, so type 0 without a valid serial is an
+        # empty reading, not a head. Other type codes stay untouched.
+        if new_data.get("brushhead_type") == "adaptive_clean" and not self._is_valid_serial(
+            new_data.get("brushhead_serial")
+        ):
+            new_data["brushhead_type"] = None
+
+        # Change detection: only update last_seen when data actually changed
+        # or every 30s as heartbeat for availability tracking
+        changed = any(
+            new_data.get(k) != old.get(k)
+            for k in new_data
+            if k != "last_seen"
+        )
+
+        now = datetime.now(timezone.utc)
+        last = old.get("last_seen")
+        if changed or last is None or (now - last).total_seconds() >= 30:
+            new_data["last_seen"] = now
+        else:
+            new_data["last_seen"] = last
+
+        # Device registry: only update when identity data actually changed
+        model = new_data.get("model_number")
+        firmware = new_data.get("firmware")
+        serial = new_data.get("serial_number")
+        hardware = new_data.get("hardware_revision")
+        # Keep the protocol's mode-decode table in sync if we learn the model
+        # from a live read (covers fresh pairs whose entry had no model yet).
+        if model and not self._use_condor and self._protocol.model != model:
+            self._apply_model(model)
+        # A pairing that could not read the model stores an empty one, and the
+        # model-gated platforms (mode/intensity selects) then never set up.
+        # Store the live-read model once and reload so they appear.
+        if model and not self.entry.data.get("model"):
+            _LOGGER.info(
+                "%s: storing model %s read from the device; reloading the entry",
+                self.address, model,
+            )
+            self.hass.config_entries.async_update_entry(
+                self.entry, data={**self.entry.data, "model": model}
+            )
+            self.hass.config_entries.async_schedule_reload(self.entry.entry_id)
+        if changed and (model or firmware or serial or hardware):
+            dev_reg = dr.async_get(self.hass)
+            device = async_get_own_device(
+                dev_reg, self.address, self.entry.entry_id
+            )
+            if device:
+                resolved_model = model or "Philips Sonicare"
+                updates: dict[str, str] = {}
+                if device.model != resolved_model:
+                    updates["model"] = resolved_model
+                # Only ever fill a field we actually read — a partial read
+                # must not wipe what an earlier one established.
+                if firmware and device.sw_version != firmware:
+                    updates["sw_version"] = firmware
+                if _has_reported_value(serial):
+                    if device.serial_number != serial:
+                        updates["serial_number"] = serial
+                elif device.serial_number and not _has_reported_value(
+                    device.serial_number
+                ):
+                    # An earlier version wrote a padding-only answer through;
+                    # clear it so the page stops showing a blank value.
+                    updates["serial_number"] = None
+                if _has_reported_value(hardware) and device.hw_version != hardware:
+                    updates["hw_version"] = hardware
+                if updates:
+                    dev_reg.async_update_device(device.id, **updates)
+
+        return new_data
+
+    # ------------------------------------------------------------------
+    # Counterfeit brush head detection
+    # ------------------------------------------------------------------
+
+    def _is_valid_serial(self, serial: str | None) -> bool:
+        """True when the serial represents a successfully-read NFC chip.
+
+        An all-zero serial means no chip was read — either no head is
+        attached or the head carries no readable chip. Its byte length
+        varies per model (7 or 8 bytes), so match the pattern, not a
+        fixed string.
+        """
+        return serial is not None and any(c not in "0:" for c in serial)
+
+    def _looks_counterfeit(self, data: dict) -> bool:
+        """True when the serial indicates no valid NFC chip was read.
+
+        Type is intentionally not checked — non-genuine heads sometimes
+        report a plausible-looking type byte even without a valid serial.
+        """
+        return not self._is_valid_serial(data.get("brushhead_serial"))
+
+    def _update_counterfeit(self, old: dict, new_data: dict) -> None:
+        """Manage the counterfeit detection timer and issue state."""
+        # Honour the user's "warn about counterfeit brush head" preference as a
+        # real off switch: when disabled, turn the whole feature off (sensor
+        # stays False, timer cancelled, any issue cleared) — not just the repair.
+        if not self.entry.options.get(CONF_WARN_COUNTERFEIT, DEFAULT_WARN_COUNTERFEIT):
+            self._cancel_counterfeit_timer()
+            if self._counterfeit_detected or not self._counterfeit_cleanup_done:
+                self._clear_counterfeit_issue()
+            self._counterfeit_detected = False
+            self._counterfeit_cleanup_done = True
+            new_data["brushhead_counterfeit"] = False
+            return
+
+        # Devices without a brush-head NFC service (e.g. HX63xx Kids) never
+        # report a serial — skip detection entirely so we don't flag every
+        # session. Drop any issue an earlier build may have raised, once.
+        if not self._has_brushhead:
+            if not self._counterfeit_cleanup_done:
+                self._counterfeit_cleanup_done = True
+                self._clear_counterfeit_issue()
+            new_data["brushhead_counterfeit"] = False
+            return
+
+        serial = new_data.get("brushhead_serial")
+
+        # Valid serial arrived — cancel timer and clear the alert. The issue
+        # persists in the registry across restarts while _counterfeit_detected
+        # resets to False, so clear once at startup too (cleanup flag) to drop
+        # a stale warning, without spamming async_delete_issue every notify.
+        if self._is_valid_serial(serial):
+            self._cancel_counterfeit_timer()
+            if self._counterfeit_detected or not self._counterfeit_cleanup_done:
+                self._clear_counterfeit_issue()
+            self._counterfeit_detected = False
+            self._counterfeit_cleanup_done = True
+            new_data["brushhead_counterfeit"] = False
+            return
+
+        # Propagate currently-detected state into the new snapshot
+        new_data["brushhead_counterfeit"] = self._counterfeit_detected
+
+        # Only run detection while the serial looks suspect (no valid NFC read)
+        if not self._looks_counterfeit(new_data):
+            self._cancel_counterfeit_timer()
+            return
+
+        brushing_now = (
+            new_data.get("brushing_state") == "on"
+            or new_data.get("handle_state_value") == 2
+        )
+        old_brushing = (
+            old.get("brushing_state") == "on"
+            or old.get("handle_state_value") == 2
+        )
+
+        if brushing_now and not old_brushing:
+            # Brushing just started — begin 30 s countdown
+            self._start_counterfeit_timer()
+        elif not brushing_now and old_brushing:
+            # Brushing stopped before the timer fired — cancel without alerting
+            self._cancel_counterfeit_timer()
+        elif brushing_now and self._counterfeit_timer_task is None and not self._counterfeit_detected:
+            # Already brushing when we (re)connected — start timer if not running
+            self._start_counterfeit_timer()
+
+    # ── Stored sessions ─────────────────────────────────────────────────────
+    # The handle keeps a record of every session it has run. Reading the one
+    # that just finished turns the session summary into what the handle
+    # concluded rather than what happened to be overheard: the timer is wiped
+    # the instant a session ends, so a live reading that arrives a moment too
+    # late reads zero, and one that never arrives leaves nothing at all.
+
+    def _track_session(self, old: dict[str, Any], new_data: dict[str, Any]) -> None:
+        """Keep the running session's highest brushing time.
+
+        The reading is wiped as the handle stops - on the same handle, in the
+        same instant the state says the session is over - so by the time a
+        session end is noticed the timer often reads zero. The peak is the
+        only place the duration survives, and it has to be kept while the
+        session runs rather than read at the end.
+
+        Reset on both starts, because both are real: a handle reporting
+        ``brushing_state`` announces the session, and a Sonicare for Kids
+        only changes handle state. Two sessions can follow each other within
+        a second, and a peak carried across would report the first one's
+        duration for the second.
+        """
+        started = (
+            (new_data.get("brushing_state") == "on" != old.get("brushing_state"))
+            or (new_data.get("handle_state_value") == HANDLE_STATE_RUNNING
+                != old.get("handle_state_value"))
+        )
+        if started:
+            self._session_peak = 0
+        elapsed = new_data.get("brushing_time")
+        if isinstance(elapsed, int) and elapsed > self._session_peak:
+            self._session_peak = elapsed
+
+    def _file_observed_session(self, new_data: dict[str, Any]) -> None:
+        """Write down the session that just ended, from what was watched.
+
+        The handle keeps its own record and that one is better - it is what
+        the device concluded - but it is not there yet, and on some handles
+        it will not be for a while: one files it only as it switches off,
+        and a Sonicare for Kids not until something connects to it again.
+        Until then this is the only account of the session there is, and the
+        alternative is a reading that still describes the session before it.
+
+        Deliberately no session number. The handle reports one a moment
+        *after* the session ends, so whatever is on hand here belongs to an
+        earlier session - and a number invented by counting up would collide
+        with the one the handle later assigns. Absent, and ``source`` says
+        which kind of record this is instead.
+
+        Written into the dict being built rather than published: this runs
+        inside the update cycle, and the merge that follows would overwrite
+        anything set behind its back.
+        """
+        if self._use_condor:
+            return
+        duration = self._session_peak
+        if not duration:
+            # Nothing was watched - a session already running at connect, or
+            # one whose readings never arrived. There is nothing to write
+            # down, and the handle is being asked anyway.
+            return
+        now = datetime.now(timezone.utc)
+        held = new_data.get("last_session") or {}
+        new_data["last_session"] = {
+            "session_id": None,
+            # The last number the handle filed, carried forward: with no
+            # number of its own, that is what says whether an answer the
+            # handle gives later is this session or the one before it.
+            # Persisted with the record, so a restart does not lose it.
+            "previous_id": (held.get("session_id")
+                            if held.get("session_id") is not None
+                            else held.get("previous_id")),
+            "duration": duration,
+            "routine_length": new_data.get("routine_length"),
+            "brushing_mode": new_data.get("brushing_mode"),
+            "intensity": new_data.get("intensity"),
+            "started_at": (now - timedelta(seconds=duration)).isoformat(),
+            # Watched from the inside, so the time needs no reconstruction.
+            "time_source": "session_end",
+            # No counterpart to borrow: the other integration's values for a
+            # session it added up itself name the way the readings reached
+            # it, and there is only one way here. What matters to a reader
+            # is the distinction from `retained_session`.
+            "source": "observed",
+            "superseded": False,
+        }
+        self._session_peak = 0
+        _LOGGER.debug(
+            "%s: observed session filed (%ds), awaiting the handle's own record",
+            self.address, duration,
+        )
+
+    def _update_stored_session(
+        self, old: dict[str, Any], new_data: dict[str, Any], parsed: dict[str, Any]
+    ) -> None:
+        """Fetch the stored record when the handle has one we do not.
+
+        Runs off ``latest_session_id``, which the handle reports on connect
+        and updates when a session ends. Comparing it against the record we
+        already hold covers both cases in one condition: the session that has
+        just finished, and the ones it ran while nobody was connected.
+        """
+        if self._use_condor:
+            return
+
+        # Handles that report no brushing state of their own still change
+        # handle state when the motor stops, and that is the only signal a
+        # Sonicare for Kids gives.
+        #
+        # Tested on the value, not on the key: the data dict is seeded with
+        # every field a handle might report, so `brushing_state` is present
+        # from the first update whether or not anything ever fills it. Asked
+        # the other way round this never fired, and the Kids handle only ever
+        # got its record on the next connect - which read as something the
+        # handle did rather than something never asked of it.
+        if new_data.get("brushing_state") is None and "handle_state_value" in parsed:
+            if (old.get("handle_state_value") == HANDLE_STATE_RUNNING
+                    and new_data.get("handle_state_value") != HANDLE_STATE_RUNNING):
+                self._file_observed_session(new_data)
+                self._start_session_end_task()
+
+        latest = new_data.get("latest_session_id")
+        if latest is None or "latest_session_id" not in parsed:
+            return
+
+        # Not in the middle of a session. Connecting to a handle that is
+        # already running reports both the session and the id in one go, and
+        # a record fetched then would describe the session before this one
+        # anyway - it is worth waiting the two minutes for the right answer.
+        if (new_data.get("brushing_state") == "on"
+                or new_data.get("handle_state_value") == HANDLE_STATE_RUNNING):
+            return
+        held = new_data.get("last_session") or {}
+        if held.get("session_id") == latest:
+            # Held and filed, which now means dated too: a record that could
+            # not be placed in time was never filed in the first place.
+            return
+        if self._place_attempts.get(latest, 0) >= self.MAX_TIME_PLACE_ATTEMPTS:
+            # Tried and failed to date this one often enough. More than a
+            # couple of goes is not a retry any more, it is a loop.
+            return
+        # Either a session we do not have, or one whose time we never managed
+        # to place: a record that only knows when it was collected is worth
+        # fetching again, because a reading of the handle's counter turns it
+        # into a real time. Once placed, it is left alone.
+        #
+        # Found rather than witnessed either way - this runs on connect, so
+        # how long ago the session was is for the counter to say, not us.
+        self._start_session_end_task(session_id=latest, witnessed=False)
+
+    def _start_session_end_task(
+        self, session_id: int | None = None, witnessed: bool = True
+    ) -> None:
+        """Queue a stored-record fetch, unless one is already running.
+
+        Only the fetch: the sensor teardown that also belongs to a session
+        ending is scheduled by the caller, so it still happens on handles
+        that keep no records and while a fetch is in flight.
+        """
+        if self._use_condor:
+            return
+        if self._session_task and not self._session_task.done():
+            return
+        self._session_task = self.entry.async_create_background_task(
+            self.hass,
+            self._run_session_end(session_id, witnessed),
+            "philips_sonicare_stored_session",
+        )
+
+    # A session is stamped with the handle's own counter, which nothing here
+    # ever sets: it starts at zero and says nothing about the date. Placing a
+    # session in real time therefore takes a second reading of that same
+    # counter, taken at a moment we do know - the difference between the two
+    # is how long ago the session ended. Measured against a handle whose
+    # session had ended 1 h 44 min earlier, this landed within a minute.
+    MAX_SESSION_AGE_DAYS = 400
+    # How often to re-fetch a record whose time could not be established.
+    # More than a couple of goes is not a retry any more, it is a loop.
+    MAX_TIME_PLACE_ATTEMPTS = 2
+
+    def _session_started_at(
+        self, record: dict[str, Any], witnessed: bool
+    ) -> tuple[str | None, str | None]:
+        """Work out when the session began, and say how confidently.
+
+        The start rather than the end because that is what the handle itself
+        records: the stamp on the record is taken as the session begins, and
+        everything else here is arithmetic around it. Reporting the measured
+        quantity keeps the conversion in one place - anything wanting the end
+        adds the duration, which is on the record beside it.
+
+        Watching it happen beats any calculation, so that case simply counts
+        back from the clock on the wall. Otherwise the handle's counter places
+        it. If that reading is missing or implausible the session cannot be
+        placed at all, and this says so - the time of collection is only ever
+        "no later than this", and everything downstream would read it as
+        "just now". A record nobody can date is not filed.
+        """
+        now = datetime.now(timezone.utc)
+        duration = record.get("duration") or 0
+        if witnessed:
+            return (now - timedelta(seconds=duration)).isoformat(), "session_end"
+
+        clock = record.get("handle_clock")
+        stamp = record.get("timestamp")
+        if isinstance(clock, int) and isinstance(stamp, int):
+            # Both readings come off the same counter, so their difference is
+            # how long ago the session started, with no clock of ours in it.
+            # Measured on a handle whose session ran 14:51:03 to 14:53:13,
+            # this landed on 14:51:03 to the second.
+            age = clock - stamp
+            # Judged on the end, as before: a session cannot have finished in
+            # the future, and one older than the bound is not worth placing.
+            if 0 <= age - duration <= self.MAX_SESSION_AGE_DAYS * 86400:
+                return (now - timedelta(seconds=age)).isoformat(), "handle_clock"
+            _LOGGER.debug(
+                "%s: handle clock %d against session stamp %d is not a "
+                "plausible age — the session cannot be placed in time",
+                self.address, clock, stamp,
+            )
+        return None, None
+
+    async def _run_session_end(
+        self, session_id: int | None, witnessed: bool = True
+    ) -> None:
+        """Ask the handle for its record of a finished session."""
+        if not self.transport.is_connected:
+            return
+        try:
+            # The sensor stream is set up and torn down on the same link, in
+            # the same seconds. Taking turns keeps the two off each other's
+            # toes without either having to know about the other.
+            async with self._link_lock:
+                record = await self._protocol.fetch_stored_session(session_id)
+        except Exception as err:  # noqa: BLE001 - never break the session flow
+            _LOGGER.debug("%s: stored session unavailable: %s", self.address, err)
+            return
+        if not record:
+            return
+
+        # A session that ended while we were watching, answered with the
+        # record we already had, means the handle has not filed it yet -
+        # some do that only as they switch off, which can be a minute later
+        # and takes the link with it, and one waits for the next connection
+        # entirely. Seen in the field: 0.6 s after a session ended, the
+        # handle still answered with the one before it.
+        held = (self.data or {}).get("last_session") or {}
+        # A record written from watching has no number of its own and carries
+        # the last one the handle filed instead.
+        held_id = held.get("session_id")
+        if held_id is None:
+            held_id = held.get("previous_id")
+        pending = witnessed and record.get("session_id") == held_id
+        if pending:
+            _LOGGER.debug(
+                "%s: session %s ended but the handle still reports it as the "
+                "newest — a newer record is outstanding",
+                self.address, held_id,
+            )
+            if held.get("source") == "observed":
+                # There is already a better account of the session that just
+                # ended: the one written from watching it. Filing the older
+                # record over it would replace a right answer with a wrong
+                # one. The handle is asked again on the next connect, where
+                # the number it reports still has no record to account for it.
+                _LOGGER.debug(
+                    "%s: keeping the observed record until the handle files "
+                    "the session it describes", self.address,
+                )
+                return
+
+        # A superseded record is an older session, so it must not be dated
+        # to now just because a session ended a moment ago: that moment
+        # belongs to the session the handle has not filed yet.
+        record["started_at"], record["time_source"] = self._session_started_at(
+            record, witnessed and not pending
+        )
+        record["superseded"] = pending
+        if record["started_at"] is None:
+            # The sensor's state is the time the session began - there is no
+            # such thing as this record without one. Filing it would mean
+            # inventing a time, and everything downstream reads a time as a
+            # claim about when somebody brushed. So it is dropped, and tried
+            # again on a later connect: the reading that places it fails for
+            # a moment at a time, usually because the handle switched off
+            # mid-exchange. Not forever, though - a handle whose clock never
+            # reads would otherwise run the whole exchange on every connect.
+            sid = record.get("session_id")
+            self._place_attempts[sid] = self._place_attempts.get(sid, 0) + 1
+            _LOGGER.debug(
+                "%s: session %s could not be placed in time (attempt %d)",
+                self.address, sid, self._place_attempts[sid],
+            )
+            return
+        self._place_attempts.pop(record.get("session_id"), None)
+        # Named as the other integration that files a record names it, so a
+        # reader has one word to know rather than one per handle.
+        record["source"] = "retained_session"
+        data = {**(self.data or {}), "last_session": record}
+        self.async_set_updated_data(data)
+        _LOGGER.info(
+            "%s: stored session %d recorded (%ds)",
+            self.address, record["session_id"], record["duration"],
+        )
+
+    def _start_counterfeit_timer(self) -> None:
+        """Start (or restart) the counterfeit detection countdown."""
+        self._cancel_counterfeit_timer()
+        self._counterfeit_timer_task = self.entry.async_create_background_task(
+            self.hass,
+            self._counterfeit_timer_fired(),
+            "philips_sonicare_counterfeit_timer",
+        )
+
+    def _cancel_counterfeit_timer(self) -> None:
+        """Cancel any pending counterfeit detection timer."""
+        if self._counterfeit_timer_task and not self._counterfeit_timer_task.done():
+            self._counterfeit_timer_task.cancel()
+        self._counterfeit_timer_task = None
+
+    async def _counterfeit_timer_fired(self) -> None:
+        """Fired after COUNTERFEIT_DETECTION_DELAY seconds of continuous brushing."""
+        await asyncio.sleep(COUNTERFEIT_DETECTION_DELAY)
+        if not self.data:
+            return
+        # Re-check conditions at fire time
+        if not self._looks_counterfeit(self.data):
+            return
+        brushing_now = (
+            self.data.get("brushing_state") == "on"
+            or self.data.get("handle_state_value") == 2
+        )
+        if not brushing_now:
+            return
+        _LOGGER.warning(
+            "%s: no valid brush head serial after %ds with the handle running "
+            "— possible counterfeit or missing brush head",
+            self.address,
+            COUNTERFEIT_DETECTION_DELAY,
+        )
+        self._counterfeit_detected = True
+        self.data["brushhead_counterfeit"] = True
+        self._create_counterfeit_issue()
+        self.async_set_updated_data(self.data)
+
+    def _create_counterfeit_issue(self) -> None:
+        """Raise an HA repair issue for the counterfeit brush head."""
+        if not self.entry.options.get(CONF_WARN_COUNTERFEIT, DEFAULT_WARN_COUNTERFEIT):
+            return
+        from homeassistant.helpers import issue_registry as ir
+        device_name = self.entry.data.get("device_name") or self.address
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            f"brushhead_counterfeit_{self.address}",
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="brushhead_counterfeit",
+            translation_placeholders={"device": device_name},
+        )
+
+    def _clear_counterfeit_issue(self) -> None:
+        """Remove the counterfeit repair issue."""
+        from homeassistant.helpers import issue_registry as ir
+        ir.async_delete_issue(
+            self.hass, DOMAIN, f"brushhead_counterfeit_{self.address}"
+        )
+
+    async def _start_live_monitoring(self) -> None:
+        """Persistent live connection with notifications.
+
+        Direct BLE: waits for advertisement (ADV callback; dedup history is
+        cleared before each wait, or D-Bus RSSI fallback on HA < 2026.5).
+        ESP bridge: waits for ESP "ready" event (device auto-connected).
+
+        Both modes are event-driven — no blind retries.
+        """
+        MAX_QUICK_RETRIES = 2  # quick retries after unexpected disconnect (Direct BLE only)
+
+        while True:
+            # ---- Wait for device to be available ----
+            # Direct BLE: wait for ADV/D-Bus signal
+            # ESP bridge: skips — connect() sets up listeners, then we wait below
+            if not self._is_gateway and not self.transport.is_connected:
+                    if self._wake_event.is_set() and self._adv_wake:
+                        self._consume_wake()
+                        _LOGGER.info("Advertisement already pending — connecting to %s", self.address)
+                    else:
+                        # A set wake event without _adv_wake is the disconnect
+                        # nudge, not a wake. Connecting on it blind-hammers a
+                        # brush that just went to sleep (20 s timeouts) while
+                        # the dedup guard stays closed — so consume the event
+                        # and arm the ADV path instead.
+                        self._consume_wake()
+                        # Re-open the dedup guard so the next ADV wakes us even
+                        # though the payload is identical to the last one seen.
+                        self._clear_adv_history()
+                        _LOGGER.debug("Waiting for advertisement from %s...", self.address)
+                        await self._wake_event.wait()
+                        self._consume_wake()
+                        _LOGGER.info("Advertisement received — connecting to %s", self.address)
+
+            # ---- Connect and set up live monitoring ----
+            async with self._connection_lock:
+                link_up = False
+                try:
+                    # Check if ESP bridge needs resubscription (after ESP restart)
+                    if (
+                        self.transport.is_connected
+                        and self._live_setup_done
+                        and isinstance(self.transport, EspBridgeTransport)
+                        and self.transport.needs_resubscribe
+                    ):
+                        _LOGGER.info("%s: ESP bridge requires resubscription", self.address)
+                        self.transport.acknowledge_resubscribe()
+                        self._live_setup_done = False
+
+                    if self.transport.is_connected and self._live_setup_done:
+                        await asyncio.sleep(5)
+                        continue
+
+                    def _on_state_change():
+                        if self.transport.is_connected:
+                            _LOGGER.info("%s: connected", self.address)
+                            # Show "initializing" while reading data
+                            if self.data:
+                                self.data["_connecting"] = True
+                            # Wake the loop to set up live monitoring
+                            self._wake_event.set()
+                        else:
+                            _LOGGER.info("%s: disconnected", self.address)
+                            # Clear brushing state so Activity shows "off"
+                            # Keep handle_state_value so Charging sensor
+                            # retains last known state (still on charger)
+                            if self.data:
+                                self.data["handle_state"] = "off"
+                                self.data["brushing_state"] = None
+                                self.data["brushing_state_value"] = None
+                                self.data.pop("_connecting", None)
+                            # ADVs seen before the drop no longer prove the
+                            # brush is awake — it keeps advertising right up
+                            # to the link drop when falling asleep (live-
+                            # verified), so require a fresh ADV to reconnect.
+                            self._adv_wake = False
+                            # The handshake state cannot outlive the link it
+                            # was negotiated on. Dropping it here — before any
+                            # retry runs — is what keeps the next setup from
+                            # skipping the handshake and writing a framed
+                            # request into a channel that was never opened.
+                            if self._use_condor:
+                                self._protocol.invalidate_session()
+                            # Wake the loop so it observes the disconnect
+                            # before the brush reconnects — otherwise the
+                            # 5 s poll below can miss the transition
+                            # entirely and never re-run live setup.
+                            self._wake_event.set()
+                        self.async_set_updated_data(self.data)
+
+                    self.transport.set_disconnect_callback(_on_state_change)
+
+                    _LOGGER.info("Establishing live connection to %s...", self.address)
+                    await self.transport.connect()
+                    link_up = not self._is_gateway
+
+                    # The bridge reports its build environment while the
+                    # transport waits for it, before the brush is connected —
+                    # check here so the warning shows even if it never is.
+                    if self._is_esp_bridge:
+                        self._check_bridge_idf()
+                        self._check_bridge_address_resolution()
+
+                    # ESP bridge / MQTT gateway: wait for the brush to connect
+                    if self._is_gateway and not self.transport.is_connected:
+                        _LOGGER.debug(
+                            "%s alive, waiting for the brush to connect for %s...",
+                            "ESP bridge" if self._is_esp_bridge else "MQTT gateway",
+                            self.address,
+                        )
+                        self._wake_event.clear()
+                        await self._wake_event.wait()
+                        self._wake_event.clear()
+                        _LOGGER.info(
+                            "Brush connected via %s for %s",
+                            "ESP bridge" if self._is_esp_bridge else "MQTT gateway",
+                            self.address,
+                        )
+
+                    # Set notification throttle for ESP bridge
+                    if self._is_esp_bridge:
+                        throttle_ms = self.entry.options.get(
+                            CONF_NOTIFY_THROTTLE, DEFAULT_NOTIFY_THROTTLE
+                        )
+                        await self.transport.set_notify_throttle(throttle_ms)
+                    if self._is_gateway:
+                        # Stamp the disconnect counter BEFORE the reads: a
+                        # disconnect landing anywhere after this point makes
+                        # the wait loop below re-run the whole setup, even
+                        # when the brush reconnected too fast for
+                        # is_connected to ever read False here.
+                        self._setup_disconnect_count = (
+                            self.transport.disconnect_count
+                        )
+
+                    # Initial refresh + live subscriptions. The two protocols
+                    # diverge here — Classic polls char-by-char then starts
+                    # CCCD notifications; Condor runs its handshake, does a
+                    # framed refresh_all, and subscribes named JSON ports.
+                    if self._use_condor:
+                        sub_count = await self._setup_condor_session()
+                    else:
+                        sub_count = await self._setup_classic_session()
+                    if sub_count == 0:
+                        raise TransportError("No notifications could be subscribed")
+                    self._live_setup_done = True
+                    if self.data is None:
+                        self.data = {}
+                    self.data.pop("_connecting", None)
+                    path = self.transport.connection_path
+                    if path and self.data.get("connection_path") != path:
+                        self.data["connection_path"] = path
+                        self.async_set_updated_data(self.data)
+                    _LOGGER.info("%s: live monitoring active (%d subscriptions)", self.address, sub_count)
+                    # Unconditionally: the issue survives a reload or a
+                    # remove/re-add, where this counter starts at zero.
+                    self._proxy_encrypt_failures = 0
+                    self._clear_proxy_encryption_issue()
+
+                    if self._is_esp_bridge:
+                        self._update_bridge_device_version()
+                        self._check_bridge_version()
+                        self._check_bridge_idf()
+                        self._check_bridge_address_resolution()
+                        if self.transport.needs_resubscribe:
+                            self.transport.acknowledge_resubscribe()
+
+                except Exception as err:
+                    err_msg = str(err).lower()
+                    is_unreachable = (
+                        "no longer reachable" in err_msg
+                        or "connection slot" in err_msg
+                        or "timeout" in err_msg
+                        # A bridge that stays silent is unreachable, not a
+                        # fault worth a warning — same class as the rest.
+                        or "did not respond" in err_msg
+                        # MQTT gateway: the brush or the gateway went away
+                        # during setup — the same as an unreachable brush.
+                        or "brush disconnected" in err_msg
+                        or "brush not connected" in err_msg
+                        or "gateway offline" in err_msg
+                    )
+                    if link_up and self._on_stock_proxy_condor():
+                        # The link was up, so "timeout" here is a GATT
+                        # request left unanswered, not an absent brush —
+                        # worth a warning (#52: such a loop went unseen).
+                        is_unreachable = False
+                    if is_unreachable:
+                        _LOGGER.debug(
+                            "%s: device not reachable: %s", self.address, err
+                        )
+                    else:
+                        _LOGGER.warning(
+                            "%s: live monitoring error: %s", self.address, err
+                        )
+                    if self._use_condor:
+                        self._protocol.invalidate_session()
+                    try:
+                        await self.transport.disconnect()
+                    except Exception:
+                        pass
+
+                    if self._is_proxy_encryption_error(err):
+                        # No pause: the brush is awake for two or three
+                        # minutes at most, and after a lost bond the proxy
+                        # drops its key, so the next attempt pairs afresh.
+                        self._count_proxy_encryption_failure()
+
+                    if not self._is_gateway:
+                        # Direct BLE: quick retries, then wait for ADV
+                        for attempt in range(MAX_QUICK_RETRIES):
+                            await asyncio.sleep(5)
+                            if self._wake_event.is_set():
+                                break
+                            _LOGGER.debug(
+                                "Quick retry %d/%d for %s...",
+                                attempt + 1, MAX_QUICK_RETRIES, self.address,
+                            )
+                            try:
+                                await self.transport.connect()
+                                break  # success — fall through to setup on next loop
+                            except Exception:
+                                try:
+                                    await self.transport.disconnect()
+                                except Exception:
+                                    pass
+                        # If still not connected, loop back to ADV wait
+                    else:
+                        # ESP bridge: wait before retrying. The transport
+                        # teardown above also drops the status listener, so
+                        # the bridge's events cannot reach us here and this
+                        # always runs into the timeout — keep it short enough
+                        # that a bridge that is still connected gets picked up
+                        # again quickly.
+                        self._wake_event.clear()
+                        _LOGGER.debug(
+                            "Waiting for %s for %s...",
+                            "ESP bridge ready event" if self._is_esp_bridge
+                            else "MQTT gateway",
+                            self.address,
+                        )
+                        try:
+                            await asyncio.wait_for(
+                                self._wake_event.wait(), timeout=ESP_RETRY_DELAY
+                            )
+                        except asyncio.TimeoutError:
+                            pass
+                    continue
+
+            # ---- Connected: wait until disconnect (or ESP reboot) ----
+            try:
+                while self.transport.is_connected:
+                    if (
+                        isinstance(self.transport, EspBridgeTransport)
+                        and self.transport.needs_resubscribe
+                    ):
+                        self.transport.acknowledge_resubscribe()
+                        _LOGGER.info("%s: ESP bridge rebooted — forcing re-setup", self.address)
+                        break
+
+                    # A disconnect we never saw as is_connected == False:
+                    # the brush dropped and reconnected between two wakes
+                    # of this loop. The bridge restored its subscriptions
+                    # itself, but HA still needs the fresh read batch (and
+                    # the "_connecting" flag cleared) — re-run live setup.
+                    if (
+                        self._is_gateway
+                        and self.transport.disconnect_count
+                        != self._setup_disconnect_count
+                    ):
+                        _LOGGER.info(
+                            "%s: reconnect detected — forcing re-setup",
+                            self.address,
+                        )
+                        break
+
+                    self._wake_event.clear()
+                    try:
+                        await asyncio.wait_for(self._wake_event.wait(), timeout=5)
+                    except asyncio.TimeoutError:
+                        pass
+
+            except asyncio.CancelledError:
+                raise
+            except Exception as err:
+                _LOGGER.error("%s: unexpected error in live monitoring: %s", self.address, err)
+            finally:
+                self._live_setup_done = False
+                self._sensor_subscribed = False
+                if self._use_condor:
+                    try:
+                        await self._protocol.stop_live_updates()
+                    except Exception:  # noqa: BLE001
+                        pass
+                    try:
+                        await self._protocol.disconnect()
+                    except Exception:  # noqa: BLE001
+                        pass
+                else:
+                    await self._protocol.unsubscribe_all()
+                _LOGGER.info("%s: live connection ended", self.address)
+
+    def _update_bridge_device_version(self) -> None:
+        """Update sw_version on the ESP bridge sub-device."""
+        version = self.transport.bridge_version
+        if not version:
+            return
+        device_id = self.entry.data.get(CONF_ADDRESS) or self.entry.data.get(
+            "esp_device_name", ""
+        )
+        dev_reg = dr.async_get(self.hass)
+        bridge_device = async_get_own_device(
+            dev_reg, f"{device_id}_bridge", self.entry.entry_id
+        )
+        if bridge_device:
+            dev_reg.async_update_device(bridge_device.id, sw_version=version)
+
+    @callback
+    def _on_bridge_build_changed(self) -> None:
+        """Re-run the build-dependent checks and refresh the build sensor.
+
+        The bridge reports its build fields in info events, which after a
+        reflash often arrive only after the live setup already ran its
+        checks — without this the repair issues and the ESP Build sensor
+        would keep the previous firmware's values.
+        """
+        self._check_bridge_idf()
+        self._check_bridge_address_resolution()
+        self.async_update_listeners()
+
+    @callback
+    def _on_bridge_identity(self, identity: str, mac: str) -> None:
+        """Keep the entry's record of the brush's identity and bond current.
+
+        An entry keyed by the identity stores the bond address the bridge
+        uses now, so it still recognises the brush should the bridge stop
+        naming the identity (older firmware, lost bond). An entry still keyed
+        by its bond address remembers the identity and switches to it at its
+        next setup — not now, while its entities are registered.
+        """
+        data = self.entry.data
+        address = (data.get(CONF_ADDRESS) or "").upper()
+        updates: dict[str, str] = {}
+        if identity == address:
+            if mac != address and data.get(CONF_BOND_ADDRESS) != mac:
+                updates[CONF_BOND_ADDRESS] = mac
+        elif mac == address and data.get(CONF_PENDING_IDENTITY) != identity:
+            updates[CONF_PENDING_IDENTITY] = identity
+            _LOGGER.info(
+                "%s: the bridge reports the toothbrush identity %s; the entry "
+                "switches to it at its next start",
+                address, identity,
+            )
+        if updates:
+            self.hass.config_entries.async_update_entry(
+                self.entry, data={**data, **updates}
+            )
+
+    def _check_bridge_address_resolution(self) -> None:
+        """Create or clear a repair issue if the bridge cannot follow this brush.
+
+        A brush bonded under a resolvable private address (top bits 01) only
+        reconnects if something resolves its next address. Bridges that
+        report ``addr_res=ctrl`` leave that to a controller list which
+        ESPHome does not set up (esphome/KNOWN_ISSUES.md).
+        """
+        assert isinstance(self.transport, EspBridgeTransport)
+        addr_res = self.transport.addr_res
+        if not addr_res:
+            return
+        issue_id = f"esp_bridge_rotating_address_{self.address.lower()}"
+        from homeassistant.helpers import issue_registry as ir
+        # The bond address, not the entry's: an entry keyed by the brush's
+        # identity never looks rotating.
+        bond = self.transport.bond_address or self.address
+        try:
+            rotating = int(bond.split(":")[0], 16) & 0xC0 == 0x40
+        except ValueError:
+            rotating = False
+        if addr_res == "ctrl" and rotating:
+            esp_name = self.entry.data.get(CONF_ESP_DEVICE_NAME) or ""
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                issue_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.ERROR,
+                learn_more_url=ROTATING_ADDRESS_ISSUE_URL,
+                translation_key="esp_bridge_rotating_address",
+                translation_placeholders={
+                    "device": self.entry.data.get("device_name") or self.address,
+                    "esp_device": esp_name,
+                },
+            )
+            _LOGGER.warning(
+                "%s: bonded under a rotating address, but ESP bridge %s "
+                "resolves addresses in the controller — it will not reconnect "
+                "until the bridge is built with -DCONFIG_BT_BLE_RPA_SUPPORTED=0",
+                self.address,
+                esp_name,
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+
+    def _check_bridge_idf(self) -> None:
+        """Create or clear a repair issue if the bridge runs an ESP-IDF that loses bonds."""
+        assert isinstance(self.transport, EspBridgeTransport)
+        idf = self.transport.idf_version
+        if not idf:
+            return
+        esp_name = self.entry.data.get(CONF_ESP_DEVICE_NAME) or self.address
+        # One issue per ESP device: every slot on it is affected the same way.
+        issue_id = f"esp_bridge_idf_bond_loss_{esp_name.lower()}"
+        from homeassistant.helpers import issue_registry as ir
+        # esp_get_idf_version() reports e.g. "v5.5.6" or "v5.5.6-dirty".
+        release = idf.lstrip("v").split("-")[0]
+        if release in IDF_BOND_LOSS_VERSIONS:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                issue_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.ERROR,
+                learn_more_url=IDF_BOND_LOSS_ISSUE_URL,
+                translation_key="esp_bridge_idf_bond_loss",
+                translation_placeholders={
+                    "esp_device": esp_name,
+                    "idf_version": idf,
+                },
+            )
+            _LOGGER.warning(
+                "%s: ESP bridge %s is built with ESP-IDF %s, which loses "
+                "bonds after the first reconnect (esp-idf#19286) — rebuild "
+                "with `esp32: framework: version: 5.5.5`",
+                self.address,
+                esp_name,
+                idf,
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+
+    def _check_bridge_version(self) -> None:
+        """Create or clear a HA repair issue if the ESP bridge firmware is outdated."""
+        assert isinstance(self.transport, EspBridgeTransport)
+        version = self.transport.bridge_version
+        if not version:
+            return
+        from packaging.version import Version
+        try:
+            outdated = Version(version) < Version(MIN_BRIDGE_VERSION)
+        except Exception:
+            _LOGGER.debug("Cannot parse bridge version '%s'", version)
+            return
+        from homeassistant.helpers import issue_registry as ir
+        if outdated:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                "esp_bridge_outdated",
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="esp_bridge_outdated",
+                translation_placeholders={
+                    "version": version,
+                    "min_version": MIN_BRIDGE_VERSION,
+                },
+            )
+            _LOGGER.warning(
+                "%s: ESP bridge v%s is outdated (minimum: v%s) — "
+                "rebuild and flash your ESPHome device",
+                self.address,
+                version,
+                MIN_BRIDGE_VERSION,
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, "esp_bridge_outdated")
+
+
+    def _make_live_callback(self):
+        """Create a single notification callback for all subscribed characteristics."""
+
+        @callback
+        def _callback(char_uuid: str, data: bytes):
+            if not data:
+                return
+
+            # Brush head serial notification: detect attach/detach
+            if char_uuid == CHAR_BRUSHHEAD_SERIAL:
+                if any(b != 0 for b in data):
+                    # Non-zero = brush head attached → re-read NFC data
+                    if not self._brushhead_read_pending:
+                        self._brushhead_read_pending = True
+                        self.hass.async_create_task(self._read_brushhead_chars())
+                else:
+                    # All zeros = brush head removed → clear data
+                    self._clear_brushhead_data()
+
+            new_data = self._process_results({char_uuid: data})
+            new_data.pop("_connecting", None)
+
+            if new_data == self.data:
+                return  # nothing changed
+
+            if _RAW_LOGGER.isEnabledFor(logging.DEBUG):
+                old = self.data or {}
+                delta = {
+                    k: (old.get(k), v)
+                    for k, v in new_data.items()
+                    if old.get(k) != v
+                }
+                if delta:
+                    _RAW_LOGGER.debug(
+                        "%s: notify %s delta %s",
+                        self.address,
+                        char_uuid,
+                        ", ".join(f"{k}: {ov!r}→{nv!r}" for k, (ov, nv) in delta.items()),
+                    )
+
+            self.async_set_updated_data(new_data)
+
+        return _callback
+
+    def _clear_brushhead_data(self) -> None:
+        """Clear all brush head data when the head is removed.
+
+        The values describe the head that was on the handle, and a handle
+        without one has nothing to describe - keeping them would report a
+        head that is lying on the shelf.
+        """
+        if not self.data:
+            return
+        self.data["brushhead_serial"] = None
+        self.data["brushhead_nfc_version"] = None
+        self.data["brushhead_type"] = None
+        self.data["brushhead_date"] = None
+        self.data["brushhead_lifetime_limit"] = None
+        self.data["brushhead_lifetime_usage"] = None
+        self.data["brushhead_wear_pct"] = None
+        self.data["brushhead_sessions_left"] = None
+        self.data["brushhead_ring_id"] = None
+        self.data["brushhead_payload"] = None
+        _LOGGER.info("%s: brush head removed — data cleared", self.address)
+
+    # Chars to re-read after brush head attach notification.
+    # Four of them (version, limit, usage, ring_id) are enough for a reader
+    # that arrives once the handle has finished scanning the head's tag.
+    # Over the ESP bridge the first read regularly lands before the scan is
+    # done, and the characteristics answer with what they held beforehand -
+    # so payload, brush head type and date are re-read as well.
+    # Serial is excluded (already in the notification, re-reading loops).
+    _BRUSHHEAD_REREAD_CHARS = [
+        CHAR_BRUSHHEAD_NFC_VERSION,     # 0x4210
+        CHAR_BRUSHHEAD_TYPE,    # 0x4220
+        CHAR_BRUSHHEAD_DATE,            # 0x4240
+        CHAR_BRUSHHEAD_LIFETIME_LIMIT,  # 0x4280
+        CHAR_BRUSHHEAD_LIFETIME_USAGE,  # 0x4290
+        CHAR_BRUSHHEAD_PAYLOAD,         # 0x42B0
+        CHAR_BRUSHHEAD_RING_ID,         # 0x42C0
+    ]
+
+    async def _read_brushhead_chars(self) -> None:
+        """Re-read brush head characteristics once the head's tag is scanned."""
+        try:
+            if not self.transport.is_connected:
+                return
+            _LOGGER.info("%s: brush head detected — reading NFC data", self.address)
+            # Short delay to let the handle finish processing the NFC chip
+            await asyncio.sleep(1)
+            results = await self._protocol.read_chars(self._BRUSHHEAD_REREAD_CHARS)
+            if any(v is not None for v in results.values()):
+                new_data = self._process_results(results)
+                self.async_set_updated_data(new_data)
+                _LOGGER.info("%s: brush head data updated", self.address)
+        finally:
+            self._brushhead_read_pending = False
+
+    @property
+    def adapter_type(self) -> str:
+        """Classify the active BLE transport.
+
+        Returned values:
+
+        - ``esp_bridge`` — our custom ESPHome component (proactive
+          ``esp_ble_set_encryption()`` on bonded devices)
+        - ``direct_ble`` — host BlueZ adapter via bleak (BlueZ encrypts
+          proactively when a bond exists)
+        - ``stock_proxy`` — stock ESPHome ``bluetooth_proxy`` reached
+          via the habluetooth wrapper (Bluedroid lazy encryption)
+        - ``unknown`` — not connected, or backend type not recognised
+
+        The distinction matters for setup-time SMP behaviour (Issue #6,
+        doff-1): only ``stock_proxy`` needs the eager probe-read before
+        the subscribe burst.
+        """
+        if self._is_esp_bridge:
+            return "esp_bridge"
+        if self._is_mqtt_gateway:
+            return "mqtt_gateway"
+        if self._last_adapter_type is not None and not self.transport.is_connected:
+            return self._last_adapter_type
+        client = getattr(self.transport, "_client", None)
+        backend = getattr(client, "_backend", None) if client else None
+        if backend is None:
+            return self._last_adapter_type or "unknown"
+        mod = type(backend).__module__ or ""
+        if "bluezdbus" in mod:
+            self._last_adapter_type = "direct_ble"
+        elif "esphome" in mod:
+            self._last_adapter_type = "stock_proxy"
+        else:
+            return self._last_adapter_type or "unknown"
+        return self._last_adapter_type
+
+    def _on_stock_proxy_condor(self) -> bool:
+        """True for a Condor brush on a stock Bluetooth proxy (#52)."""
+        return (
+            self._use_condor
+            and not self._is_esp_bridge
+            and self.adapter_type == "stock_proxy"
+        )
+
+    def _is_proxy_encryption_error(self, err: Exception) -> bool:
+        """True for a Condor session over a stock proxy that failed on encryption."""
+        if not self._on_stock_proxy_condor():
+            return False
+        # The proxy rejected the pairing itself. Timeouts, link drops and
+        # proxies without pairing support raise a plain TransportError and
+        # say nothing about the bond, so they do not count here.
+        if isinstance(err, ProxyEncryptionError):
+            return True
+        # pair() went through but a GATT request still needs encryption.
+        msg = str(err).lower()
+        return (
+            "insufficient encryption" in msg
+            or "insufficient authentication" in msg
+            or _ATT_ENCRYPTION_ERROR.search(msg) is not None
+        )
+
+    def _count_proxy_encryption_failure(self) -> None:
+        """Count one more failed encryption, raise the repair issue if due."""
+        self._proxy_encrypt_failures += 1
+        _LOGGER.warning(
+            "%s: could not encrypt the link through the Bluetooth proxy "
+            "(%d in a row)",
+            self.address,
+            self._proxy_encrypt_failures,
+        )
+        if self._proxy_encrypt_failures >= PROXY_ENCRYPT_ISSUE_AFTER:
+            self._create_proxy_encryption_issue()
+
+    def _create_proxy_encryption_issue(self) -> None:
+        """Repair issue: the proxy cannot encrypt the link (bond lost or missing)."""
+        from homeassistant.helpers import issue_registry as ir
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            f"stock_proxy_encryption_{self.address.lower()}",
+            is_fixable=False,
+            severity=ir.IssueSeverity.ERROR,
+            translation_key="stock_proxy_encryption",
+            translation_placeholders={
+                "device": self.entry.data.get("device_name") or self.address,
+            },
+        )
+
+    def _clear_proxy_encryption_issue(self) -> None:
+        from homeassistant.helpers import issue_registry as ir
+        ir.async_delete_issue(
+            self.hass, DOMAIN, f"stock_proxy_encryption_{self.address.lower()}"
+        )
+
+    def _scanner_needs_eager_smp(self) -> bool:
+        """True when the active transport is a stock ``bluetooth_proxy``."""
+        return self.adapter_type == "stock_proxy"
+
+    async def _eager_smp_probe(self) -> None:
+        """Poll-read ``CHAR_HANDLE_STATE`` until it succeeds, signalling
+        that SMP has finished and the link is encrypted.
+
+        The first attempt triggers SMP on lazy-encrypt stacks (Bluedroid
+        in stock ``bluetooth_proxy``). Each subsequent attempt costs
+        one ATT round-trip (~50–100 ms) and either fails again with
+        Insufficient-auth (SMP still in flight) or succeeds (SMP done).
+
+        Returning only after a successful read means the regular read
+        burst that follows runs against an already-encrypted link, so
+        none of the user-facing chars need to retry — and the subscribe
+        burst after that is unconditionally safe.
+
+        Capped at a 3 s deadline so a genuinely broken bond doesn't
+        hang setup; if we time out we proceed anyway (the ``_setup``
+        path's existing per-char failures still apply).
+        """
+        if not self.transport.is_connected:
+            return
+        loop = asyncio.get_running_loop()
+        t0 = loop.time()
+        deadline = t0 + 3.0
+        poll_interval = 0.2
+        attempt = 0
+        while True:
+            attempt += 1
+            if not self.transport.is_connected:
+                _LOGGER.debug(
+                    "%s: SMP probe aborted — transport disconnected after "
+                    "%d attempt(s)",
+                    self.address, attempt,
+                )
+                return
+            value = await self.transport.read_char(CHAR_HANDLE_STATE)
+            elapsed_ms = (loop.time() - t0) * 1000
+            if value is not None:
+                _LOGGER.info(
+                    "%s: SMP ready after %d probe(s) in %.0f ms — "
+                    "link is encrypted",
+                    self.address, attempt, elapsed_ms,
+                )
+                return
+            if loop.time() >= deadline:
+                err_text = (
+                    self.transport.pop_read_error(CHAR_HANDLE_STATE)
+                    or "no response"
+                )
+                _LOGGER.warning(
+                    "%s: SMP probe didn't succeed within 3 s after %d "
+                    "attempt(s) (last error: %s) — proceeding anyway, "
+                    "subscribes may fail",
+                    self.address, attempt, err_text,
+                )
+                return
+            await asyncio.sleep(poll_interval)
+
+    async def _setup_classic_session(self) -> int:
+        """Classic protocol setup: batch reads then CCCD notifications.
+
+        First connect reads every char we know about (model, firmware,
+        brush head, …); subsequent reconnects stick to the dynamic
+        subset. Returns the count of successful subscriptions so the
+        caller can fail the session if the device answered nothing.
+        """
+        if self._scanner_needs_eager_smp():
+            _LOGGER.info(
+                "%s: stock bluetooth_proxy detected — polling SMP probe "
+                "until link is encrypted",
+                self.address,
+            )
+            await self._eager_smp_probe()
+        else:
+            _LOGGER.debug(
+                "%s: transport handles encryption proactively — skipping "
+                "eager SMP probe",
+                self.address,
+            )
+
+        read_chars = (
+            self._poll_chars
+            if not self._full_read_done
+            else self._live_chars
+        )
+        results = await self._protocol.read_chars(read_chars)
+
+        if any(v is not None for v in results.values()):
+            new_data = self._process_results(results)
+            new_data.pop("_connecting", None)
+            self.async_set_updated_data(new_data)
+            if not self._full_read_done:
+                self._full_read_done = True
+                _LOGGER.info(
+                    "%s: full initial data read complete (%d chars)",
+                    self.address, len(results),
+                )
+            else:
+                _LOGGER.info("%s: initial data read complete", self.address)
+
+        return await self._start_all_notifications()
+
+    async def _setup_condor_session(self) -> int:
+        """Condor protocol setup: run the framed handshake, pull a full
+        state snapshot, then subscribe named ports for push deltas.
+
+        Returns the number of ports that successfully subscribed —
+        callers treat zero as a fatal session error just like Classic's
+        subscription count.
+        """
+        if self._scanner_needs_eager_smp():
+            # Stock bluetooth_proxy: Bluedroid never encrypts on its own,
+            # so the handshake's first CCCD write fails with Insufficient
+            # Encryption (ATT 0x0F) on every reconnect (#52). With a bond
+            # on the proxy, pair() only starts encryption.
+            _LOGGER.info(
+                "%s: stock bluetooth_proxy — encrypting the link before "
+                "the Condor handshake",
+                self.address,
+            )
+            await self.transport.pair(timeout=PROXY_PAIR_TIMEOUT)
+        await self._protocol.connect()
+
+        initial = await self._protocol.refresh_all()
+        if initial:
+            new_data = self._apply_parsed(initial)
+            new_data.pop("_connecting", None)
+            self.async_set_updated_data(new_data)
+            if not self._full_read_done:
+                self._full_read_done = True
+                _LOGGER.info(
+                    "%s: Condor refresh_all complete (%d keys)",
+                    self.address, len(initial),
+                )
+            else:
+                _LOGGER.info("%s: Condor refresh_all complete", self.address)
+
+        await self._protocol.start_live_updates(self._on_condor_delta)
+
+        sub_count = len(getattr(self._protocol, "_subscribed_ports", []))
+        # Last, not first: this can schedule a reload, and a reload that lands
+        # between the subscribes above would tear down a half-built session.
+        # Only from a session that actually came up: one without a single
+        # subscription failed, and what it enumerated is not trustworthy.
+        if sub_count:
+            self._learn_condor_ports()
+
+        return sub_count
+
+    def _learn_condor_ports(self) -> None:
+        """Persist the enumerated port set, so entity creation can follow it.
+
+        Entities are built in ``async_setup_entry`` from data that exists
+        before the first connection, while the port list only exists after
+        one. Writing it into the entry closes that gap for the next setup;
+        when the gate outcome changes, the entry is reloaded once so it
+        takes effect now rather than at the next restart.
+        """
+        proto = self._protocol
+        if not getattr(proto, "enumeration_complete", False):
+            return
+        observed = {
+            prod: sorted(ports) for prod, ports in proto.enumerated_ports.items()
+        }
+        if not observed.get(CONDOR_DEVICE_PRODUCT):
+            # The device product carries every entity; an enumeration without
+            # it says nothing about the handle.
+            return
+
+        self._note_observed_brushhead(observed)
+
+        stored = self.entry.data.get(CONF_CONDOR_PORTS)
+        if stored == observed:
+            self._pending_condor_ports = None
+            return
+
+        # Before anything was learned the entry runs on the service gate, which
+        # behaves as if every gating port were there. A first observation that
+        # lacks one would remove entities, so it needs the second look too.
+        baseline = stored if stored is not None else {
+            CONDOR_DEVICE_PRODUCT: list(CONDOR_GATING_PORTS)
+        }
+        if _condor_ports_shrink(baseline, observed):
+            # Growing is safe: a port that answered exists. Shrinking is the
+            # destructive direction — it removes entities — and refresh_all
+            # keeps going after a failed GetPorts, so a session that died
+            # mid-enumeration looks exactly like a smaller handle. Require the
+            # same reduced set twice before acting on it.
+            #
+            # The pending candidate is deliberately not persisted: a restart
+            # resetting it only delays a removal, never causes a wrong one.
+            if self._pending_condor_ports != observed:
+                self._pending_condor_ports = observed
+                _LOGGER.debug(
+                    "%s: Condor port set shrank, waiting for a second "
+                    "observation before removing entities (%s)",
+                    self.address, observed,
+                )
+                return
+
+        self._pending_condor_ports = None
+        gate_changed = _condor_gate_signature(stored) != _condor_gate_signature(
+            observed
+        )
+        self.hass.config_entries.async_update_entry(
+            self.entry, data={**self.entry.data, CONF_CONDOR_PORTS: observed}
+        )
+        _LOGGER.info("%s: learned Condor port set %s", self.address, observed)
+        if not gate_changed:
+            return
+        # Two deliberate choices here. Not entry.async_create_task: the reload
+        # unloads this entry and would cancel a task owned by it. And not
+        # eager_start: this runs partway through session setup, and an eager
+        # task would begin tearing the entry down before the subscribes that
+        # follow this call have run.
+        self.hass.async_create_task(
+            self.hass.config_entries.async_reload(self.entry.entry_id),
+            name=f"philips_sonicare reload {self.address} for learned ports",
+            eager_start=False,
+        )
+
+    def _note_observed_brushhead(self, observed: dict[str, list[str]]) -> None:
+        """Stop counterfeit detection once a handle shows it has no BrushHead.
+
+        Entity removal waits for a second observation, because removing is
+        destructive. Not running a check is not: a complete enumeration
+        without the port is enough to stop warning about a brush head the
+        handle cannot report. Otherwise an upgraded HX6600 raised a
+        counterfeit warning in the session before its port set was written
+        (#34).
+        """
+        if not self._has_brushhead:
+            return
+        services = {s.lower() for s in self.entry.data.get(CONF_SERVICES, [])}
+        if SVC_BRUSHHEAD.lower() in services:
+            return
+        if CONDOR_PORT_BRUSHHEAD in observed.get(CONDOR_DEVICE_PRODUCT, []):
+            return
+        self._has_brushhead = False
+        self._cancel_counterfeit_timer()
+        was_flagged = self._counterfeit_detected or bool(
+            self.data and self.data.get("brushhead_counterfeit")
+        )
+        self._counterfeit_detected = False
+        self._counterfeit_cleanup_done = True
+        self._clear_counterfeit_issue()
+        if was_flagged and self.data:
+            self.async_set_updated_data(
+                {**self.data, "brushhead_counterfeit": False}
+            )
+
+    @callback
+    def _on_condor_delta(self, delta: dict[str, Any]) -> None:
+        """Route a Condor ChangeIndication delta into ``coordinator.data``.
+
+        Runs in the HA event loop from the BLE notification callback —
+        safe to call ``async_set_updated_data`` inline.
+        """
+        if not delta:
+            return
+        new_data = self._apply_parsed(delta)
+        new_data.pop("_connecting", None)
+        if new_data == self.data:
+            return
+        self.async_set_updated_data(new_data)
+
+    async def _start_all_notifications(self) -> int:
+        """Start GATT notifications for live updates. Returns number of successful subscriptions."""
+        if not self.transport.is_connected:
+            return 0
+
+        self._live_cb = self._make_live_callback()
+        self._sensor_subscribed = False
+        count = await self._protocol.subscribe_notifications(
+            self._notify_chars, self._live_cb
+        )
+
+        # If brush is already in an active session, subscribe sensor data now
+        if (self.data or {}).get("brushing_state") == "on":
+            await self._subscribe_sensor_data()
+
+        return count
+
+    def _compute_sensor_enable_mask(self) -> int:
+        """Compute sensor enable bitmask from options."""
+        options = self.entry.options
+        mask = 0
+        if options.get(CONF_SENSOR_PRESSURE, DEFAULT_SENSOR_PRESSURE):
+            mask |= SENSOR_ENABLE_PRESSURE
+        if options.get(CONF_SENSOR_TEMPERATURE, DEFAULT_SENSOR_TEMPERATURE):
+            mask |= SENSOR_ENABLE_TEMPERATURE
+        if options.get(CONF_SENSOR_GYROSCOPE, DEFAULT_SENSOR_GYROSCOPE):
+            mask |= SENSOR_ENABLE_GYROSCOPE
+        return mask
+
+    async def _subscribe_sensor_data(self) -> None:
+        """Enable sensors and subscribe to sensor data stream."""
+        async with self._link_lock:
+            await self._subscribe_sensor_data_locked()
+
+    async def _subscribe_sensor_data_locked(self) -> None:
+        if self._sensor_subscribed or not self.transport.is_connected:
+            return
+        # Classic delivers the stream through the char callback; Condor routes
+        # it through the change-indication callback set at connect, so it does
+        # not need ``_live_cb``.
+        if not self._use_condor and not self._live_cb:
+            return
+        mask = self._compute_sensor_enable_mask()
+        if mask == 0:
+            _LOGGER.debug("%s: all sensors disabled in options — skipping sensor subscribe", self.address)
+            return
+        if await self._protocol.start_sensor_stream(mask, self._live_cb):
+            self._sensor_subscribed = True
+            _LOGGER.info("%s: sensor data stream subscribed (session active)", self.address)
+
+    async def _unsubscribe_sensor_data(self) -> None:
+        """Unsubscribe from sensor data stream and disable sensors."""
+        async with self._link_lock:
+            await self._unsubscribe_sensor_data_locked()
+
+    async def _unsubscribe_sensor_data_locked(self) -> None:
+        if not self._sensor_subscribed:
+            return
+        await self._protocol.stop_sensor_stream()
+        self._sensor_subscribed = False
+        _LOGGER.info("%s: sensor data stream unsubscribed (session ended)", self.address)
+
+    async def _stop_all_notifications(self) -> None:
+        """Stop all GATT notifications."""
+        await self._protocol.unsubscribe_all()
+
+    async def async_set_brushing_mode(self, mode_key: str) -> None:
+        """Write the selected brushing mode to the toothbrush."""
+        await self._protocol.set_brushing_mode(mode_key)
+        self.data["selected_mode"] = mode_key
+        self.data["brushing_mode"] = mode_key
+        self.async_set_updated_data(self.data)
+
+    async def async_set_intensity(self, intensity_key: str) -> None:
+        """Write the selected intensity to the toothbrush."""
+        await self._protocol.set_intensity(intensity_key)
+        self.data["intensity"] = intensity_key
+        self.async_set_updated_data(self.data)
+
+    async def async_read_settings(self) -> int:
+        """Read the settings bitmask."""
+        return await self._protocol.read_settings_bitmask()
+
+    async def async_write_settings_bit(self, bit_mask: int, enabled: bool) -> None:
+        """Toggle a single bit in the settings bitmask."""
+        await self._protocol.write_settings_bit(bit_mask, enabled)
+
+    async def async_shutdown(self) -> None:
+        """Called on unload - clean up everything."""
+        self._cancel_counterfeit_timer()
+
+        if self._unsub_adv_debug:
+            self._unsub_adv_debug()
+            self._unsub_adv_debug = None
+
+        if self._dbus_bus:
+            self._dbus_bus.disconnect()
+            self._dbus_bus = None
+
+        if self._use_condor:
+            try:
+                await self._protocol.stop_live_updates()
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                await self._protocol.disconnect()
+            except Exception:  # noqa: BLE001
+                pass
+        else:
+            await self._protocol.unsubscribe_all()
+
+        if self._live_task:
+            self._live_task.cancel()
+            try:
+                await self._live_task
+            except asyncio.CancelledError:
+                pass
+
+        await self.transport.disconnect()

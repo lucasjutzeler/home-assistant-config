@@ -1,0 +1,347 @@
+# Délais et codes à régler dans Alarmo. Voir LIRE-MOI.md.
+input_text:
+  alarme_auteur_armement:
+    name: Dernier armement demandé par
+    max: 100
+lovelace:
+  dashboards:
+    alarme-camera:
+      mode: yaml
+      title: Caméra alarme
+      icon: mdi:cctv
+      show_in_sidebar: false
+      filename: alarme_camera.yaml
+automation:
+- id: alarme_maison_01_historique
+  alias: Alarme maison · Historique nominatif
+  mode: queued
+  triggers:
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: arming
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: disarmed
+  actions:
+  - variables:
+      auteur: '{{ trigger.to_state.attributes.get(''changed_by'') or ''Utilisateur non identifié'' }}'
+  - if:
+    - condition: template
+      value_template: '{{ trigger.to_state.state == ''arming'' }}'
+    then:
+    - action: input_text.set_value
+      target:
+        entity_id: input_text.alarme_auteur_armement
+      data:
+        value: '{{ auteur }}'
+  - action: logbook.log
+    data:
+      name: Alarme maison
+      entity_id: alarm_control_panel.alarmo
+      message: '{{ auteur }} : {% if trigger.to_state.state == ''arming'' %}armement demandé ({{ trigger.to_state.attributes.get(''arm_mode'',''mode
+        inconnu'') }}){% else %}désarmement — retour en présence{% endif %}.'
+- id: alarme_maison_02_arlo
+  alias: Alarme maison · Modes Arlo
+  mode: restart
+  triggers:
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: arming
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: armed_away
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: disarmed
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: armed_home
+  - trigger: homeassistant
+    event: start
+  actions:
+  - choose:
+    - conditions: '{{ states(''alarm_control_panel.alarmo'') in [''armed_away'',''pending'',''triggered''] or (is_state(''alarm_control_panel.alarmo'',''arming'')
+        and state_attr(''alarm_control_panel.alarmo'',''arm_mode'') == ''armed_away'') }}'
+      sequence:
+      - condition: template
+        value_template: '{{ not is_state(''alarm_control_panel.aarlo_location_home'',''armed_away'') }}'
+      - action: alarm_control_panel.alarm_arm_away
+        target:
+          entity_id: alarm_control_panel.aarlo_location_home
+    - conditions: '{{ states(''alarm_control_panel.alarmo'') in [''disarmed'',''armed_home''] or (is_state(''alarm_control_panel.alarmo'',''arming'')
+        and state_attr(''alarm_control_panel.alarmo'',''arm_mode'') == ''armed_home'') }}'
+      sequence:
+      - action: alarm_control_panel.alarm_arm_home
+        target:
+          entity_id: alarm_control_panel.aarlo_location_home
+- id: alarme_maison_03_bips
+  alias: Alarme maison · Bips tablette entrée et sortie
+  mode: restart
+  triggers:
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: arming
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: pending
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    from: arming
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    from: pending
+  - trigger: homeassistant
+    event: start
+  actions:
+  - action: media_player.media_stop
+    continue_on_error: true
+    target:
+      entity_id: media_player.tablette_maison
+  - if:
+    - condition: template
+      value_template: "{{ trigger.platform != 'homeassistant' and\n   states('alarm_control_panel.alarmo') in ['arming','pending']\
+        \ }}"
+    then:
+    - action: media_player.volume_mute
+      continue_on_error: true
+      target:
+        entity_id: media_player.tablette_maison
+      data:
+        is_volume_muted: false
+    - action: media_player.volume_set
+      continue_on_error: true
+      target:
+        entity_id: media_player.tablette_maison
+      data:
+        volume_level: 0.45
+    - action: media_player.play_media
+      target:
+        entity_id: media_player.tablette_maison
+      data:
+        media_content_id: /local/alarme/bip_45s.wav
+        media_content_type: audio/wav
+- id: alarme_maison_04_popup
+  alias: Alarme maison · Clavier automatique tablette
+  mode: restart
+  triggers:
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: pending
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: disarmed
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: armed_away
+  actions:
+  - choose:
+    - conditions: '{{ is_state(''alarm_control_panel.alarmo'',''pending'') }}'
+      sequence:
+      - action: browser_mod.popup
+        data:
+          browser_id:
+          - tablette_maison
+          title: Mouvement détecté · Saisis ton code
+          dismissable: false
+          content:
+            type: alarm-panel
+            entity: alarm_control_panel.alarmo
+            name: Alarme maison · Délai de 45 secondes
+            states:
+            - arm_home
+            - arm_away
+          timeout: 15000
+          timeout_hide_progress: true
+          adaptive: false
+          initial_style: centered
+          style_sequence:
+          - centered
+          popup_styles:
+          - style: centered
+            include_styles:
+            - classic
+            styles: "ha-dialog {\n  --dialog-surface-margin-top: auto !important;\n  --dialog-surface-margin-bottom: auto\
+              \ !important;\n}\n"
+    default:
+    - action: browser_mod.close_popup
+      data:
+        browser_id:
+        - tablette_maison
+- id: alarme_maison_05_confirmation
+  alias: Alarme maison · Confirmation au bon téléphone
+  mode: queued
+  triggers:
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    from: arming
+    to: armed_away
+  actions:
+  - variables:
+      auteur: '{{ trigger.to_state.attributes.get(''changed_by'') or states(''input_text.alarme_auteur_armement'') }}'
+      message_confirmation: '{% if is_state(''alarm_control_panel.aarlo_location_home'',''armed_away'') %} Alarme activée
+        en mode absence. Armée par {{ auteur }}. {% else %} Alarmo est armée, mais le mode absence Arlo n''est pas confirmé.
+        Vérifie la caméra avant de partir. {% endif %}'
+  - action: logbook.log
+    data:
+      name: Alarme maison
+      entity_id: alarm_control_panel.alarmo
+      message: '{{ message_confirmation }}'
+  - choose:
+    - conditions: '{{ auteur | lower | trim == ''lucas'' }}'
+      sequence:
+      - action: notify.mobile_app_cph2305
+        data:
+          title: Alarme maison
+          message: '{{ message_confirmation }}'
+    - conditions: '{{ auteur | lower | trim == ''morgane'' }}'
+      sequence:
+      - action: notify.mobile_app_cph2025
+        data:
+          title: Alarme maison
+          message: '{{ message_confirmation }}'
+    default:
+    - action: persistent_notification.create
+      data:
+        title: Alarme · Utilisateur non reconnu
+        message: L'alarme est armée, mais le nom « {{ auteur }} » ne correspond ni à Lucas ni à Morgane. Vérifie les noms
+          des utilisateurs dans Alarmo.
+- id: alarme_maison_06_sirene
+  alias: Alarme maison · Sirène 3 minutes et arrêt au désarmement
+  mode: restart
+  triggers:
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: triggered
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    from: triggered
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: disarmed
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: armed_home
+  actions:
+  - choose:
+    - conditions: '{{ is_state(''alarm_control_panel.alarmo'',''triggered'') }}'
+      sequence:
+      - action: siren.turn_on
+        continue_on_error: true
+        target:
+          entity_id: siren.aarlo_all_arlo_sirens
+        data:
+          duration: 180
+          volume_level: 1.0
+      - delay: 00:03:00
+      - action: siren.turn_off
+        target:
+          entity_id: siren.aarlo_all_arlo_sirens
+    default:
+    - action: siren.turn_off
+      target:
+        entity_id: siren.aarlo_all_arlo_sirens
+- id: alarme_maison_07_alerte_mobiles
+  alias: Alarme maison · Alerte aux deux mobiles et direct
+  mode: queued
+  triggers:
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: pending
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: triggered
+  actions:
+  - parallel:
+    - action: notify.mobile_app_cph2305
+      continue_on_error: true
+      data:
+        title: '{{ ''MOUVEMENT DÉTECTÉ'' if trigger.to_state.state == ''pending'' else ''ALARME MAISON'' }}'
+        message: '{% if trigger.to_state.state == ''pending'' %}Présence détectée en mode absence. Désarmez sur
+          la tablette avant la fin du compte à rebours. Délai annoncé : {{ trigger.to_state.attributes.get(''delay'')
+          }} s.{% else %}Alarme déclenchée : aucun désarmement à temps. Ouvrez le direct de la caméra pour vérifier.{%
+          endif %}'
+        data:
+          priority: high
+          ttl: 0
+          channel: Alarme maison
+          clickAction: /alarme-camera/direct
+          actions:
+          - action: URI
+            title: Voir la caméra
+            uri: /alarme-camera/direct
+    - action: notify.mobile_app_cph2025
+      continue_on_error: true
+      data:
+        title: '{{ ''MOUVEMENT DÉTECTÉ'' if trigger.to_state.state == ''pending'' else ''ALARME MAISON'' }}'
+        message: '{% if trigger.to_state.state == ''pending'' %}Présence détectée en mode absence. Désarmez sur
+          la tablette avant la fin du compte à rebours. Délai annoncé : {{ trigger.to_state.attributes.get(''delay'')
+          }} s.{% else %}Alarme déclenchée : aucun désarmement à temps. Ouvrez le direct de la caméra pour vérifier.{%
+          endif %}'
+        data:
+          priority: high
+          ttl: 0
+          channel: Alarme maison
+          clickAction: /alarme-camera/direct
+          actions:
+          - action: URI
+            title: Voir la caméra
+            uri: /alarme-camera/direct
+- id: alarme_maison_08_echec_armement
+  alias: Alarme maison · Signaler un échec d’armement
+  mode: queued
+  triggers:
+  - trigger: event
+    event_type: alarmo_failed_to_arm
+    event_data:
+      entity_id: alarm_control_panel.alarmo
+  actions:
+  - action: persistent_notification.create
+    data:
+      title: Alarme · Commande refusée
+      message: 'Motif : {{ trigger.event.data.get(''reason'',''inconnu'') }}. Vérifie les capteurs et le code dans Alarmo.
+        L''armement n''est pas confirmé.'
+- id: alarme_maison_09_reprise
+  alias: Alarme maison · Arrêt de sécurité au redémarrage
+  mode: single
+  triggers:
+  - trigger: homeassistant
+    event: start
+  actions:
+  - action: siren.turn_off
+    continue_on_error: true
+    target:
+      entity_id: siren.aarlo_all_arlo_sirens
+  - if:
+    - condition: template
+      value_template: '{{ states(''alarm_control_panel.alarmo'') in [''arming'',''pending'',''triggered'',''unknown'',''unavailable'']
+        }}'
+    then:
+    - action: persistent_notification.create
+      data:
+        title: Alarme · Vérification après redémarrage
+        message: Home Assistant a redémarré pendant une phase d'alarme ou sans état confirmé. La sirène a reçu une commande
+          d'arrêt. Vérifie Alarmo ; aucun désarmement n'a été effectué.
+
+- id: alarme_maison_10_eclairage_store
+  alias: Alarme maison · Intrusion lumières et ouverture store
+  mode: single
+  triggers:
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: triggered
+  actions:
+  - parallel:
+    - action: light.turn_on
+      continue_on_error: true
+      target:
+        entity_id: all
+    - action: switch.turn_on
+      continue_on_error: true
+      target:
+        entity_id:
+        - switch.spots
+        - switch.lustre
+    - action: cover.open_cover
+      continue_on_error: true
+      target:
+        entity_id: cover.rfy_010203_1

@@ -1,0 +1,205 @@
+# Position estimee uniquement : aucun retour du moteur.
+input_number:
+  volet_position_estimee:
+    name: Volet · Position estimée
+    min: 0
+    max: 100
+    step: 0.1
+    unit_of_measurement: '%'
+    mode: slider
+  volet_position_depart:
+    name: Volet · Position de départ
+    min: 0
+    max: 100
+    step: 0.1
+    unit_of_measurement: '%'
+    mode: slider
+  volet_position_observee:
+    name: Ouverture observée · 0 fermé / 100 ouvert
+    min: 0
+    max: 100
+    step: 1
+    unit_of_measurement: '%'
+    mode: slider
+  volet_depart_epoch:
+    name: Volet · Départ calcul
+    min: 0
+    max: 4102444800
+    step: 0.001
+    mode: box
+input_boolean:
+  volet_position_calee:
+    name: Volet · Estimation recalée
+    initial: false
+input_select:
+  volet_mouvement:
+    name: Volet · Mouvement estimé
+    options:
+    - arret
+    - montee
+    - descente
+    initial: arret
+script:
+  volet_commande:
+    alias: Volet · Commande et estimation
+    mode: queued
+    max: 20
+    fields:
+      commande:
+        description: montee, descente, stop, recaler, invalider ou tick
+        default: tick
+    sequence:
+    - variables:
+        sens: '{{ states(''input_select.volet_mouvement'') }}'
+        elapsed: '{{ [0, as_timestamp(now()) - states(''input_number.volet_depart_epoch'') | float(0)] | max }}'
+        base: '{{ states(''input_number.volet_position_depart'') | float(0) }}'
+    - if:
+      - condition: template
+        value_template: '{{ sens in [''montee'',''descente''] }}'
+      then:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.volet_position_estimee
+        data:
+          value: '{{ [[base | float + (elapsed | float * 100 / 18.28 if sens == ''montee'' else -elapsed | float * 100 / 17.75),
+            0] | max, 100] | min }}'
+      - if:
+        - condition: template
+          value_template: '{{ elapsed | float >= (18.28 if sens == ''montee'' else 17.75) + 0.5 }}'
+        then:
+        - action: input_number.set_value
+          target:
+            entity_id: input_number.volet_position_estimee
+          data:
+            value: '{{ 100 if sens == ''montee'' else 0 }}'
+        - action: input_select.select_option
+          target:
+            entity_id: input_select.volet_mouvement
+          data:
+            option: arret
+        - action: input_boolean.turn_on
+          target:
+            entity_id: input_boolean.volet_position_calee
+    - choose:
+      - conditions: '{{ commande == ''montee'' }}'
+        sequence:
+        - condition: template
+          value_template: '{{ states(''cover.rfy_010203_1'') not in [''unknown'',''unavailable''] }}'
+        - action: input_select.select_option
+          target:
+            entity_id: input_select.volet_mouvement
+          data:
+            option: arret
+        - if:
+          - condition: template
+            value_template: '{{ sens in [''montee'',''descente''] and sens != ''montee'' }}'
+          then:
+          - action: cover.stop_cover
+            target:
+              entity_id: cover.rfy_010203_1
+          - delay:
+              milliseconds: 300
+        - action: cover.open_cover
+          target:
+            entity_id: cover.rfy_010203_1
+        - action: input_number.set_value
+          target:
+            entity_id: input_number.volet_position_depart
+          data:
+            value: '{{ states(''input_number.volet_position_estimee'') | float(0) }}'
+        - action: input_number.set_value
+          target:
+            entity_id: input_number.volet_depart_epoch
+          data:
+            value: '{{ as_timestamp(now()) }}'
+        - action: input_select.select_option
+          target:
+            entity_id: input_select.volet_mouvement
+          data:
+            option: montee
+      - conditions: '{{ commande == ''descente'' }}'
+        sequence:
+        - condition: template
+          value_template: '{{ states(''cover.rfy_010203_1'') not in [''unknown'',''unavailable''] }}'
+        - action: input_select.select_option
+          target:
+            entity_id: input_select.volet_mouvement
+          data:
+            option: arret
+        - if:
+          - condition: template
+            value_template: '{{ sens in [''montee'',''descente''] and sens != ''descente'' }}'
+          then:
+          - action: cover.stop_cover
+            target:
+              entity_id: cover.rfy_010203_1
+          - delay:
+              milliseconds: 300
+        - action: cover.close_cover
+          target:
+            entity_id: cover.rfy_010203_1
+        - action: input_number.set_value
+          target:
+            entity_id: input_number.volet_position_depart
+          data:
+            value: '{{ states(''input_number.volet_position_estimee'') | float(0) }}'
+        - action: input_number.set_value
+          target:
+            entity_id: input_number.volet_depart_epoch
+          data:
+            value: '{{ as_timestamp(now()) }}'
+        - action: input_select.select_option
+          target:
+            entity_id: input_select.volet_mouvement
+          data:
+            option: descente
+      - conditions: '{{ commande == ''stop'' }}'
+        sequence:
+        - action: input_select.select_option
+          target:
+            entity_id: input_select.volet_mouvement
+          data:
+            option: arret
+        - action: cover.stop_cover
+          target:
+            entity_id: cover.rfy_010203_1
+      - conditions: '{{ commande == ''recaler'' }}'
+        sequence:
+        - action: input_select.select_option
+          target:
+            entity_id: input_select.volet_mouvement
+          data:
+            option: arret
+        - action: input_number.set_value
+          target:
+            entity_id: input_number.volet_position_estimee
+          data:
+            value: '{{ states(''input_number.volet_position_observee'') | float(0) }}'
+        - action: input_boolean.turn_on
+          target:
+            entity_id: input_boolean.volet_position_calee
+      - conditions: '{{ commande == ''invalider'' }}'
+        sequence:
+        - action: input_select.select_option
+          target:
+            entity_id: input_select.volet_mouvement
+          data:
+            option: arret
+        - action: input_boolean.turn_off
+          target:
+            entity_id: input_boolean.volet_position_calee
+automation:
+- id: volet_actualisation_estimation
+  alias: Volet · Actualiser estimation
+  triggers:
+  - trigger: time_pattern
+    seconds: /1
+  conditions:
+  - condition: template
+    value_template: '{{ states(''input_select.volet_mouvement'') in [''montee'',''descente''] }}'
+  actions:
+  - action: script.volet_commande
+    data:
+      commande: tick
+  mode: single
+  max_exceeded: silent

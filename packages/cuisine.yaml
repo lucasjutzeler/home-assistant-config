@@ -1,0 +1,176 @@
+timer:
+  cuisine:
+    name: Minuteur cuisine
+    duration: 00:05:00
+    restore: true
+input_datetime:
+  sodastream_date_saisie:
+    name: Bonbonne SodaStream · Date à enregistrer
+    has_date: true
+    has_time: false
+  sodastream_dernier:
+    name: Bonbonne SodaStream · Dernier remplacement
+    has_date: true
+    has_time: false
+  filtre_cafe_date_saisie:
+    name: Filtre café · Date à enregistrer
+    has_date: true
+    has_time: false
+  filtre_cafe_dernier:
+    name: Filtre café · Dernier remplacement
+    has_date: true
+    has_time: false
+input_boolean:
+  sodastream_enregistre:
+    name: Bonbonne SodaStream · Historique initialisé
+  filtre_cafe_enregistre:
+    name: Filtre café · Historique initialisé
+script:
+  sodastream_enregistrer:
+    alias: Bonbonne SodaStream · Enregistrer remplacement
+    mode: single
+    fields:
+      aujourdhui:
+        default: false
+    sequence:
+    - variables:
+        date_choisie: '{{ now().date() | string if aujourdhui | default(false) | bool else states(''input_datetime.sodastream_date_saisie'')
+          }}'
+    - if:
+      - condition: template
+        value_template: '{{ as_datetime(date_choisie, none) is none or date_choisie > now().date() | string }}'
+      then:
+      - action: persistent_notification.create
+        data:
+          title: Date incorrecte
+          message: Choisis une date valide, aujourd’hui ou dans le passé.
+      - stop: Date invalide
+    - if:
+      - condition: template
+        value_template: '{{ is_state(''input_boolean.sodastream_enregistre'',''on'') and date_choisie == states(''input_datetime.sodastream_dernier'')
+          }}'
+      then:
+      - action: persistent_notification.create
+        data:
+          title: Déjà enregistré
+          message: Ce remplacement est déjà enregistré à cette date.
+      - stop: Date déjà enregistrée
+    - action: calendar.create_event
+      target:
+        entity_id: calendar.entretien_cuisine
+      data:
+        summary: Bonbonne SodaStream remplacé
+        start_date: '{{ date_choisie }}'
+        end_date: '{{ (as_datetime(date_choisie) + timedelta(days=1)).date() | string }}'
+        description: '{% set previous = states(''input_datetime.sodastream_dernier'') %}{% if is_state(''input_boolean.sodastream_enregistre'',''on'')
+          and date_choisie > previous %}{{ (as_datetime(date_choisie) - as_datetime(previous)).days }} jours depuis le précédent
+          remplacement enregistré.{% else %}Remplacement saisi manuellement.{% endif %}'
+    - if:
+      - condition: template
+        value_template: '{{ not is_state(''input_boolean.sodastream_enregistre'',''on'') or date_choisie > states(''input_datetime.sodastream_dernier'')
+          }}'
+      then:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.sodastream_dernier
+        data:
+          date: '{{ date_choisie }}'
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.sodastream_enregistre
+    - action: persistent_notification.create
+      data:
+        title: Bonbonne SodaStream
+        message: Remplacement enregistré le {{ date_choisie }} dans le calendrier Entretien cuisine.
+  filtre_cafe_enregistrer:
+    alias: Filtre café · Enregistrer remplacement
+    mode: single
+    fields:
+      aujourdhui:
+        default: false
+    sequence:
+    - variables:
+        date_choisie: '{{ now().date() | string if aujourdhui | default(false) | bool else states(''input_datetime.filtre_cafe_date_saisie'')
+          }}'
+    - if:
+      - condition: template
+        value_template: '{{ as_datetime(date_choisie, none) is none or date_choisie > now().date() | string }}'
+      then:
+      - action: persistent_notification.create
+        data:
+          title: Date incorrecte
+          message: Choisis une date valide, aujourd’hui ou dans le passé.
+      - stop: Date invalide
+    - if:
+      - condition: template
+        value_template: '{{ is_state(''input_boolean.filtre_cafe_enregistre'',''on'') and date_choisie == states(''input_datetime.filtre_cafe_dernier'')
+          }}'
+      then:
+      - action: persistent_notification.create
+        data:
+          title: Déjà enregistré
+          message: Ce remplacement est déjà enregistré à cette date.
+      - stop: Date déjà enregistrée
+    - action: calendar.create_event
+      target:
+        entity_id: calendar.entretien_cuisine
+      data:
+        summary: Filtre café remplacé
+        start_date: '{{ date_choisie }}'
+        end_date: '{{ (as_datetime(date_choisie) + timedelta(days=1)).date() | string }}'
+        description: '{% set previous = states(''input_datetime.filtre_cafe_dernier'') %}{% if is_state(''input_boolean.filtre_cafe_enregistre'',''on'')
+          and date_choisie > previous %}{{ (as_datetime(date_choisie) - as_datetime(previous)).days }} jours depuis le précédent
+          remplacement enregistré.{% else %}Remplacement saisi manuellement.{% endif %}'
+    - if:
+      - condition: template
+        value_template: '{{ not is_state(''input_boolean.filtre_cafe_enregistre'',''on'') or date_choisie > states(''input_datetime.filtre_cafe_dernier'')
+          }}'
+      then:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.filtre_cafe_dernier
+        data:
+          date: '{{ date_choisie }}'
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.filtre_cafe_enregistre
+    - action: persistent_notification.create
+      data:
+        title: Filtre café
+        message: Remplacement enregistré le {{ date_choisie }} dans le calendrier Entretien cuisine.
+  cuisine_minuteur_demarrer:
+    alias: Cuisine · Démarrer le minuteur
+    mode: single
+    sequence:
+    - condition: template
+      value_template: '{{ is_number(states(''input_number.cuisine_minuteur_minutes'')) and 1 <= states(''input_number.cuisine_minuteur_minutes'')
+        | float <= 240 }}'
+    - action: timer.start
+      target:
+        entity_id: timer.cuisine
+      data:
+        duration: '{{ (states(''input_number.cuisine_minuteur_minutes'') | int) * 60 }}'
+automation:
+- id: cuisine_minuteur_termine
+  alias: Cuisine · Minuteur terminé
+  triggers:
+  - trigger: event
+    event_type: timer.finished
+    event_data:
+      entity_id: timer.cuisine
+  actions:
+  - action: persistent_notification.create
+    data:
+      title: Minuteur cuisine
+      message: Le temps est écoulé !
+      notification_id: minuteur_cuisine
+input_number:
+  cuisine_minuteur_minutes:
+    name: Minuteur cuisine · Durée
+    min: 1
+    max: 240
+    step: 1
+    mode: box
+    unit_of_measurement: min
+    icon: mdi:timer-edit-outline
+

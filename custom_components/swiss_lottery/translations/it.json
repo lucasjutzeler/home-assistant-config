@@ -1,0 +1,131 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Swiss Lottery",
+        "description": "Mostra i risultati pubblicati di un gioco Swisslos – ultima estrazione, jackpot e prossima estrazione – e verifica le tue schedine. Aggiungi l’integrazione una volta per gioco.",
+        "data": {
+          "game": "Gioco",
+          "tickets": "Le tue schedine (facoltativo, una per riga)"
+        },
+        "data_description": {
+          "tickets": "Prima i numeri principali, poi il numero o i numeri aggiuntivi, ad esempio «4 11 19 27 33 41 + 5» per Swiss Lotto (6 numeri + numero fortunato), «3 17 24 38 46 + 2 9» per EuroMillions (5 numeri + 2 stelle) o «4 8 15 16 23 38 + 1» per EuroDreams (6 numeri + numero Dream). Vanno bene anche le virgole; senza «+» gli ultimi numeri valgono come aggiuntivi. Le schedine si modificano in seguito sotto «Configura»."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "swisslos.ch non è raggiungibile. Controlla la connessione Internet e riprova.",
+      "invalid_page": "La pagina dei risultati di swisslos.ch non ha la struttura prevista. L’integrazione potrebbe richiedere un aggiornamento.",
+      "ticket_count": "La schedina «{line}» ha un numero errato di numeri per questo gioco.",
+      "ticket_duplicate": "La schedina «{line}» contiene lo stesso numero due volte.",
+      "ticket_range": "La schedina «{line}» contiene un numero fuori dall’intervallo consentito.",
+      "ticket_too_many": "Al massimo {line} schedine per gioco."
+    },
+    "abort": {
+      "already_configured": "Questo gioco è già configurato. Modifica le schedine sotto «Configura»."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Schedine – {game}",
+        "description": "Una schedina per riga: i numeri principali, poi «+» e il numero o i numeri aggiuntivi. Lascia vuoto per seguire solo le estrazioni.",
+        "data": {
+          "tickets": "Le tue schedine"
+        }
+      }
+    },
+    "error": {
+      "ticket_count": "La schedina «{line}» ha un numero errato di numeri per questo gioco.",
+      "ticket_duplicate": "La schedina «{line}» contiene lo stesso numero due volte.",
+      "ticket_range": "La schedina «{line}» contiene un numero fuori dall’intervallo consentito.",
+      "ticket_too_many": "Al massimo {line} schedine per gioco."
+    }
+  },
+  "selector": {
+    "game": {
+      "options": {
+        "swisslotto": "Swiss Lotto (6 su 42 + numero fortunato, mercoledì e sabato)",
+        "euromillions": "EuroMillions (5 su 50 + 2 stelle, martedì e venerdì)",
+        "eurodreams": "EuroDreams (6 su 40 + numero Dream, lunedì e giovedì)"
+      }
+    }
+  },
+  "triggers": {
+    "ticket_won": {
+      "name": "Una schedina ha vinto",
+      "description": "Si attiva quando l'ultima estrazione paga almeno una delle tue schedine. Le schedine vincenti con rango e premio sono attributi del sensore di vincita.",
+      "fields": {
+        "behavior": {
+          "name": "Attiva quando"
+        },
+        "for": {
+          "name": "Per almeno"
+        }
+      }
+    },
+    "draw_published": {
+      "name": "È stata pubblicata un'estrazione",
+      "description": "Si attiva quando Swisslos pubblica una nuova estrazione del gioco (la data dell'estrazione cambia).",
+      "fields": {
+        "behavior": {
+          "name": "Attiva quando"
+        },
+        "for": {
+          "name": "Per almeno"
+        }
+      }
+    },
+    "jackpot_crossed_threshold": {
+      "name": "Il jackpot ha superato una soglia",
+      "description": "Si attiva quando il jackpot della prossima estrazione supera o scende sotto l'importo configurato in CHF.",
+      "fields": {
+        "behavior": {
+          "name": "Attiva quando"
+        },
+        "for": {
+          "name": "Per almeno"
+        },
+        "threshold": {
+          "name": "Jackpot"
+        }
+      }
+    }
+  },
+  "conditions": {
+    "ticket_has_won": {
+      "name": "Una schedina ha vinto",
+      "description": "Verifica se l'ultima estrazione paga almeno una delle tue schedine.",
+      "fields": {
+        "behavior": {
+          "name": "Condizione soddisfatta se"
+        },
+        "for": {
+          "name": "Per almeno"
+        }
+      }
+    },
+    "no_ticket_has_won": {
+      "name": "Nessuna schedina ha vinto",
+      "description": "Verifica che nessuna delle tue schedine abbia vinto nell'ultima estrazione.",
+      "fields": {
+        "behavior": {
+          "name": "Condizione soddisfatta se"
+        },
+        "for": {
+          "name": "Per almeno"
+        }
+      }
+    }
+  },
+  "issues": {
+    "unreachable": {
+      "title": "Swiss Lottery: servizio dati non raggiungibile",
+      "description": "Il servizio all'indirizzo {host} non ha risposto per diversi aggiornamenti consecutivi. Controlla la connessione internet; se funziona, è il servizio stesso a essere guasto. Le entità restano non disponibili fino ad allora e si ripristinano da sole; questo avviso scompare con il prossimo aggiornamento riuscito."
+    },
+    "page_changed": {
+      "title": "Swiss Lottery: pagina swisslos.ch non compresa",
+      "description": "La pagina dei risultati di swisslos.ch non ha potuto essere letta per diversi aggiornamenti consecutivi ({error}). Swisslos ha probabilmente modificato la pagina; l'integrazione ha bisogno di un aggiornamento per seguirla. Fino ad allora le entità delle estrazioni non sono disponibili. Controlla nel Marketplace se esiste una versione più recente di Swiss Lottery o segnala il problema su GitHub; questo avviso scompare con il prossimo aggiornamento riuscito."
+    }
+  }
+}

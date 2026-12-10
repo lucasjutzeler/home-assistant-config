@@ -1,0 +1,322 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Inicio de sesión en Toniebox Cloud",
+        "description": "Introduce las credenciales de tu cuenta Toniebox / Boxine.\nTus datos solo se usan para comunicarse con la nube oficial de Toniebox (api.tonie.cloud).",
+        "data": {
+          "username": "Dirección de correo electrónico",
+          "password": "Contraseña"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Volver a autenticarse en Toniebox",
+        "description": "Tu sesión ha expirado. Por favor, introduce tus credenciales de nuevo.",
+        "data": {
+          "username": "Dirección de correo electrónico",
+          "password": "Contraseña"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No se puede conectar a la nube de Toniebox. Por favor, comprueba tu conexión a internet.",
+      "invalid_auth": "Dirección de correo electrónico o contraseña incorrectos.",
+      "unknown": "Ha ocurrido un error inesperado."
+    },
+    "abort": {
+      "already_configured": "Esta cuenta de Toniebox ya está configurada.",
+      "reauth_successful": "La reautenticación fue exitosa."
+    }
+  },
+  "services": {
+    "clear_chapters": {
+      "name": "Borrar capítulos",
+      "description": "Eliminar todos los capítulos de un Tonie Creativo.",
+      "fields": {
+        "entity_id": {
+          "name": "Tonie Creativo",
+          "description": "La entidad media_player del Tonie Creativo objetivo."
+        }
+      }
+    },
+    "sort_chapters": {
+      "name": "Ordenar capítulos",
+      "description": "Ordenar los capítulos de un Tonie Creativo.",
+      "fields": {
+        "entity_id": {
+          "name": "Tonie Creativo",
+          "description": "La entidad media_player del Tonie Creativo objetivo."
+        },
+        "sort_by": {
+          "name": "Ordenar por",
+          "description": "Ordenar capítulos por: título, nombre de archivo, fecha o aleatorio (mezclar en un nuevo orden aleatorio)."
+        }
+      }
+    },
+    "remove_chapter": {
+      "name": "Eliminar capítulo",
+      "description": "Eliminar un capítulo individual por su ID.",
+      "fields": {
+        "entity_id": {
+          "name": "Tonie Creativo",
+          "description": "La entidad media_player del Tonie Creativo objetivo."
+        },
+        "chapter_id": {
+          "name": "ID de capítulo",
+          "description": "El ID del capítulo a eliminar (del atributo 'chapters')."
+        }
+      }
+    },
+    "move_chapter": {
+      "name": "Mover capítulo",
+      "description": "Mover un capítulo una posición hacia arriba o hacia abajo.",
+      "fields": {
+        "entity_id": {
+          "name": "Tonie Creativo",
+          "description": "La entidad media_player del Tonie Creativo objetivo."
+        },
+        "chapter_id": {
+          "name": "ID de capítulo",
+          "description": "El ID del capítulo a mover."
+        },
+        "direction": {
+          "name": "Dirección",
+          "description": "'up' mueve antes en la lista, 'down' mueve después."
+        }
+      }
+    },
+    "upload_audio": {
+      "name": "Subir audio",
+      "description": "Subir un archivo de audio local como nuevo capítulo a un Tonie Creativo. Formatos admitidos: mp3, ogg, wav, flac, m4a, aac, opus.",
+      "fields": {
+        "entity_id": {
+          "name": "Tonie Creativo",
+          "description": "La entidad media_player del Tonie Creativo objetivo."
+        },
+        "file_path": {
+          "name": "Ruta del archivo",
+          "description": "Ruta absoluta al archivo de audio en el host de HA (p. ej. /config/tonie_audio/cuento.mp3)."
+        },
+        "title": {
+          "name": "Título del capítulo",
+          "description": "Título mostrado para este capítulo. Por defecto se usa el nombre del archivo sin extensión."
+        }
+      }
+    },
+    "rename_tonie": {
+      "name": "Renombrar Tonie",
+      "description": "Renombrar un Tonie Creativo.",
+      "fields": {
+        "entity_id": {
+          "name": "Tonie Creativo",
+          "description": "La entidad media_player del Tonie Creativo objetivo."
+        },
+        "name": {
+          "name": "Nuevo nombre",
+          "description": "El nuevo nombre del Tonie."
+        }
+      }
+    },
+    "rename_toniebox": {
+      "name": "Renombrar Toniebox",
+      "description": "Renombrar un dispositivo Toniebox.",
+      "fields": {
+        "entity_id": {
+          "name": "Toniebox",
+          "description": "La entidad media_player de la Toniebox."
+        },
+        "name": {
+          "name": "Nuevo nombre",
+          "description": "El nuevo nombre de la Toniebox."
+        }
+      }
+    },
+    "redeem_content_token": {
+      "name": "Canjear token de contenido",
+      "description": "Canjear un token de contenido gratuito en un Tonie Creativo.",
+      "fields": {
+        "entity_id": {
+          "name": "Tonie Creativo",
+          "description": "La entidad media_player del Tonie Creativo objetivo."
+        },
+        "token": {
+          "name": "Token",
+          "description": "El token de contenido a canjear."
+        }
+      }
+    },
+    "apply_tune": {
+      "name": "Aplicar Tune",
+      "description": "Aplicar un Tune comprado a un Tonie.",
+      "fields": {
+        "entity_id": {
+          "name": "Tonie",
+          "description": "La entidad del Tonie."
+        },
+        "tune_id": {
+          "name": "ID de Tune",
+          "description": "El ID del Tune a aplicar."
+        }
+      }
+    },
+    "remove_tune": {
+      "name": "Eliminar Tune",
+      "description": "Eliminar el Tune activo de un Tonie (restaura el contenido original).",
+      "fields": {
+        "entity_id": {
+          "name": "Tonie",
+          "description": "La entidad del Tonie."
+        }
+      }
+    },
+    "redeem_voucher": {
+      "name": "Canjear cupón",
+      "description": "Canjear un código de cupón de Tunes.",
+      "fields": {
+        "code": {
+          "name": "Código de cupón",
+          "description": "El código de cupón a canjear."
+        }
+      }
+    },
+    "dismiss_all_notifications": {
+      "name": "Descartar todas las notificaciones",
+      "description": "Borrar todas las notificaciones de la cuenta Toniebox."
+    },
+    "accept_invitation": {
+      "name": "Aceptar invitación",
+      "description": "Aceptar una invitación de hogar pendiente.",
+      "fields": {
+        "invitation_id": {
+          "name": "ID de invitación",
+          "description": "El ID de la invitación (del sensor 'Invitaciones pendientes')."
+        }
+      }
+    },
+    "decline_invitation": {
+      "name": "Rechazar invitación",
+      "description": "Rechazar una invitación de hogar pendiente.",
+      "fields": {
+        "invitation_id": {
+          "name": "ID de invitación",
+          "description": "El ID de la invitación."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_alarm": {
+        "name": "Próxima alarma"
+      },
+      "current_tonie": {
+        "name": "Figura actual"
+      },
+      "current_tonie_id": {
+        "name": "ID de figura actual"
+      },
+      "battery": {"name": "Batería actual"},
+      "battery_status": {"name": "Estado de batería actual"},
+      "last_battery": {"name": "Última batería"},
+      "last_battery_status": {"name": "Último estado de batería"},
+      "last_online": {"name": "Última vez en línea"},
+      "audio_output": {"name": "Salida de audio"},
+      "headphones_battery": {"name": "Batería de auriculares"},
+      "headphones_color": {"name": "Color"}
+    },
+    "image": {
+      "toniebox_image": {"name": "Imagen"}
+    },
+    "binary_sensor": {
+      "charging": {"name": "Cargando"},
+      "headphones_connected": {"name": "Conectados"},
+      "sleeptimer_active": {"name": "Temporizador de apagado activo"}
+    },
+    "number": {
+      "lightring_brightness": {
+        "name": "Brillo del anillo"
+      },
+      "bedtime_lightring_brightness": {
+        "name": "Brillo del anillo (hora de dormir)"
+      },
+      "bedtime_max_volume": {
+        "name": "Volumen máx. caja (hora de dormir)"
+      },
+      "bedtime_max_headphone_volume": {
+        "name": "Volumen máx. auriculares (hora de dormir)"
+      },
+      "max_volume": {
+        "name": "Volumen máx. caja"
+      },
+      "max_headphone_volume": {
+        "name": "Volumen máx. auriculares"
+      }
+    },
+    "select": {
+      "led_level": {
+        "name": "Brillo LED",
+        "state": {
+          "on": "Encendido",
+          "off": "Apagado",
+          "dimmed": "Atenuado"
+        }
+      },
+      "skipping_direction": {
+        "name": "Oreja para saltar",
+        "state": {
+          "right": "Oreja derecha",
+          "left": "Oreja izquierda"
+        }
+      },
+      "tap_direction": {
+        "name": "Dirección del toque",
+        "state": {
+          "left": "Izquierda",
+          "right": "Derecha"
+        }
+      },
+      "age_mode": {
+        "name": "Modo de edad"
+      },
+      "language": {
+        "name": "Idioma de la caja",
+        "state": {
+          "de": "Alemán",
+          "en": "Inglés",
+          "en-us": "Inglés (EE. UU.)",
+          "fr": "Francés"
+        }
+      }
+    },
+    "switch": {
+      "skipping": {
+        "name": "Saltar con la oreja"
+      },
+      "scrubbing": {
+        "name": "Inclinar para rebobinar"
+      },
+      "offline_mode": {
+        "name": "Modo sin conexión"
+      },
+      "accelerometer": {
+        "name": "Inclinar y golpear"
+      },
+      "private": {
+        "name": "Reproducir solo en este hogar"
+      },
+      "live": {
+        "name": "Modo en vivo"
+      },
+      "shuffle_on_swap": {
+        "name": "Mezclar al cambiar"
+      }
+    }
+  },
+  "common": {
+    "no_chapters": "Sin capítulos",
+    "chapter_summary": "{count} capítulos · {minutes} min",
+    "no_tonie_placed": "Ningún Tonie colocado",
+    "chapter_number": "Capítulo {number}",
+    "chapters": "Capítulos"
+  }
+}
