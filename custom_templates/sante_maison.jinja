@@ -1,18 +1,119 @@
-{#- Santé de la maison : liste les problèmes des entités portant le label « Surveillé ».
-    Utilisé par sensor.sante_maison (packages/sante_store.yaml). -#}
-{% macro alertes_sante(label='surveille') -%}
-{%- set ns = namespace(l=[]) -%}
-{%- for s in label_entities(label) | expand -%}
-  {%- set dc = s.attributes.get('device_class') -%}
-  {%- if s.state in ['unavailable', 'unknown'] -%}
-    {%- set ns.l = ns.l + [s.name ~ ' : hors ligne'] -%}
-  {%- elif s.domain == 'update' and s.state == 'on' -%}
-    {%- set ns.l = ns.l + [s.name ~ ' : mise à jour disponible'] -%}
-  {%- elif s.domain == 'sensor' and dc == 'battery' and is_number(s.state) and s.state | float < 20 -%}
-    {%- set ns.l = ns.l + [s.name ~ ' : batterie ' ~ s.state ~ ' %'] -%}
-  {%- elif s.domain == 'binary_sensor' and dc in ['battery', 'problem'] and s.state == 'on' -%}
-    {%- set ns.l = ns.l + [s.name ~ ' : à vérifier'] -%}
+{#- Santé de la maison : un seul endroit pour la liste « À surveiller » du tableau de bord.
+    Utilisé par sensor.sante_maison (packages/sante_store.yaml), lu par les modèles
+    button-card surveillance_* du tableau « Maison ».
+
+    Chaque élément : id, title, detail, group, rank (0 urgent, 1 à vérifier, 2 info), icon, color.
+    Pour suivre un appareil de plus : l'ajouter à `surveilles` ci-dessous,
+    ou lui mettre le label « Surveillé » (règles génériques). -#}
+
+{%- set surveilles = [
+  {'name': 'Détecteur de fumée', 'id': 'binary_sensor.shellyplussmoke_d48afc43eb94_fumee', 'kind': 'smoke', 'battery': ''},
+  {'name': 'Sonde Shelly H&T', 'id': 'sensor.shellyht_799efa_temperature', 'kind': 'climate', 'battery': 'sensor.shellyht_799efa_batterie'},
+  {'name': 'Caméra Arlo', 'id': 'camera.aarlo_marchissy', 'kind': 'normal', 'battery': 'sensor.aarlo_battery_level_marchissy'},
+  {'name': 'Roomba', 'id': 'vacuum.roomba', 'kind': 'vacuum', 'battery': ''},
+  {'name': 'TV Samsung', 'id': 'media_player.tv_samsung_led65_ue60h7000', 'kind': 'media', 'battery': ''},
+  {'name': 'Chromecast', 'id': 'media_player.salon', 'kind': 'media', 'battery': ''},
+  {'name': 'Toniebox', 'id': 'sensor.beerenfarbene_toniebox_de_lucas_online_status', 'kind': 'media', 'battery': ''},
+  {'name': 'Abat-jour séjour', 'id': 'light.sejour_abat_jour', 'kind': 'normal', 'battery': ''},
+  {'name': 'Iris coin', 'id': 'light.sejour_iris_coin', 'kind': 'normal', 'battery': ''},
+  {'name': 'Iris TV', 'id': 'light.sejour_iris_tv', 'kind': 'normal', 'battery': ''},
+  {'name': 'Table cuisine', 'id': 'switch.lustre', 'kind': 'normal', 'battery': ''},
+  {'name': 'Spots cuisine', 'id': 'switch.spots', 'kind': 'normal', 'battery': ''},
+] -%}
+{%- set unifi = [['mcy', 'MCY'], ['salon', 'SALON'], ['usw_flex_mini', 'USW Flex Mini']] -%}
+{%- set mauvais = ['unknown', 'unavailable', ''] -%}
+
+{%- macro _nombre(entity_id) -%}
+  {%- set v = states(entity_id) -%}
+  {{- v if is_number(v) else '' -}}
+{%- endmacro -%}
+
+{%- macro elements_surveillance(label='surveille') -%}
+{%- set ns = namespace(items=[], vus=[]) -%}
+
+{#- Appareils de la liste -#}
+{%- for x in surveilles -%}
+  {%- set e = expand(x.id) | first | default(none) -%}
+  {%- set raison = namespace(t='', rang=1) -%}
+  {%- if e is none -%}{%- set raison.t = 'Entité absente' -%}
+  {%- elif x.kind == 'smoke' and e.state == 'on' -%}{%- set raison.t = 'Fumée détectée' -%}{%- set raison.rang = 0 -%}
+  {%- elif x.kind != 'media' and e.state in mauvais -%}{%- set raison.t = 'État indisponible' -%}
+  {%- elif x.kind == 'vacuum' and e.state == 'error' -%}{%- set raison.t = 'Erreur à vérifier' -%}
+  {%- endif -%}
+  {%- if not raison.t and x.kind == 'climate' and states('sensor.shellyht_799efa_humidite') in mauvais -%}
+    {%- set raison.t = 'Humidité indisponible' -%}
+  {%- endif -%}
+  {%- if not raison.t and x.battery -%}
+    {%- set b = _nombre(x.battery) -%}
+    {%- if b == '' or b | float < 0 or b | float > 100 -%}{%- set raison.t = 'Batterie non renseignée' -%}
+    {%- elif b | float <= 20 -%}{%- set raison.t = 'Batterie faible · ' ~ ('%g' | format(b | float)) ~ ' %' -%}
+    {%- endif -%}
+  {%- endif -%}
+  {%- if raison.t and x.id not in ns.vus -%}
+    {%- set ns.vus = ns.vus + [x.id] -%}
+    {%- set ns.items = ns.items + [{'id': x.id, 'title': x.name, 'detail': raison.t, 'group': 'sante', 'rank': raison.rang,
+        'icon': 'mdi:smoke-detector-alert' if x.kind == 'smoke' else 'mdi:heart-pulse'}] -%}
   {%- endif -%}
 {%- endfor -%}
-{{- ns.l | to_json -}}
+
+{#- Entités portant le label « Surveillé » (règles génériques) -#}
+{%- for s in label_entities(label) | expand -%}
+  {%- set dc = s.attributes.get('device_class') -%}
+  {%- set t = '' -%}
+  {%- if s.state in mauvais -%}{%- set t = 'État indisponible' -%}
+  {%- elif s.domain == 'sensor' and dc == 'battery' and is_number(s.state) and s.state | float <= 20 -%}
+    {%- set t = 'Batterie faible · ' ~ ('%g' | format(s.state | float)) ~ ' %' -%}
+  {%- elif s.domain == 'binary_sensor' and dc in ['battery', 'problem'] and s.state == 'on' -%}{%- set t = 'À vérifier' -%}
+  {%- endif -%}
+  {%- if t and s.entity_id not in ns.vus -%}
+    {%- set ns.vus = ns.vus + [s.entity_id] -%}
+    {%- set ns.items = ns.items + [{'id': s.entity_id, 'title': s.name, 'detail': t, 'group': 'sante', 'rank': 1, 'icon': 'mdi:heart-pulse'}] -%}
+  {%- endif -%}
+{%- endfor -%}
+
+{#- Réseau UniFi -#}
+{%- for cle, nom in unifi -%}
+  {%- set id = 'sensor.' ~ cle ~ '_etat' -%}
+  {%- set st = states(id) -%}
+  {%- if st != 'connected' and id not in ns.vus -%}
+    {%- set ns.vus = ns.vus + [id] -%}
+    {%- set ns.items = ns.items + [{'id': id, 'title': 'UniFi · ' ~ nom,
+        'detail': 'Connexion perdue' if st == 'disconnected' else 'Connexion à vérifier',
+        'group': 'unifi', 'rank': 0 if st == 'disconnected' else 1, 'icon': 'mdi:lan-disconnect'}] -%}
+  {%- endif -%}
+{%- endfor -%}
+
+{#- Tablette Lenovo -#}
+{%- set ecran = states('switch.lenovo_tab_m10_hd_ecran') -%}
+{%- set batt = _nombre('sensor.lenovo_tab_m10_hd_batterie') -%}
+{%- set branchee = states('binary_sensor.lenovo_tab_m10_hd_branche') -%}
+{%- set temp = _nombre('sensor.lenovo_tab_m10_hd_temperature_de_la_batterie') -%}
+{%- set tab = namespace(t='', icon='mdi:tablet') -%}
+{%- if ecran in mauvais -%}{%- set tab.t = 'Connexion à vérifier' -%}
+{%- elif temp != '' and temp | float >= 45 -%}{%- set tab.t = 'Batterie chaude · ' ~ ('%g' | format(temp | float)) ~ ' °C' -%}{%- set tab.icon = 'mdi:thermometer-alert' -%}
+{%- elif batt == '' -%}{%- set tab.t = 'Batterie non renseignée' -%}
+{%- elif batt | float <= 20 and branchee != 'on' -%}{%- set tab.t = 'Batterie faible · ' ~ ('%g' | format(batt | float)) ~ ' %' -%}{%- set tab.icon = 'mdi:battery-alert-variant-outline' -%}
+{%- endif -%}
+{%- if tab.t -%}
+  {%- set ns.items = ns.items + [{'id': 'tablet', 'title': 'Tablette', 'detail': tab.t, 'group': 'tablette', 'rank': 1, 'icon': tab.icon}] -%}
+{%- endif -%}
+
+{#- Mises à jour -#}
+{%- set maj = states.update | list -%}
+{%- set n = maj | selectattr('state', 'eq', 'on') | list | count -%}
+{%- if n > 0 -%}
+  {%- set ns.items = ns.items + [{'id': 'updates', 'title': 'Mises à jour',
+      'detail': n ~ (' mises à jour disponibles' if n > 1 else ' mise à jour disponible'),
+      'group': 'updates', 'rank': 2, 'icon': 'mdi:update'}] -%}
+{%- elif maj | count == 0 or maj | selectattr('state', 'in', mauvais) | list | count > 0 -%}
+  {%- set ns.items = ns.items + [{'id': 'updates', 'title': 'Mises à jour', 'detail': 'Vérification incomplète',
+      'group': 'updates', 'rank': 2, 'icon': 'mdi:update'}] -%}
+{%- endif -%}
+
+{#- Couleur selon l'urgence, puis tri : urgent d'abord, puis par nom -#}
+{%- set out = namespace(l=[]) -%}
+{%- for i in ns.items | sort(attribute='rank,title') -%}
+  {%- set out.l = out.l + [dict(i, color='#e58c7b' if i.rank == 0 else '#dfb775' if i.rank == 1 else '#8bbadd')] -%}
+{%- endfor -%}
+{{- out.l | to_json -}}
 {%- endmacro %}
