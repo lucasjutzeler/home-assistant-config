@@ -1,0 +1,874 @@
+# Tableau « Maison 2026 » : vue Sections native + quelques cartes sur mesure
+# (horloge-météo, agenda, applications Android, ambiance de Noël).
+# Enregistré dans packages/tableau_maison_2026.yaml. L'ancien tableau « Maison » est inchangé.
+title: Maison 2026
+views:
+  # ───────────────────────── Accueil (tablette) ─────────────────────────
+  - title: Accueil
+    path: accueil
+    icon: mdi:home
+    type: sections
+    max_columns: 4
+    dense_section_placement: true
+    header:
+      layout: responsive
+      badges_position: bottom
+      card:
+        type: markdown
+        text_only: true
+        content: |-
+          {% set t = now() %}
+          {% set jours = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] %}
+          {% set mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'] %}
+          {% set prenom = ' Lucas' if is_state('person.lucas', 'home') else '' %}
+          {% if t.hour < 6 or t.hour >= 22 %}{% set message = 'Bonne nuit' %}{% set symbole = '🌙' %}
+          {% elif t.hour < 12 %}{% set message = 'Bonjour' %}{% set symbole = '☀️' %}
+          {% elif t.hour < 18 %}{% set message = 'Bon après-midi' %}{% set symbole = '☀️' %}
+          {% else %}{% set message = 'Bonsoir' %}{% set symbole = '🌙' %}{% endif %}
+          # {{ t.strftime('%H:%M') }} · {{ message }}{{ prenom }} {{ symbole }}
+          {{ jours[t.weekday()] }} {{ t.day }} {{ mois[t.month - 1] }}
+    badges:
+      - type: entity
+        entity: person.lucas
+        show_entity_picture: true
+        show_name: true
+        show_state: true
+      - type: entity
+        entity: person.morgane
+        show_entity_picture: true
+        show_name: true
+        show_state: true
+      - type: entity
+        entity: person.nora
+        show_entity_picture: true
+        show_name: true
+        show_state: true
+      - type: entity
+        entity: alarm_control_panel.alarmo
+        name: Alarme
+        show_name: true
+        show_state: true
+        tap_action:
+          action: more-info
+      - type: entity
+        entity: sensor.sante_maison
+        name: Alertes
+        show_name: true
+        show_state: true
+        visibility:
+          - condition: numeric_state
+            entity: sensor.sante_maison
+            above: 0
+        tap_action:
+          action: navigate
+          navigation_path: /maison-2026/systeme
+    sections:
+      # Colonne de gauche : l'équivalent de l'ancienne barre latérale
+      - type: grid
+        cards:
+          - type: custom:clock-weather-card
+            entity: weather.forecast_maison
+            sun_entity: sun.sun
+            locale: fr
+            time_zone: Europe/Zurich
+            weather_icon_type: line
+            sections:
+              header:
+                animated_icons: true
+                weather_icon_size: 56px
+                rows:
+                  - font_size: 1.65rem
+                    alignment: center
+                    segments:
+                      - type: weather
+                        attribute: temperature
+                  - font_size: 0.8rem
+                    alignment: center
+                    segments:
+                      - type: icon
+                        icon: mdi:water-percent
+                      - type: weather
+                        attribute: humidity
+              forecast_strip:
+                hide: true
+              forecast_list:
+                hide: false
+                forecast_type: daily
+                count: 1
+                animated_icons: false
+                row_height: 28px
+                bar_thickness: 5px
+                hide_current_temp_indicator: true
+                font_size: 0.8rem
+                weather_icon_type: line
+            grid_options:
+              columns: full
+          - type: custom:atomic-calendar-revive
+            defaultMode: Event
+            language: fr
+            entities:
+              - entity: calendar.lucas_jutzeler_gmail_com
+                name: Lucas
+                color: '#3295c9'
+                icon: mdi:circle
+              - entity: calendar.mo_monnard_gmail_com
+                name: Morgane
+                color: '#ec78ae'
+                icon: mdi:circle
+            maxDaysToShow: 30
+            maxEventCount: 2
+            sortBy: start
+            sortByStartTime: true
+            showEventDate: true
+            showDatePerEvent: true
+            eventDateFormat: ddd D MMMM
+            showHours: true
+            showEndTime: false
+            showLocation: false
+            showDescription: false
+            showProgressBar: false
+            showDate: false
+            hideFinishedEvents: true
+            hideCardIfNoEvents: true
+            enableModeChange: false
+            grid_options:
+              columns: full
+          - type: markdown
+            title: 20 minutes
+            content: |-
+              {% set titre = state_attr('event.20_minutes_home', 'title') %}
+              {% set lien = state_attr('event.20_minutes_home', 'link') %}
+              {% if titre %}**{{ titre }}**
+
+              {% if lien %}[Lire l'article]({{ lien }}){% endif %}{% else %}Aucun article pour le moment.{% endif %}
+            grid_options:
+              columns: full
+          - type: tile
+            entity: sensor.swiss_lottery_swisslotto_numbers
+            name: Swiss Loto
+            icon: mdi:clover
+            grid_options:
+              columns: full
+          - type: custom:noel-ambiance-card
+            entity: input_boolean.noel_dashboard
+            grid_options:
+              columns: full
+
+      # Salon et média
+      - type: grid
+        cards:
+          - type: heading
+            heading: Salon
+            icon: mdi:sofa
+            badges:
+              - type: entity
+                entity: sensor.derniere_lecture_salon
+                show_state: true
+                show_icon: true
+          - type: tile
+            entity: light.sejour_abat_jour
+            name: Abat-jour
+            features_position: bottom
+            features:
+              - type: light-brightness
+          - type: tile
+            entity: light.sejour_iris_coin
+            name: Iris coin
+            features_position: bottom
+            features:
+              - type: light-brightness
+          - type: tile
+            entity: light.sejour_iris_tv
+            name: Iris TV
+            features_position: bottom
+            features:
+              - type: light-brightness
+          - type: tile
+            entity: script.ambiance_tv
+            name: Ambiance TV
+            icon: mdi:television-ambient-light
+            tap_action:
+              action: perform-action
+              perform_action: script.ambiance_tv
+          - type: tile
+            entity: media_player.tv_samsung_led65_ue60h7000
+            name: TV Samsung
+            grid_options:
+              columns: full
+          - type: media-control
+            entity: media_player.salon
+            name: Chromecast
+            grid_options:
+              columns: full
+          # Applications Android : carte sur mesure conservée (ouverture des applis par intent)
+          - type: custom:button-card
+            template: app_android
+            grid_options:
+              columns: 3
+              rows: 2
+            name: Net+ TV
+            icon: mdi:television-classic
+            variables:
+              paquet: com.netplus.player
+              web: https://netplus.tv/#/channel/normal
+          - type: custom:button-card
+            template: app_android
+            grid_options:
+              columns: 3
+              rows: 2
+            name: Netflix
+            icon: mdi:netflix
+            variables:
+              paquet: com.netflix.mediaclient
+              web: https://www.netflix.com
+          - type: custom:button-card
+            template: app_android
+            grid_options:
+              columns: 3
+              rows: 2
+            name: YouTube
+            icon: mdi:youtube
+            variables:
+              paquet: com.google.android.youtube
+              web: https://www.youtube.com
+          - type: custom:button-card
+            template: app_android
+            grid_options:
+              columns: 3
+              rows: 2
+            name: YouTube Kids
+            icon: mdi:youtube-tv
+            variables:
+              paquet: com.google.android.apps.youtube.kids
+              web: https://www.youtubekids.com
+
+      # Cuisine et confort
+      - type: grid
+        cards:
+          - type: heading
+            heading: Cuisine
+            icon: mdi:silverware-fork-knife
+          - type: tile
+            entity: switch.lustre
+            name: Table cuisine
+            icon: mdi:ceiling-light
+          - type: tile
+            entity: switch.spots
+            name: Spots
+            icon: mdi:light-recessed
+          - type: tile
+            entity: timer.cuisine
+            name: Minuteur
+            grid_options:
+              columns: full
+          - type: tile
+            entity: input_number.cuisine_minuteur_minutes
+            name: Durée
+            features_position: inline
+            features:
+              - type: numeric-input
+                style: buttons
+            grid_options:
+              columns: full
+          - type: button
+            name: Démarrer
+            icon: mdi:play
+            tap_action:
+              action: perform-action
+              perform_action: script.cuisine_minuteur_demarrer
+            grid_options:
+              columns: 4
+              rows: 1
+          - type: button
+            name: Pause
+            icon: mdi:pause
+            tap_action:
+              action: perform-action
+              perform_action: timer.pause
+              target:
+                entity_id: timer.cuisine
+            grid_options:
+              columns: 4
+              rows: 1
+          - type: button
+            name: Annuler
+            icon: mdi:stop
+            tap_action:
+              action: perform-action
+              perform_action: timer.cancel
+              target:
+                entity_id: timer.cuisine
+            grid_options:
+              columns: 4
+              rows: 1
+          - type: heading
+            heading: Confort
+            icon: mdi:home-thermometer
+            heading_style: subtitle
+          - type: tile
+            entity: cover.store
+            name: Store
+            features_position: bottom
+            features:
+              - type: cover-open-close
+            grid_options:
+              columns: full
+          - type: tile
+            entity: sensor.shellyht_799efa_temperature
+            name: Température
+            features_position: bottom
+            features:
+              - type: trend-graph
+                hours_to_show: 24
+          - type: tile
+            entity: sensor.shellyht_799efa_humidite
+            name: Humidité
+            features_position: bottom
+            features:
+              - type: trend-graph
+                hours_to_show: 24
+          - type: tile
+            entity: binary_sensor.shellyplussmoke_d48afc43eb94_fumee
+            name: DI couloir
+          - type: tile
+            entity: vacuum.roomba
+            name: Roomba
+            tap_action:
+              action: navigate
+              navigation_path: /maison-2026/roomba
+
+      # Maison : sécurité, modes, raccourcis
+      - type: grid
+        cards:
+          - type: heading
+            heading: Maison
+            icon: mdi:home-account
+          - type: tile
+            entity: alarm_control_panel.alarmo
+            name: Alarme
+            features_position: bottom
+            features:
+              - type: alarm-modes
+                modes:
+                  - disarmed
+                  - armed_home
+                  - armed_away
+            grid_options:
+              columns: full
+          - type: tile
+            entity: input_select.mode_maison
+            name: Mode maison
+            features_position: bottom
+            features:
+              - type: select-options
+            grid_options:
+              columns: full
+          - type: tile
+            entity: automation.reveil_lumineux_salon
+            name: Réveil lumineux
+            icon: mdi:weather-sunset-up
+            features_position: inline
+            features:
+              - type: toggle
+          - type: tile
+            entity: automation.simulation_presence_maison
+            name: Simulation
+            icon: mdi:home-lightbulb-outline
+            features_position: inline
+            features:
+              - type: toggle
+          - type: tile
+            entity: script.tout_eteindre
+            name: Tout éteindre
+            icon: mdi:power
+            color: red
+            tap_action:
+              action: perform-action
+              perform_action: script.tout_eteindre
+              confirmation:
+                text: Éteindre toutes les lumières et la TV ?
+          - type: tile
+            entity: sensor.sante_maison
+            name: Santé maison
+            tap_action:
+              action: navigate
+              navigation_path: /maison-2026/systeme
+          - type: heading
+            heading: Raccourcis
+            heading_style: subtitle
+          - type: tile
+            entity: sensor.i30_autonomie_totale
+            name: Hyundai i30
+            icon: mdi:car-hatchback
+            tap_action:
+              action: navigate
+              navigation_path: /maison-2026/voiture
+          - type: tile
+            entity: sensor.beerenfarbene_toniebox_de_lucas_figurine_actuelle
+            name: Toniebox
+            icon: mdi:music-box
+            tap_action:
+              action: navigate
+              navigation_path: /maison-2026/nora
+          - type: tile
+            entity: binary_sensor.sonicare_hx6340_557c_brossage
+            name: Brosse à dents
+            tap_action:
+              action: navigate
+              navigation_path: /maison-2026/salle-de-bain
+          - type: tile
+            entity: calendar.entretien_cuisine
+            name: Entretien
+            icon: mdi:wrench-clock
+            tap_action:
+              action: navigate
+              navigation_path: /maison-2026/entretien
+          - type: tile
+            entity: camera.aarlo_marchissy
+            name: Caméra
+            tap_action:
+              action: navigate
+              navigation_path: /alarme-camera/direct
+          - type: tile
+            entity: todo.courses_cuisine
+            name: Courses
+            tap_action:
+              action: navigate
+              navigation_path: /maison-2026/courses
+
+  # ───────────────────────── Sous-vues ─────────────────────────
+  - title: Système
+    path: systeme
+    icon: mdi:server
+    subview: true
+    back_path: /maison-2026/accueil
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Santé de la maison
+            icon: mdi:shield-check
+          - type: markdown
+            content: |-
+              {% set d = state_attr('sensor.sante_maison', 'details') or [] %}
+              {% if d | count == 0 -%}
+              Tout va bien : aucun appareil surveillé n'est hors ligne, en batterie faible ou en attente de mise à jour.
+              {%- else -%}
+              {% for l in d %}
+              - {{ l }}
+              {%- endfor %}
+              {%- endif %}
+
+              *Ajoute le label « Surveillé » à une entité pour la suivre ici.*
+            grid_options:
+              columns: full
+          - type: heading
+            heading: Home Assistant
+            heading_style: subtitle
+          - type: tile
+            entity: sensor.home_assistant_host_disk_free
+            name: Disque libre
+          - type: tile
+            entity: sensor.home_assistant_host_disk_used
+            name: Disque utilisé
+      - type: grid
+        cards:
+          - type: heading
+            heading: Tablette Lenovo
+            icon: mdi:tablet
+          - type: tile
+            entity: switch.lenovo_tab_m10_hd_ecran
+            name: Écran
+          - type: tile
+            entity: sensor.lenovo_tab_m10_hd_batterie
+            name: Batterie
+          - type: tile
+            entity: number.lenovo_tab_m10_hd_luminosite_de_l_ecran
+            name: Luminosité
+            features_position: bottom
+            features:
+              - type: numeric-input
+                style: slider
+            grid_options:
+              columns: full
+          - type: tile
+            entity: binary_sensor.lenovo_tab_m10_hd_branche
+            name: Branchée
+          - type: tile
+            entity: sensor.lenovo_tab_m10_hd_temperature_de_la_batterie
+            name: Température batterie
+          - type: tile
+            entity: button.lenovo_tab_m10_hd_redemarrer_le_navigateur
+            name: Relancer Fully
+          - type: tile
+            entity: button.lenovo_tab_m10_hd_charger_l_url_de_demarrage
+            name: Page d'accueil
+          - type: tile
+            entity: automation.tablette_lenovo_luminosite_jour_et_nuit
+            name: Jour / nuit
+            features_position: inline
+            features:
+              - type: toggle
+          - type: tile
+            entity: automation.tablette_lenovo_redemarrage_fully_minuit
+            name: Redémarrage auto
+            features_position: inline
+            features:
+              - type: toggle
+      - type: grid
+        cards:
+          - type: heading
+            heading: Réseau UniFi
+            icon: mdi:router-network
+          - type: tile
+            entity: sensor.mcy_etat
+            name: Passerelle MCY
+          - type: tile
+            entity: update.mcy_micrologiciel
+            name: Micrologiciel
+          - type: tile
+            entity: sensor.mcy_utilisation_du_processeur
+            name: Processeur
+          - type: tile
+            entity: sensor.mcy_utilisation_de_la_memoire
+            name: Mémoire
+          - type: tile
+            entity: switch.mcy_admin_active_2
+            name: Wi-Fi admin
+          - type: tile
+            entity: switch.mcy_cctc_active_2
+            name: Wi-Fi cctc
+          - type: tile
+            entity: switch.mcy_guest_active_2
+            name: Wi-Fi invités
+          - type: tile
+            entity: switch.mcy_iot_active_2
+            name: Wi-Fi IoT
+          - type: tile
+            entity: sensor.salon_etat
+            name: AP salon
+          - type: tile
+            entity: sensor.usw_flex_mini_etat
+            name: Switch Flex Mini
+
+  - title: Voiture
+    path: voiture
+    icon: mdi:car-hatchback
+    subview: true
+    back_path: /maison-2026/accueil
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Hyundai i30
+            icon: mdi:car-hatchback
+          - type: picture
+            image: /local/hyundai/i30-studio.png
+            grid_options:
+              columns: full
+          - type: tile
+            entity: sensor.i30_autonomie_totale
+            name: Autonomie
+          - type: tile
+            entity: sensor.i30_niveau_de_carburant
+            name: Carburant
+          - type: tile
+            entity: sensor.i30_compteur_kilometrique
+            name: Kilométrage
+          - type: tile
+            entity: sensor.i30_niveau_de_la_batterie
+            name: Batterie 12 V
+          - type: tile
+            entity: lock.i30_verrouillage_des_portes
+            name: Portes
+            features_position: bottom
+            features:
+              - type: lock-commands
+            grid_options:
+              columns: full
+          - type: tile
+            entity: climate.i30_controle_de_la_climatisation
+            name: Climatisation
+            grid_options:
+              columns: full
+      - type: grid
+        cards:
+          - type: heading
+            heading: Vitres et état
+            heading_style: subtitle
+          - type: tile
+            entity: button.i30_fermer_toutes_les_vitres
+            name: Fermer les vitres
+          - type: tile
+            entity: button.i30_entrouvrir_toutes_les_vitres
+            name: Aérer
+          - type: tile
+            entity: button.i30_ouvrir_toutes_les_vitres
+            name: Ouvrir les vitres
+          - type: tile
+            entity: button.i30_forcer_l_actualisation
+            name: Actualiser
+          - type: tile
+            entity: binary_sensor.i30_capot
+            name: Capot
+          - type: tile
+            entity: binary_sensor.i30_coffre
+            name: Coffre
+          - type: tile
+            entity: binary_sensor.i30_moteur
+            name: Moteur
+          - type: tile
+            entity: sensor.i30_derniere_mise_a_jour
+            name: Mise à jour
+
+  - title: Nora
+    path: nora
+    icon: mdi:music-box
+    subview: true
+    back_path: /maison-2026/accueil
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Toniebox
+            icon: mdi:music-box
+          - type: picture-entity
+            entity: image.beerenfarbene_toniebox_de_lucas_image
+            show_state: false
+            grid_options:
+              columns: full
+          - type: tile
+            entity: sensor.beerenfarbene_toniebox_de_lucas_figurine_actuelle
+            name: Figurine
+            grid_options:
+              columns: full
+          - type: tile
+            entity: sensor.beerenfarbene_toniebox_de_lucas_online_status
+            name: Connexion
+          - type: tile
+            entity: button.beerenfarbene_toniebox_de_lucas_refresh
+            name: Actualiser
+      - type: grid
+        cards:
+          - type: heading
+            heading: Réglages
+            heading_style: subtitle
+          - type: tile
+            entity: number.beerenfarbene_toniebox_de_lucas_volume_max_boite
+            name: Volume max boîte
+            features_position: bottom
+            features:
+              - type: numeric-input
+                style: slider
+            grid_options:
+              columns: full
+          - type: tile
+            entity: number.beerenfarbene_toniebox_de_lucas_volume_max_casque
+            name: Volume max casque
+            features_position: bottom
+            features:
+              - type: numeric-input
+                style: slider
+            grid_options:
+              columns: full
+          - type: tile
+            entity: select.beerenfarbene_toniebox_de_lucas_luminosite_led
+            name: Luminosité LED
+            features_position: bottom
+            features:
+              - type: select-options
+            grid_options:
+              columns: full
+          - type: tile
+            entity: switch.beerenfarbene_toniebox_de_lucas_passer_avec_l_oreille
+            name: Passer avec l'oreille
+          - type: tile
+            entity: switch.beerenfarbene_toniebox_de_lucas_incliner_pour_rembobiner
+            name: Incliner pour rembobiner
+
+  - title: Salle de bain
+    path: salle-de-bain
+    icon: mdi:toothbrush-electric
+    subview: true
+    back_path: /maison-2026/accueil
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Brosse à dents Sonicare
+            icon: mdi:toothbrush-electric
+          - type: tile
+            entity: binary_sensor.sonicare_hx6340_557c_brossage
+            name: Brossage
+          - type: tile
+            entity: sensor.sonicare_hx6340_557c_batterie
+            name: Batterie
+          - type: tile
+            entity: sensor.sonicare_hx6340_557c_duree_de_la_derniere_seance
+            name: Dernière séance
+          - type: tile
+            entity: sensor.sonicare_hx6340_557c_derniere_seance
+            name: Date
+          - type: tile
+            entity: sensor.sonicare_hx6340_557c_mode_de_brossage
+            name: Mode
+          - type: tile
+            entity: sensor.sonicare_hx6340_557c_intensite
+            name: Intensité
+
+  - title: Entretien
+    path: entretien
+    icon: mdi:wrench-clock
+    subview: true
+    back_path: /maison-2026/accueil
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Bonbonne SodaStream
+            icon: mdi:bottle-soda-classic-outline
+          - type: tile
+            entity: input_datetime.sodastream_dernier
+            name: Dernier remplacement
+            grid_options:
+              columns: full
+          - type: tile
+            entity: script.sodastream_enregistrer
+            name: Remplacée aujourd'hui
+            icon: mdi:check
+            tap_action:
+              action: perform-action
+              perform_action: script.sodastream_enregistrer
+              data:
+                aujourdhui: true
+              confirmation:
+                text: Enregistrer un remplacement aujourd'hui ?
+            grid_options:
+              columns: full
+          - type: tile
+            entity: input_datetime.sodastream_date_saisie
+            name: Autre date
+          - type: tile
+            entity: script.sodastream_enregistrer
+            name: Enregistrer cette date
+            icon: mdi:calendar-check
+            tap_action:
+              action: perform-action
+              perform_action: script.sodastream_enregistrer
+      - type: grid
+        cards:
+          - type: heading
+            heading: Filtre à café
+            icon: mdi:coffee-maker-outline
+          - type: tile
+            entity: input_datetime.filtre_cafe_dernier
+            name: Dernier remplacement
+            grid_options:
+              columns: full
+          - type: tile
+            entity: script.filtre_cafe_enregistrer
+            name: Remplacé aujourd'hui
+            icon: mdi:check
+            tap_action:
+              action: perform-action
+              perform_action: script.filtre_cafe_enregistrer
+              data:
+                aujourdhui: true
+              confirmation:
+                text: Enregistrer un remplacement aujourd'hui ?
+            grid_options:
+              columns: full
+          - type: tile
+            entity: input_datetime.filtre_cafe_date_saisie
+            name: Autre date
+          - type: tile
+            entity: script.filtre_cafe_enregistrer
+            name: Enregistrer cette date
+            icon: mdi:calendar-check
+            tap_action:
+              action: perform-action
+              perform_action: script.filtre_cafe_enregistrer
+      - type: grid
+        column_span: 2
+        cards:
+          - type: calendar
+            entities:
+              - calendar.entretien_cuisine
+            initial_view: listWeek
+            grid_options:
+              columns: full
+
+  - title: Courses
+    path: courses
+    icon: mdi:cart
+    subview: true
+    back_path: /maison-2026/accueil
+    type: sections
+    max_columns: 1
+    sections:
+      - type: grid
+        cards:
+          - type: todo-list
+            entity: todo.courses_cuisine
+            grid_options:
+              columns: full
+
+  - title: Roomba
+    path: roomba
+    icon: mdi:robot-vacuum
+    subview: true
+    back_path: /maison-2026/accueil
+    type: panel
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: tile
+            entity: vacuum.roomba
+            name: Roomba
+            features_position: bottom
+            features:
+              - type: vacuum-commands
+                commands:
+                  - start_pause
+                  - stop
+                  - return_home
+          - type: iframe
+            url: http://10.0.10.220:8200/map/map.html
+            aspect_ratio: 75%
+
+# Modèle de bouton conservé de l'ancien tableau : ouvre l'application Android
+# sur la tablette, ou le site web ailleurs.
+button_card_templates:
+  app_android:
+    show_state: false
+    aspect_ratio: 1/1
+    tap_action:
+      action: javascript
+      javascript: |-
+        [[[
+          if (/Android/i.test(navigator.userAgent)) {
+            window.location.href = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=' + variables.paquet + ';end';
+          } else {
+            window.location.assign(variables.web);
+          }
+        ]]]
+    hold_action:
+      action: none
+    styles:
+      card:
+        - border-radius: 16px
+        - padding: 10px
+      icon:
+        - width: 40%
+      name:
+        - font-size: 0.85rem
