@@ -51,9 +51,9 @@
       - condition: trigger
         id: ouverture_store
       sequence:
-      - action: cover.open_cover
-        target:
-          entity_id: cover.rfy_010203_1
+      - action: script.volet_commande
+        data:
+          commande: montee
     default:
     - if:
       - condition: template
@@ -164,82 +164,6 @@
         entity_id: '{{ eclairage_choisi }}'
   mode: single
   max_exceeded: silent
-- id: '1795246648972'
-  alias: Arlo · Absence · Sortie 30 s · Entrée 30 s · Sirène 3 min
-  description: 'Ignore les mouvements pendant 30 secondes après le passage à armed_away.
-    Ensuite : mouvement, popup tablette immédiat à réception HA, 30 secondes pour
-    désarmer, puis sirènes 180 secondes maximum.'
-  triggers:
-  - trigger: state
-    entity_id: binary_sensor.aarlo_motion_marchissy
-    to: 'on'
-    id: mouvement
-  - trigger: state
-    entity_id: alarm_control_panel.aarlo_location_home
-    to: armed_away
-    for:
-      seconds: 30
-    id: fin_delai_sortie
-  conditions:
-  - condition: state
-    entity_id: alarm_control_panel.aarlo_location_home
-    state: armed_away
-    for:
-      seconds: 30
-  - condition: state
-    entity_id: binary_sensor.aarlo_motion_marchissy
-    state: 'on'
-  actions:
-  - variables:
-      tablette_browser_id: tablette_maison
-      debut_detection: '{{ as_timestamp(now()) }}'
-  - action: browser_mod.popup
-    continue_on_error: true
-    data:
-      browser_id:
-      - tablette_maison
-      title: Mouvement détecté · Désarmer
-      dismissable: false
-      content:
-        type: alarm-panel
-        entity: alarm_control_panel.aarlo_location_home
-        name: Alarme maison
-        states: []
-  - wait_template: '{{ is_state(''alarm_control_panel.aarlo_location_home'', ''disarmed'')
-      }}'
-    timeout:
-      seconds: '{{ [0, 30 - (as_timestamp(now()) - (debut_detection | float))] | max
-        }}'
-    continue_on_timeout: true
-  - choose:
-    - conditions:
-      - condition: state
-        entity_id: alarm_control_panel.aarlo_location_home
-        state: armed_away
-      sequence:
-      - action: siren.turn_on
-        continue_on_error: true
-        target:
-          entity_id: siren.aarlo_all_arlo_sirens
-        data:
-          duration: 180
-      - wait_template: '{{ is_state(''alarm_control_panel.aarlo_location_home'', ''disarmed'')
-          }}'
-        timeout: 180
-        continue_on_timeout: true
-      - action: siren.turn_off
-        continue_on_error: true
-        target:
-          entity_id: siren.aarlo_all_arlo_sirens
-  - action: browser_mod.close_popup
-    continue_on_error: true
-    data:
-      browser_id:
-      - tablette_maison
-  mode: single
-  max_exceeded: silent
-  trace:
-    stored_traces: 10
 - id: '1795723293869'
   alias: Maison · Accueil au retour et store du soir
   description: 'Tous les jours : fermeture du store à 22h30 indépendamment des présences.
@@ -263,9 +187,9 @@
       - condition: trigger
         id: store
       sequence:
-      - action: cover.close_cover
-        target:
-          entity_id: cover.rfy_010203_1
+      - action: script.volet_commande
+        data:
+          commande: descente
     - conditions:
       - condition: trigger
         id: retour
