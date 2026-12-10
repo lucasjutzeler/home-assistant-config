@@ -1,16 +1,6 @@
-# Tableau de bord « Maison 2026 » : vue Sections native, quelques cartes sur mesure.
-# L'ancien tableau « Maison » reste en place tant que celui-ci n'est pas validé.
-lovelace:
-  dashboards:
-    maison-2026:
-      mode: yaml
-      title: Maison 2026
-      icon: mdi:home-modern
-      show_in_sidebar: true
-      filename: lovelace/maison_2026.yaml
-
+# Santé de la maison, store RTS en vraie entité volet, et scripts utilisés par le tableau de bord.
 template:
-  # Santé de la maison : remplace la liste codée en JavaScript dans l'ancien tableau.
+  # Santé de la maison : remplace la liste codée en JavaScript dans le tableau de bord.
   # Ajouter un appareil = lui mettre le label « Surveillé », rien d'autre.
   - sensor:
       - name: Santé maison

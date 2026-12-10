@@ -1,5 +1,5 @@
 {#- Santé de la maison : liste les problèmes des entités portant le label « Surveillé ».
-    Utilisé par sensor.sante_maison (packages/tableau_maison_2026.yaml). -#}
+    Utilisé par sensor.sante_maison (packages/sante_store.yaml). -#}
 {% macro alertes_sante(label='surveille') -%}
 {%- set ns = namespace(l=[]) -%}
 {%- for s in label_entities(label) | expand -%}
