@@ -150,7 +150,7 @@ automation:
             states:
             - arm_home
             - arm_away
-          timeout: 15000
+          timeout: 45000
           timeout_hide_progress: true
           adaptive: false
           initial_style: centered
@@ -334,7 +334,7 @@ automation:
     - action: light.turn_on
       continue_on_error: true
       target:
-        entity_id: all
+        label_id: eclairage_maison
     - action: switch.turn_on
       continue_on_error: true
       target:

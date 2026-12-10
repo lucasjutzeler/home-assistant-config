@@ -1,11 +1,12 @@
 - id: '1794948581229'
   alias: Reveil lumineux salon
-  description: 'Du lundi au vendredi : lumière progressive de 06h00 à 06h30, ouverture
-    du store à 06h30, extinction des lampes à 08h15. Couleurs conservées. Aucune action
-    le week-end. Désactiver cette automatisation désactive les trois fonctions.'
+  description: 'Jours ouvrables (lundi-vendredi hors jours fériés vaudois si l''intégration
+    Workday est installée) : lumière progressive de 06h00 à 06h30, ouverture du store
+    à 06h30, extinction des lampes à 08h15. Couleurs conservées. Désactiver cette automatisation
+    désactive les trois fonctions.'
   triggers:
-  - trigger: time_pattern
-    seconds: /30
+  - trigger: time
+    at: 06:00:00
     id: progression
   - trigger: time
     at: 06:30:00
@@ -24,6 +25,9 @@
     - wed
     - thu
     - fri
+  - alias: Jour ouvrable (ignoré si Workday n'est pas installé)
+    condition: template
+    value_template: '{{ not is_state(''binary_sensor.workday_sensor'', ''off'') }}'
   - condition: or
     conditions:
     - condition: trigger
@@ -56,9 +60,8 @@
           commande: montee
     default:
     - if:
-      - condition: template
-        value_template: '{{ now().hour == 6 and now().minute == 0 and now().second
-          < 5 }}'
+      - condition: trigger
+        id: progression
       then:
       - action: light.turn_on
         target:
@@ -71,16 +74,26 @@
           transition: 0
       - delay:
           seconds: 1
-    - action: light.turn_on
-      target:
-        entity_id:
-        - light.sejour_iris_coin
-        - light.sejour_iris_tv
-        - light.sejour_abat_jour
-      data:
-        brightness_pct: '{{ ([100, 1 + 99 * ((as_timestamp(now()) - as_timestamp(today_at(''06:00''))
-          + 30) / 1800)] | min) | round(0) | int }}'
-        transition: '{{ [1, 30 - now().second % 30] | max }}'
+    - alias: Montée progressive par paliers de 30 secondes jusqu'à 06h30
+      repeat:
+        while:
+        - condition: template
+          value_template: '{{ now() < today_at(''06:30'') }}'
+        sequence:
+        - variables:
+            duree_palier: '{{ [1, 30 - now().second % 30] | max }}'
+        - action: light.turn_on
+          target:
+            entity_id:
+            - light.sejour_iris_coin
+            - light.sejour_iris_tv
+            - light.sejour_abat_jour
+          data:
+            brightness_pct: '{{ ([100, 1 + 99 * ((as_timestamp(now()) - as_timestamp(today_at(''06:00''))
+              + duree_palier) / 1800)] | min) | round(0) | int }}'
+            transition: '{{ duree_palier }}'
+        - delay:
+            seconds: '{{ duree_palier }}'
   mode: restart
 - id: '1794949407915'
   alias: Simulation presence maison
@@ -213,7 +226,7 @@
         - action: light.turn_on
           continue_on_error: true
           target:
-            entity_id: all
+            label_id: eclairage_maison
         - action: switch.turn_on
           target:
             entity_id:

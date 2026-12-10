@@ -191,15 +191,25 @@ script:
 automation:
 - id: volet_actualisation_estimation
   alias: Volet · Actualiser estimation
+  description: Recalcule la position estimée chaque seconde, uniquement pendant un mouvement.
   triggers:
-  - trigger: time_pattern
-    seconds: /1
-  conditions:
-  - condition: template
-    value_template: '{{ states(''input_select.volet_mouvement'') in [''montee'',''descente''] }}'
+  - trigger: state
+    entity_id: input_select.volet_mouvement
+    to:
+    - montee
+    - descente
   actions:
-  - action: script.volet_commande
-    data:
-      commande: tick
-  mode: single
-  max_exceeded: silent
+  - repeat:
+      while:
+      - condition: state
+        entity_id: input_select.volet_mouvement
+        state:
+        - montee
+        - descente
+      sequence:
+      - delay:
+          seconds: 1
+      - action: script.volet_commande
+        data:
+          commande: tick
+  mode: restart
