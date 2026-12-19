@@ -1,0 +1,103 @@
+        - type: picture-elements
+          image: /local/plan/plan-3d.png?v=1
+          elements:
+          - type: state-icon
+            entity: light.sejour_abat_jour
+            icon: mdi:lamp
+            title: Abat-jour
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+            style:
+              left: 87.2%
+              top: 84.1%
+              '--paper-item-icon-color': '#8a96a3'
+              '--state-icon-active-color': '#ffc95c'
+              background: 'rgba(20,24,28,.72)'
+              border-radius: 50%
+              padding: 3px
+          - type: state-icon
+            entity: light.sejour_iris_coin
+            icon: mdi:lightbulb
+            title: Iris coin
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+            style:
+              left: 91.3%
+              top: 54.5%
+              '--paper-item-icon-color': '#8a96a3'
+              '--state-icon-active-color': '#ffc95c'
+              background: 'rgba(20,24,28,.72)'
+              border-radius: 50%
+              padding: 3px
+          - type: state-icon
+            entity: light.sejour_iris_tv
+            icon: mdi:television-ambient-light
+            title: Iris TV
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+            style:
+              left: 69.3%
+              top: 65.8%
+              '--paper-item-icon-color': '#8a96a3'
+              '--state-icon-active-color': '#ffc95c'
+              background: 'rgba(20,24,28,.72)'
+              border-radius: 50%
+              padding: 3px
+          - type: state-icon
+            entity: switch.lustre
+            icon: mdi:ceiling-light
+            title: Table
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+            style:
+              left: 56.4%
+              top: 52.0%
+              '--paper-item-icon-color': '#8a96a3'
+              '--state-icon-active-color': '#ffc95c'
+              background: 'rgba(20,24,28,.72)'
+              border-radius: 50%
+              padding: 3px
+          - type: state-icon
+            entity: switch.spots
+            icon: mdi:light-recessed
+            title: Spots
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
+            style:
+              left: 60.2%
+              top: 64.9%
+              '--paper-item-icon-color': '#8a96a3'
+              '--state-icon-active-color': '#ffc95c'
+              background: 'rgba(20,24,28,.72)'
+              border-radius: 50%
+              padding: 3px
+          - type: state-icon
+            entity: cover.rfy_010203_1
+            icon: mdi:blinds
+            title: Store
+            tap_action:
+              action: more-info
+            hold_action:
+              action: more-info
+            style:
+              left: 56.8%
+              top: 43.1%
+              '--paper-item-icon-color': '#8a96a3'
+              '--state-icon-active-color': '#ffc95c'
+              background: 'rgba(20,24,28,.72)'
+              border-radius: 50%
+              padding: 3px
+          card_mod:
+            style: >-
+              ha-card { background: #1b1e20; border: none; border-radius: 16px;
+              box-shadow: none; overflow: hidden; }

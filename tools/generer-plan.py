@@ -1,0 +1,187 @@
+"""Génère le plan 2D (SVG) et la vue 3D isométrique (SVG) de la maison."""
+import math, json, sys
+
+OUT = sys.argv[1]
+
+# ---------- Géométrie (mètres, origine = coin nord-ouest extérieur) ----------
+W, H = 20.2, 6.2
+
+def R(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+ROOMS = [
+    ("Buanderie", [(0.35,0.35),(4.4,0.35),(4.4,4.45),(2.0,4.45),(2.0,2.95),(0.35,2.95)], "#3b4656", (2.6,1.7)),
+    ("Couloir", R(0.35,3.1,2.0,5.85), "#38404c", (1.15,4.9)),
+    ("Escalier", R(2.05,4.55,4.4,5.85), "#2f3640", (3.2,5.2)),
+    ("Bureau", [(5.4,0.35),(6.45,0.35),(6.45,3.8),(4.75,3.8),(4.75,0.85),(5.4,0.85)], "#3d4a5c", (5.6,2.2)),
+    ("Chambre Nora", [(6.65,0.35),(7.6,0.35),(7.6,0.6),(9.45,0.6),(9.45,3.3),(9.0,3.8),(6.65,3.8)], "#4a4058", (8.05,2.2)),
+    ("Hall", [(4.75,3.9),(9.05,3.9),(9.6,3.3),(9.6,4.3),(10.85,4.3),(10.85,5.85),(4.75,5.85)], "#38404c", (7.6,4.9)),
+    ("Cuisine · Salle à manger", [(9.6,0.6),(10.45,0.6),(10.45,0.35),(13.45,0.35),(13.45,4.3),(9.6,4.3)], "#4d4636", (11.5,2.4)),
+    ("WC", R(10.95,4.4,13.8,5.85), "#344a50", (12.4,5.15)),
+    ("Salon", [(13.5,0.35),(19.85,0.35),(19.85,5.85),(13.9,5.85),(13.9,4.3),(13.5,4.3)], "#3a4e46", (16.8,3.1)),
+    ("Terrasse", R(15.75,-1.9,18.4,0), "#4a3f35", (17.07,-0.95)),
+]
+
+WALLS = [
+    # extérieurs nord (ouvertures = portes-fenêtres)
+    R(0,0,1.95,0.35), R(2.85,0,6.65,0.35), R(7.6,0,10.45,0.35), R(12.4,0,16.45,0.35), R(17.85,0,20.2,0.35),
+    R(7.6,0.35,10.45,0.6), R(4.65,0.35,5.4,0.85),
+    # sud
+    R(0,5.85,20.2,6.2),
+    # ouest
+    R(0,0.35,0.35,3.1), R(0,4.55,0.35,4.8),
+    # est
+    R(19.85,0.35,20.2,2.25), R(19.85,3.35,20.2,5.85),
+    # intérieurs gauche
+    R(0.35,2.95,2.05,3.1), R(1.95,3.1,2.05,3.6), R(1.95,4.45,4.4,4.55), R(1.95,4.55,2.05,5.85),
+    R(4.4,0.35,4.75,4.75), R(4.4,5.6,4.75,5.85),
+    # bureau / chambre
+    R(4.75,3.8,5.6,3.9), R(6.45,0.35,6.65,3.9), R(7.55,3.8,9.0,3.9),
+    [(9.0,3.8),(9.45,3.3),(9.6,3.3),(9.05,3.9),(9.0,3.9)],
+    R(9.45,0.6,9.6,3.3),
+    # WC
+    R(10.85,4.3,13.9,4.4), R(10.85,4.4,10.95,4.7), R(10.85,5.5,10.95,5.85), R(13.8,4.4,13.9,5.85),
+    # cuisine / salon : retour de mur et pilier
+    R(13.45,0.35,13.55,0.95), R(13.45,0.95,14.0,1.45),
+]
+# murets de la terrasse
+LOW = [R(15.75,-1.9,18.4,-1.8), R(15.75,-1.8,15.85,0), R(18.3,-1.8,18.4,0)]
+
+# Portes : (charnière x,y), longueur, angle de départ (deg), sens (+1/-1)
+DOORS = [
+    ((1.95,0.35), 0.45, 90, -1), ((2.85,0.35), 0.45, 90, 1),        # buanderie
+    ((6.65,0.35), 0.48, 90, -1), ((7.6,0.35), 0.47, 90, 1),         # chambre (pf)
+    ((10.45,0.35), 0.97, 90, -1), ((12.4,0.35), 0.97, 90, 1),       # cuisine (pf)
+    ((16.45,0.35), 0.7, 90, -1), ((17.85,0.35), 0.7, 90, 1),        # salon -> terrasse
+    ((19.85,2.25), 1.1, 180, 1),                                     # salon côté est
+    ((0.35,3.1), 0.72, 0, 1), ((0.35,4.55), 0.72, 0, -1),           # couloir double
+    ((0.35,5.85), 1.0, 0, -1),                                       # couloir porte
+    ((2.0,3.6), 0.85, 90, 1),                                        # couloir -> buanderie
+    ((6.45,3.85), 0.85, 180, 1),                                     # bureau
+    ((6.65,3.85), 0.9, 0, -1),                                       # chambre
+    ((4.75,5.6), 0.85, 0, -1),                                       # escalier -> hall
+    ((10.9,5.5), 0.8, 180, 1),                                       # WC
+]
+
+# Éléments pilotables (position en m) : id, entité, icône, libellé
+DEVICES = [
+    ("abat_jour", "light.sejour_abat_jour", "mdi:lamp", "Abat-jour", (18.9, 4.9)),
+    ("iris_coin", "light.sejour_iris_coin", "mdi:lightbulb", "Iris coin", (19.2, 1.0)),
+    ("iris_tv", "light.sejour_iris_tv", "mdi:television-ambient-light", "Iris TV", (14.6, 3.2)),
+    ("lustre", "switch.lustre", "mdi:ceiling-light", "Table", (11.5, 1.9)),
+    ("spots", "switch.spots", "mdi:light-recessed", "Spots", (12.6, 3.4)),
+    ("store", "cover.rfy_010203_1", "mdi:blinds", "Store", (11.4, 0.75)),
+]
+
+# ---------- Plan 2D ----------
+def plan2d():
+    S, M = 60, 40  # px par mètre, marge
+    ox, oy = M, M + 1.9 * S
+    vw, vh = W * S + 2 * M, (H + 1.9) * S + 2 * M
+    p = lambda x, y: (ox + x * S, oy + y * S)
+    pts = lambda poly: " ".join("%.1f,%.1f" % p(*q) for q in poly)
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {vw:.0f} {vh:.0f}" width="{vw:.0f}" height="{vh:.0f}" font-family="Roboto, Helvetica, Arial, sans-serif">',
+         f'<rect width="100%" height="100%" fill="#1b1e20"/>']
+    o.append(f'<polygon points="{pts(R(0,0,W,H))}" fill="#30363e"/>')
+    for name, poly, col, _ in ROOMS:
+        o.append(f'<polygon points="{pts(poly)}" fill="{col}" stroke="none"/>')
+    # marches de l'escalier
+    for i in range(1, 8):
+        x = 2.05 + i * (4.4 - 2.05) / 8
+        o.append(f'<line x1="{p(x,4.55)[0]:.1f}" y1="{p(x,4.55)[1]:.1f}" x2="{p(x,5.85)[0]:.1f}" y2="{p(x,5.85)[1]:.1f}" stroke="#56606d" stroke-width="2"/>')
+    for poly in LOW:
+        o.append(f'<polygon points="{pts(poly)}" fill="#8a7a66"/>')
+    for poly in WALLS:
+        o.append(f'<polygon points="{pts(poly)}" fill="#d9dde2"/>')
+    for (hx, hy), L, a0, d in DOORS:
+        a1 = a0 + d * 90
+        x0, y0 = hx + L * math.cos(math.radians(a0)), hy + L * math.sin(math.radians(a0))
+        x1, y1 = hx + L * math.cos(math.radians(a1)), hy + L * math.sin(math.radians(a1))
+        sweep = 1 if d > 0 else 0
+        P0, P1, PH = p(x0, y0), p(x1, y1), p(hx, hy)
+        o.append(f'<path d="M{PH[0]:.1f},{PH[1]:.1f} L{P1[0]:.1f},{P1[1]:.1f} A{L*S:.1f},{L*S:.1f} 0 0 {1-sweep} {P0[0]:.1f},{P0[1]:.1f}" fill="none" stroke="#9aabb8" stroke-width="1.6" stroke-dasharray="4 3"/>')
+    for name, poly, col, (lx, ly) in ROOMS:
+        X, Y = p(lx, ly)
+        fs = 15 if len(name) > 12 else 18
+        if name == "WC" or name == "Escalier": fs = 14
+        o.append(f'<text x="{X:.1f}" y="{Y:.1f}" fill="#e8eaec" font-size="{fs}" text-anchor="middle" dominant-baseline="middle">{name}</text>')
+    o.append('</svg>')
+    return "\n".join(o)
+
+# ---------- Vue 3D (axonométrie) ----------
+TH, PH = math.radians(9), math.radians(60)
+WALL_H, LOW_H, FRONT_H = 1.0, 0.35, 0.3
+def proj(x, y, z):
+    sx = x * math.cos(TH) - y * math.sin(TH)
+    d = x * math.sin(TH) + y * math.cos(TH)
+    return sx, d * math.sin(PH) - z * math.cos(PH)
+def depth(x, y):
+    return x * math.sin(TH) + y * math.cos(TH)
+VIEW = (math.sin(TH), math.cos(TH))
+
+def shade(hexcol, f):
+    r, g, b = (int(hexcol[i:i+2], 16) for i in (1, 3, 5))
+    c = lambda v: max(0, min(255, int(v * f)))
+    return "#%02x%02x%02x" % (c(r), c(g), c(b))
+
+def iso_bounds():
+    xs, ys = [], []
+    for x in (0, W):
+        for y in (-1.9, H):
+            for z in (0, WALL_H):
+                a, b = proj(x, y, z); xs.append(a); ys.append(b)
+    return min(xs), min(ys), max(xs), max(ys)
+
+def plan3d():
+    S, M = 62, 30
+    x0, y0, x1, y1 = iso_bounds()
+    vw, vh = (x1 - x0) * S + 2 * M, (y1 - y0) * S + 2 * M
+    P = lambda x, y, z=0: ((proj(x, y, z)[0] - x0) * S + M, (proj(x, y, z)[1] - y0) * S + M)
+    pts = lambda L: " ".join("%.1f,%.1f" % q for q in L)
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {vw:.0f} {vh:.0f}" width="{vw:.0f}" height="{vh:.0f}" font-family="Roboto, Helvetica, Arial, sans-serif">',
+         '<defs><filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feGaussianBlur stdDeviation="10"/></filter></defs>',
+         f'<rect width="100%" height="100%" fill="#1b1e20"/>']
+    # ombre portée
+    o.append(f'<polygon points="{pts([P(0.2,0.3,-0.25),P(W+0.2,0.3,-0.25),P(W+0.2,H+0.3,-0.25),P(0.2,H+0.3,-0.25)])}" fill="#000" opacity=".45" filter="url(#sh)"/>')
+    # dalle
+    slab = [(0,0),(W,0),(W,H),(0,H)]
+    o.append(f'<polygon points="{pts([P(x,y,0) for x,y in slab])}" fill="#353b43"/>')
+    o.append(f'<polygon points="{pts([P(0,H,0),P(W,H,0),P(W,H,-0.18),P(0,H,-0.18)])}" fill="#15181b"/>')
+    for name, poly, col, _ in ROOMS:
+        o.append(f'<polygon points="{pts([P(x,y,0.001) for x,y in poly])}" fill="{shade(col,1.12)}"/>')
+    for i in range(1, 8):
+        x = 2.05 + i * (4.4 - 2.05) / 8
+        a, b = P(x, 4.55, 0), P(x, 5.85, 0)
+        o.append(f'<line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" y2="{b[1]:.1f}" stroke="#5a6470" stroke-width="2"/>')
+    # prismes triés de l'arrière vers l'avant
+    prisms = [(poly, FRONT_H if min(y for _, y in poly) >= 5.8 else WALL_H, "#e4e7ea") for poly in WALLS] + [(poly, LOW_H, "#a08c74") for poly in LOW]
+    prisms.sort(key=lambda t: max(depth(x, y) for x, y in t[0]) + 0.3 * sum(depth(x, y) for x, y in t[0]) / len(t[0]))
+    for poly, h, col in prisms:
+        n = len(poly)
+        # orientation (sens horaire à l'écran car y vers le bas) -> normale sortante
+        area = sum(poly[i][0]*poly[(i+1)%n][1] - poly[(i+1)%n][0]*poly[i][1] for i in range(n))
+        for i in range(n):
+            (ax, ay), (bx, by) = poly[i], poly[(i+1) % n]
+            nx, ny = (by - ay), -(bx - ax)
+            if area < 0: nx, ny = -nx, -ny
+            dot = nx * VIEW[0] + ny * VIEW[1]
+            if dot <= 1e-9: continue
+            f = 0.62 if abs(ny) > abs(nx) else 0.78
+            o.append(f'<polygon points="{pts([P(ax,ay,0),P(bx,by,0),P(bx,by,h),P(ax,ay,h)])}" fill="{shade(col,f)}"/>')
+        o.append(f'<polygon points="{pts([P(x,y,h) for x,y in poly])}" fill="{col}"/>')
+    for name, poly, col, (lx, ly) in ROOMS:
+        X, Y = P(lx, ly, 0)
+        if name != "Escalier":
+            fs = 15 if len(name) > 12 else 17
+            o.append(f'<text x="{X:.1f}" y="{Y:.1f}" fill="#cfd5db" font-size="{fs}" text-anchor="middle" opacity=".85">{name}</text>')
+    o.append('</svg>')
+    pos = {d[0]: {"entity": d[1], "icon": d[2], "name": d[3],
+                  "left": round(100 * P(*d[4], 0)[0] / vw, 1),
+                  "top": round(100 * P(*d[4], 0)[1] / vh, 1)} for d in DEVICES}
+    return "\n".join(o), pos, (vw, vh)
+
+open(f"{OUT}/plan-2d.svg", "w").write(plan2d())
+svg3, pos, size = plan3d()
+open(f"{OUT}/plan-3d.svg", "w").write(svg3)
+json.dump({"size": size, "devices": pos}, open(f"{OUT}/positions.json", "w"), indent=1, ensure_ascii=False)
+print(json.dumps(pos, ensure_ascii=False, indent=1), size)
