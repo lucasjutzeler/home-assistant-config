@@ -13,7 +13,7 @@ ROOMS = [
     ("Buanderie", [(0.35,0.35),(4.4,0.35),(4.4,4.45),(2.0,4.45),(2.0,2.95),(0.35,2.95)], "#3b4656", (2.6,1.7)),
     ("Couloir", R(0.35,3.1,2.0,5.85), "#38404c", (1.15,4.9)),
     ("Escalier", R(2.05,4.55,4.4,5.85), "#2f3640", (3.2,5.2)),
-    ("Bureau", [(5.4,0.35),(6.45,0.35),(6.45,3.8),(4.75,3.8),(4.75,0.85),(5.4,0.85)], "#3d4a5c", (5.6,2.2)),
+    ("Bureau", [(5.4,0.35),(6.45,0.35),(6.45,3.8),(4.75,3.8),(4.75,0.85),(5.4,0.85)], "#3d4a5c", (5.85,1.9)),
     ("Chambre Nora", [(6.65,0.35),(7.6,0.35),(7.6,0.6),(9.45,0.6),(9.45,3.3),(9.0,3.8),(6.65,3.8)], "#4a4058", (8.05,2.2)),
     ("Hall", [(4.75,3.9),(9.05,3.9),(9.6,3.3),(9.6,4.3),(10.85,4.3),(10.85,5.85),(4.75,5.85)], "#38404c", (7.6,4.9)),
     ("Cuisine · Salle à manger", [(9.6,0.6),(10.45,0.6),(10.45,0.35),(13.45,0.35),(13.45,4.3),(9.6,4.3)], "#4d4636", (11.5,2.4)),
@@ -46,6 +46,17 @@ WALLS = [
 ]
 # murets de la terrasse
 LOW = [R(15.75,-1.9,18.4,-1.8), R(15.75,-1.8,15.85,0), R(18.3,-1.8,18.4,0)]
+
+# Mobilier : (pièce, polygone, hauteur réelle en m, couleur)
+FURN = [
+    ("Bureau", R(5.6,0.38,6.42,0.72), 1.6, "#c9b48f"),   # étagère classeurs
+    ("Bureau", R(5.42,0.38,5.6,0.58), 2.0, "#b0705a"),   # colonne de livres
+    ("Bureau", R(4.78,0.9,5.48,2.25), 0.75, "#d2b48a"),  # bureau (table)
+    ("Bureau", R(4.78,2.28,5.22,2.92), 1.0, "#eeeeea"),  # armoire blanche
+    ("Bureau", R(4.78,2.95,5.22,3.55), 0.8, "#9c7a52"),  # meuble imprimante
+    ("Bureau", R(6.33,2.85,6.43,3.6), 0.6, "#e8eaec"),   # radiateur
+]
+FURN_SCALE = 0.4
 
 # Portes : (charnière x,y), longueur, angle de départ (deg), sens (+1/-1)
 DOORS = [
@@ -91,6 +102,8 @@ def plan2d():
         o.append(f'<line x1="{p(x,4.55)[0]:.1f}" y1="{p(x,4.55)[1]:.1f}" x2="{p(x,5.85)[0]:.1f}" y2="{p(x,5.85)[1]:.1f}" stroke="#56606d" stroke-width="2"/>')
     for poly in LOW:
         o.append(f'<polygon points="{pts(poly)}" fill="#8a7a66"/>')
+    for _, poly, h, col in FURN:
+        o.append(f'<polygon points="{pts(poly)}" fill="{col}" fill-opacity=".35" stroke="{col}" stroke-width="1.5"/>')
     for poly in WALLS:
         o.append(f'<polygon points="{pts(poly)}" fill="#d9dde2"/>')
     for (hx, hy), L, a0, d in DOORS:
@@ -154,7 +167,24 @@ def plan3d():
         a, b = P(x, 4.55, 0), P(x, 5.85, 0)
         o.append(f'<line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" y2="{b[1]:.1f}" stroke="#5a6470" stroke-width="2"/>')
     # prismes triés de l'arrière vers l'avant
-    prisms = [(poly, FRONT_H if min(y for _, y in poly) >= 5.8 else WALL_H, "#e4e7ea") for poly in WALLS] + [(poly, LOW_H, "#a08c74") for poly in LOW]
+    prisms = [(poly, FRONT_H if min(y for _, y in poly) >= 5.8 else WALL_H, "#e4e7ea") for poly in WALLS] + [(poly, LOW_H, "#a08c74") for poly in LOW] + [(poly, h * FURN_SCALE, col) for _, poly, h, col in FURN]
+    def chop(t, step=0.4):
+        poly, h, col = t
+        if len(poly) != 4: return [t]
+        xs = sorted({p[0] for p in poly}); ys = sorted({p[1] for p in poly})
+        if len(xs) != 2 or len(ys) != 2: return [t]
+        (x0, x1), (y0, y1) = xs, ys
+        out = []
+        if y1 - y0 > x1 - x0:
+            n = max(1, int((y1 - y0) / step))
+            for i in range(n):
+                out.append((R(x0, y0 + (y1-y0)*i/n, x1, y0 + (y1-y0)*(i+1)/n), h, col))
+        else:
+            n = max(1, int((x1 - x0) / step))
+            for i in range(n):
+                out.append((R(x0 + (x1-x0)*i/n, y0, x0 + (x1-x0)*(i+1)/n, y1), h, col))
+        return out
+    prisms = [q for t in prisms for q in chop(t)]
     prisms.sort(key=lambda t: max(depth(x, y) for x, y in t[0]) + 0.3 * sum(depth(x, y) for x, y in t[0]) / len(t[0]))
     for poly, h, col in prisms:
         n = len(poly)
@@ -167,8 +197,8 @@ def plan3d():
             dot = nx * VIEW[0] + ny * VIEW[1]
             if dot <= 1e-9: continue
             f = 0.62 if abs(ny) > abs(nx) else 0.78
-            o.append(f'<polygon points="{pts([P(ax,ay,0),P(bx,by,0),P(bx,by,h),P(ax,ay,h)])}" fill="{shade(col,f)}"/>')
-        o.append(f'<polygon points="{pts([P(x,y,h) for x,y in poly])}" fill="{col}"/>')
+            o.append(f'<polygon points="{pts([P(ax,ay,0),P(bx,by,0),P(bx,by,h),P(ax,ay,h)])}" fill="{shade(col,f)}" stroke="{shade(col,f)}" stroke-width=".6"/>')
+        o.append(f'<polygon points="{pts([P(x,y,h) for x,y in poly])}" fill="{col}" stroke="{col}" stroke-width=".6"/>')
     for name, poly, col, (lx, ly) in ROOMS:
         X, Y = P(lx, ly, 0)
         if name != "Escalier":

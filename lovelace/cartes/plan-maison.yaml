@@ -1,5 +1,5 @@
         - type: picture-elements
-          image: /local/plan/plan-3d.png?v=1
+          image: /local/plan/plan-3d.png?v=2
           elements:
           - type: state-icon
             entity: light.sejour_abat_jour

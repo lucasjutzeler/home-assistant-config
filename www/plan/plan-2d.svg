@@ -21,6 +21,12 @@
 <polygon points="985.0,40.0 1144.0,40.0 1144.0,46.0 985.0,46.0" fill="#8a7a66"/>
 <polygon points="985.0,46.0 991.0,46.0 991.0,154.0 985.0,154.0" fill="#8a7a66"/>
 <polygon points="1138.0,46.0 1144.0,46.0 1144.0,154.0 1138.0,154.0" fill="#8a7a66"/>
+<polygon points="376.0,176.8 425.2,176.8 425.2,197.2 376.0,197.2" fill="#c9b48f" fill-opacity=".35" stroke="#c9b48f" stroke-width="1.5"/>
+<polygon points="365.2,176.8 376.0,176.8 376.0,188.8 365.2,188.8" fill="#b0705a" fill-opacity=".35" stroke="#b0705a" stroke-width="1.5"/>
+<polygon points="326.8,208.0 368.8,208.0 368.8,289.0 326.8,289.0" fill="#d2b48a" fill-opacity=".35" stroke="#d2b48a" stroke-width="1.5"/>
+<polygon points="326.8,290.8 353.2,290.8 353.2,329.2 326.8,329.2" fill="#eeeeea" fill-opacity=".35" stroke="#eeeeea" stroke-width="1.5"/>
+<polygon points="326.8,331.0 353.2,331.0 353.2,367.0 326.8,367.0" fill="#9c7a52" fill-opacity=".35" stroke="#9c7a52" stroke-width="1.5"/>
+<polygon points="419.8,325.0 425.8,325.0 425.8,370.0 419.8,370.0" fill="#e8eaec" fill-opacity=".35" stroke="#e8eaec" stroke-width="1.5"/>
 <polygon points="40.0,154.0 157.0,154.0 157.0,175.0 40.0,175.0" fill="#d9dde2"/>
 <polygon points="211.0,154.0 439.0,154.0 439.0,175.0 211.0,175.0" fill="#d9dde2"/>
 <polygon points="496.0,154.0 667.0,154.0 667.0,175.0 496.0,175.0" fill="#d9dde2"/>
@@ -70,7 +76,7 @@
 <text x="196.0" y="256.0" fill="#e8eaec" font-size="18" text-anchor="middle" dominant-baseline="middle">Buanderie</text>
 <text x="109.0" y="448.0" fill="#e8eaec" font-size="18" text-anchor="middle" dominant-baseline="middle">Couloir</text>
 <text x="232.0" y="466.0" fill="#e8eaec" font-size="14" text-anchor="middle" dominant-baseline="middle">Escalier</text>
-<text x="376.0" y="286.0" fill="#e8eaec" font-size="18" text-anchor="middle" dominant-baseline="middle">Bureau</text>
+<text x="391.0" y="268.0" fill="#e8eaec" font-size="18" text-anchor="middle" dominant-baseline="middle">Bureau</text>
 <text x="523.0" y="286.0" fill="#e8eaec" font-size="18" text-anchor="middle" dominant-baseline="middle">Chambre Nora</text>
 <text x="496.0" y="448.0" fill="#e8eaec" font-size="18" text-anchor="middle" dominant-baseline="middle">Hall</text>
 <text x="730.0" y="298.0" fill="#e8eaec" font-size="15" text-anchor="middle" dominant-baseline="middle">Cuisine · Salle à manger</text>
