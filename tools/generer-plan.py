@@ -14,7 +14,7 @@ ROOMS = [
     ("Couloir", R(0.35,3.1,2.0,5.85), "#38404c", (1.15,4.9)),
     ("Escalier", R(2.05,4.55,4.4,5.85), "#2f3640", (3.2,5.2)),
     ("Bureau", [(5.225,0.35),(6.45,0.35),(6.45,3.8),(4.75,3.8),(4.75,0.78),(5.225,0.78)], "#3d4a5c", (5.85,1.9)),
-    ("Chambre Nora", [(6.65,0.35),(7.6,0.35),(7.6,0.6),(9.45,0.6),(9.45,3.3),(9.0,3.8),(6.65,3.8)], "#4a4058", (8.05,2.2)),
+    ("Chambre Nora", [(6.65,0.35),(7.6,0.35),(7.6,0.6),(9.45,0.6),(9.45,3.3),(9.0,3.8),(6.65,3.8)], "#4a4058", (8.0,2.25)),
     ("Hall", [(4.75,3.9),(9.05,3.9),(9.6,3.3),(9.6,4.3),(10.85,4.3),(10.85,5.85),(4.75,5.85)], "#38404c", (7.6,4.9)),
     ("Cuisine · Salle à manger", [(9.6,0.6),(10.45,0.6),(10.45,0.35),(13.45,0.35),(13.45,4.3),(9.6,4.3)], "#4d4636", (11.5,2.4)),
     ("Douche / WC", R(10.95,4.4,13.8,5.85), "#344a50", (12.4,5.15)),
@@ -55,8 +55,18 @@ FURN = [  # coordonnées réelles (après mise à l'échelle)
     ("Bureau", R(5.42,2.38,5.86,3.05), 1.0, "#eeeeea"),    # rangement
     ("Bureau", R(5.42,3.08,5.86,3.70), 0.8, "#9c7a52"),    # meuble imprimante
     ("Bureau", R(7.25,3.30,7.35,4.05), 0.6, "#e8eaec"),    # radiateur
+    ("Chambre Nora", R(7.86,0.90,8.63,1.06), 0.55, "#aba199"),  # radiateur
+    ("Chambre Nora", R(8.85,0.78,9.60,1.37), 0.55, "#a67242"),  # commode
+    ("Chambre Nora", R(9.78,0.81,10.78,3.22), 0.42, "#edddd2"),  # lit
+    ("Chambre Nora", R(7.62,1.46,8.15,2.84), 0.75, "#f0e0d4"),  # bureau / rangement
+    ("Chambre Nora", R(7.63,2.70,7.87,3.00), 0.45, "#f0ded0"),  # tabouret
+    ("Chambre Nora", R(8.39,3.71,10.32,4.32), 0.55, "#f2e2d5"),  # meuble bas
+    ("Chambre Nora", R(10.43,3.53,10.57,3.67), 1.5, "#dfd5c7"),  # lampe sur pied
 ]
 FURN_SCALE = 0.4
+# Image réaliste de la chambre de Nora (vue du dessus) : pixels -> mètres (avant mise à l'échelle)
+NORA_TEX = "/tmp/lampe/nora-jour.png"
+NORA_MAP = (854, 111, 6.65, 0.6, 2.8 / 1023, 3.2 / 1164)  # u0, v0, x0, y0, m/px en x, m/px en y
 
 # Portes : (charnière x,y), longueur, angle de départ (deg), sens (+1/-1)
 DOORS = [
@@ -176,16 +186,34 @@ def plan3d():
     o.append(f'<polygon points="{pts([P(0,H,0),P(W,H,0),P(W,H,-0.18),P(0,H,-0.18)])}" fill="#15181b"/>')
     for name, poly, col, _ in ROOMS:
         o.append(f'<polygon points="{pts([P(x,y,0.001) for x,y in poly])}" fill="{shade(col,1.12)}"/>')
+    # --- texture réaliste de la chambre de Nora ---
+    import base64
+    u0, v0, nx0, ny0, mx, my = NORA_MAP
+    def tex_matrix(z):
+        # (u,v) -> (x,y) en mètres mis à l'échelle -> écran
+        X = lambda u, v: ((nx0 + (u - u0) * mx) * K, (ny0 + (v - v0) * my) * K)
+        o0 = P(*X(0, 0), z); ou = P(*X(1, 0), z); ov = P(*X(0, 1), z)
+        return (ou[0]-o0[0], ou[1]-o0[1], ov[0]-o0[0], ov[1]-o0[1], o0[0], o0[1])
+    b64 = base64.b64encode(open(NORA_TEX, 'rb').read()).decode()
+    o.append(f'<defs><image id="noratex" width="2734" height="1364" href="data:image/png;base64,{b64}"/></defs>')
+    clip_n = [0]
+    def tex_poly(poly, z):
+        clip_n[0] += 1; cid = f"nc{clip_n[0]}"
+        a = tex_matrix(z)
+        return (f'<clipPath id="{cid}"><polygon points="{pts([P(x,y,z) for x,y in poly])}"/></clipPath>'
+                f'<g clip-path="url(#{cid})"><use href="#noratex" transform="matrix({a[0]:.6f} {a[1]:.6f} {a[2]:.6f} {a[3]:.6f} {a[4]:.2f} {a[5]:.2f})"/></g>')
+    nora = [p for n, p, c, _ in ROOMS if n == "Chambre Nora"][0]
+    o.append(tex_poly(nora, 0.002))
     sx0, sx1, sy0, sy1 = STAIR
     for i in range(1, 12):
         x = sx0 + i * (sx1 - sx0) / 12
         a, b = P(x, sy0, 0), P(x, sy1, 0)
         o.append(f'<line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" y2="{b[1]:.1f}" stroke="#5a6470" stroke-width="2"/>')
     # prismes triés de l'arrière vers l'avant
-    prisms = [(poly, FRONT_H if min(y for _, y in poly) >= 5.8 else WALL_H, "#e4e7ea") for poly in WALLS] + [(poly, LOW_H, "#a08c74") for poly in LOW] + [(poly, h * FURN_SCALE, col) for _, poly, h, col in FURN]
+    prisms = [(poly, FRONT_H if min(y for _, y in poly) >= 5.8 else WALL_H, "#e4e7ea", False) for poly in WALLS] + [(poly, LOW_H, "#a08c74", False) for poly in LOW] + [(poly, h * FURN_SCALE, col, room == 'Chambre Nora') for room, poly, h, col in FURN]
     def chop(t, step=0.4):
-        poly, h, col = t
-        if len(poly) != 4: return [t]
+        poly, h, col, tx = t
+        if len(poly) != 4 or tx: return [t]
         xs = sorted({p[0] for p in poly}); ys = sorted({p[1] for p in poly})
         if len(xs) != 2 or len(ys) != 2: return [t]
         (x0, x1), (y0, y1) = xs, ys
@@ -193,15 +221,15 @@ def plan3d():
         if y1 - y0 > x1 - x0:
             n = max(1, int((y1 - y0) / step))
             for i in range(n):
-                out.append((R(x0, y0 + (y1-y0)*i/n, x1, y0 + (y1-y0)*(i+1)/n), h, col))
+                out.append((R(x0, y0 + (y1-y0)*i/n, x1, y0 + (y1-y0)*(i+1)/n), h, col, tx))
         else:
             n = max(1, int((x1 - x0) / step))
             for i in range(n):
-                out.append((R(x0 + (x1-x0)*i/n, y0, x0 + (x1-x0)*(i+1)/n, y1), h, col))
+                out.append((R(x0 + (x1-x0)*i/n, y0, x0 + (x1-x0)*(i+1)/n, y1), h, col, tx))
         return out
     prisms = [q for t in prisms for q in chop(t)]
-    prisms.sort(key=lambda t: max(depth(x, y) for x, y in t[0]) + 0.3 * sum(depth(x, y) for x, y in t[0]) / len(t[0]))
-    for poly, h, col in prisms:
+    prisms.sort(key=lambda t: max(depth(x, y) for x, y in t[0]) + 0.3 * sum(depth(x, y) for x, y in t[0]) / len(t[0]) - (4.0 if t[3] else 0))
+    for poly, h, col, tx in prisms:
         n = len(poly)
         # orientation (sens horaire à l'écran car y vers le bas) -> normale sortante
         area = sum(poly[i][0]*poly[(i+1)%n][1] - poly[(i+1)%n][0]*poly[i][1] for i in range(n))
@@ -213,7 +241,10 @@ def plan3d():
             if dot <= 1e-9: continue
             f = 0.62 if abs(ny) > abs(nx) else 0.78
             o.append(f'<polygon points="{pts([P(ax,ay,0),P(bx,by,0),P(bx,by,h),P(ax,ay,h)])}" fill="{shade(col,f)}" stroke="{shade(col,f)}" stroke-width=".6"/>')
-        o.append(f'<polygon points="{pts([P(x,y,h) for x,y in poly])}" fill="{col}" stroke="{col}" stroke-width=".6"/>')
+        if tx:
+            o.append(tex_poly(poly, h))
+        else:
+            o.append(f'<polygon points="{pts([P(x,y,h) for x,y in poly])}" fill="{col}" stroke="{col}" stroke-width=".6"/>')
     for name, poly, col, (lx, ly) in ROOMS:
         X, Y = P(lx, ly, 0)
         if name != "Escalier":

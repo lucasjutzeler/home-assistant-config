@@ -3,7 +3,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageEnhance, ImageChops
 OUT = sys.argv[1]
 sys.argv = ["gen", "/tmp/plangen_scratch"]; os.makedirs("/tmp/plangen_scratch", exist_ok=True)
 G = {}; exec(open("/tmp/plangen/gen.py").read(), G)
-day = Image.open("/tmp/planout/plan-3d.png").convert("RGB")
+day = Image.open(f"{OUT}/plan-3d.png").convert("RGB")
 svgW, svgH = G["plan3d"]()[2]
 k = day.width / svgW
 S, Mg = 54, 30
