@@ -1,0 +1,260 @@
+# Toniebox de Nora (intégration HACS « Toniebox » de git4sim, v4.1).
+#
+# La Toniebox 1 ne remonte presque rien en direct au cloud Tonies (ni la
+# figurine posée, ni la lecture, ni la batterie). Ce paquet ajoute ce qui
+# reste utile avec elle :
+#   - un mode nuit : le soir, LED tamisée et volume max plus bas ; le matin,
+#     les réglages de la journée reviennent tout seuls ;
+#   - trier ou mélanger les chapitres du Tonie créatif depuis le tableau ;
+#   - une notification quand un ajout sur le Tonie créatif est prêt.
+#
+# Les Tonies créatifs sont trouvés tout seuls (leur lecteur porte l'attribut
+# tonie_id), il n'y a donc aucun nom d'entité de Tonie créatif à renseigner.
+#
+# Une Toniebox 1 ne reçoit les nouveaux réglages qu'à sa prochaine connexion
+# au cloud (quand elle est allumée et en Wi-Fi).
+
+input_boolean:
+  toniebox_mode_nuit_auto:
+    name: Toniebox · Mode nuit automatique
+    icon: mdi:weather-night
+  toniebox_reglages_nuit_appliques:
+    name: Toniebox · Réglages de nuit en place
+    icon: mdi:sleep
+
+input_datetime:
+  toniebox_debut_nuit:
+    name: Toniebox · Début de la nuit
+    has_date: false
+    has_time: true
+    icon: mdi:bed-clock
+  toniebox_fin_nuit:
+    name: Toniebox · Fin de la nuit
+    has_date: false
+    has_time: true
+    icon: mdi:weather-sunset-up
+
+input_number:
+  toniebox_volume_nuit:
+    name: Toniebox · Volume max la nuit
+    icon: mdi:volume-low
+    min: 25
+    max: 100
+    step: 25
+    unit_of_measurement: "%"
+    mode: slider
+  # Réglages de la journée mémorisés au début de la nuit, remis le matin.
+  toniebox_volume_boite_jour:
+    name: Toniebox · Volume boîte de la journée (mémoire)
+    min: 25
+    max: 100
+    step: 25
+    unit_of_measurement: "%"
+    mode: box
+  toniebox_volume_casque_jour:
+    name: Toniebox · Volume casque de la journée (mémoire)
+    min: 25
+    max: 100
+    step: 25
+    unit_of_measurement: "%"
+    mode: box
+
+input_select:
+  toniebox_led_nuit:
+    name: Toniebox · LED la nuit
+    icon: mdi:led-on
+    options:
+      - Tamisée
+      - Éteinte
+
+input_text:
+  toniebox_led_jour:
+    name: Toniebox · LED de la journée (mémoire)
+    max: 20
+
+script:
+  toniebox_ordonner_chapitres:
+    alias: Toniebox · Ordonner les chapitres du Tonie créatif
+    icon: mdi:sort
+    mode: single
+    description: >-
+      Trie ou mélange les chapitres de chaque Tonie créatif. Le cloud Tonies
+      reconvertit ensuite le Tonie (de quelques secondes à une minute).
+    fields:
+      ordre:
+        name: Ordre
+        description: title (titre), date (ordre d'ajout) ou random (mélange)
+        required: true
+        default: title
+        selector:
+          select:
+            options:
+              - title
+              - date
+              - random
+    sequence:
+      - variables:
+          cibles: >-
+            {{ states.media_player
+               | selectattr('attributes.tonie_id', 'defined')
+               | rejectattr('state', 'in', ['unavailable', 'unknown'])
+               | map(attribute='entity_id') | list }}
+      - condition: template
+        value_template: "{{ cibles | count > 0 and ordre in ['title', 'date', 'random'] }}"
+      - repeat:
+          for_each: "{{ cibles }}"
+          sequence:
+            - if:
+                - condition: template
+                  value_template: >-
+                    {{ ordre != 'random'
+                       or (state_attr(repeat.item, 'chapter_count') | int(0)) >= 2 }}
+              then:
+                - action: toniebox.sort_chapters
+                  data:
+                    entity_id: "{{ repeat.item }}"
+                    sort_by: "{{ ordre }}"
+
+automation:
+  - id: toniebox_mode_nuit
+    alias: Toniebox · Mode nuit (LED et volume)
+    description: >-
+      À l'heure du coucher, mémorise les réglages de la journée puis tamise la
+      LED et baisse le volume max. À l'heure du lever, remet les réglages de
+      la journée. Le volume n'est jamais monté la nuit.
+    mode: queued
+    triggers:
+      - trigger: time
+        at: input_datetime.toniebox_debut_nuit
+        id: nuit
+      - trigger: time
+        at: input_datetime.toniebox_fin_nuit
+        id: jour
+    conditions:
+      - condition: state
+        entity_id: input_boolean.toniebox_mode_nuit_auto
+        state: "on"
+    variables:
+      boite: number.beerenfarbene_toniebox_de_lucas_volume_max_boite
+      casque: number.beerenfarbene_toniebox_de_lucas_volume_max_casque
+      led: select.beerenfarbene_toniebox_de_lucas_luminosite_led
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: nuit
+              - condition: state
+                entity_id: input_boolean.toniebox_reglages_nuit_appliques
+                state: "off"
+            sequence:
+              - variables:
+                  vol_nuit: "{{ states('input_number.toniebox_volume_nuit') | int(50) }}"
+                  vol_boite: "{{ states(boite) | int(0) }}"
+                  vol_casque: "{{ states(casque) | int(0) }}"
+                  led_jour: "{{ states(led) }}"
+              # Mémoire de la journée (seulement des valeurs valides)
+              - if: "{{ vol_boite >= 25 }}"
+                then:
+                  - action: input_number.set_value
+                    target:
+                      entity_id: input_number.toniebox_volume_boite_jour
+                    data:
+                      value: "{{ vol_boite }}"
+              - if: "{{ vol_casque >= 25 }}"
+                then:
+                  - action: input_number.set_value
+                    target:
+                      entity_id: input_number.toniebox_volume_casque_jour
+                    data:
+                      value: "{{ vol_casque }}"
+              - if: "{{ led_jour in ['on', 'off', 'dimmed'] }}"
+                then:
+                  - action: input_text.set_value
+                    target:
+                      entity_id: input_text.toniebox_led_jour
+                    data:
+                      value: "{{ led_jour }}"
+              # Réglages de nuit
+              - if: "{{ vol_boite > vol_nuit }}"
+                then:
+                  - action: number.set_value
+                    target:
+                      entity_id: "{{ boite }}"
+                    data:
+                      value: "{{ vol_nuit }}"
+              - if: "{{ vol_casque > vol_nuit }}"
+                then:
+                  - action: number.set_value
+                    target:
+                      entity_id: "{{ casque }}"
+                    data:
+                      value: "{{ vol_nuit }}"
+              - action: select.select_option
+                target:
+                  entity_id: "{{ led }}"
+                data:
+                  option: "{{ 'off' if is_state('input_select.toniebox_led_nuit', 'Éteinte') else 'dimmed' }}"
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.toniebox_reglages_nuit_appliques
+          - conditions:
+              - condition: trigger
+                id: jour
+              - condition: state
+                entity_id: input_boolean.toniebox_reglages_nuit_appliques
+                state: "on"
+            sequence:
+              - variables:
+                  vol_boite: "{{ states('input_number.toniebox_volume_boite_jour') | int(0) }}"
+                  vol_casque: "{{ states('input_number.toniebox_volume_casque_jour') | int(0) }}"
+                  led_jour: "{{ states('input_text.toniebox_led_jour') }}"
+              - if: "{{ vol_boite >= 25 }}"
+                then:
+                  - action: number.set_value
+                    target:
+                      entity_id: "{{ boite }}"
+                    data:
+                      value: "{{ vol_boite }}"
+              - if: "{{ vol_casque >= 25 }}"
+                then:
+                  - action: number.set_value
+                    target:
+                      entity_id: "{{ casque }}"
+                    data:
+                      value: "{{ vol_casque }}"
+              - action: select.select_option
+                target:
+                  entity_id: "{{ led }}"
+                data:
+                  option: "{{ led_jour if led_jour in ['on', 'off', 'dimmed'] else 'on' }}"
+              - action: input_boolean.turn_off
+                target:
+                  entity_id: input_boolean.toniebox_reglages_nuit_appliques
+
+  - id: toniebox_tonie_creatif_pret
+    alias: Toniebox · Tonie créatif prêt
+    description: >-
+      Prévient Lucas quand le cloud Tonies a fini de convertir un ajout ou un
+      tri sur un Tonie créatif.
+    mode: single
+    triggers:
+      - trigger: template
+        value_template: >-
+          {% set t = states.media_player | selectattr('attributes.tonie_id', 'defined') | list %}
+          {{ t | count > 0 and t | selectattr('state', 'eq', 'buffering') | list | count == 0 }}
+    conditions:
+      # Seulement à la fin d'une vraie conversion (pas après un redémarrage)
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none and trigger.from_state.state == 'buffering'
+             and trigger.to_state is not none and trigger.to_state.state in ['on', 'idle'] }}
+    actions:
+      - variables:
+          tonie: "{{ trigger.to_state.entity_id }}"
+          minutes: "{{ state_attr(tonie, 'total_minutes') | float(0) }}"
+      - action: notify.mobile_app_cph2305
+        data:
+          title: Tonie créatif prêt
+          message: >-
+            {{ state_attr(tonie, 'friendly_name') }} est prêt : {{ state_attr(tonie, 'chapter_count') | int(0) }}
+            chapitre(s), {{ [90 - minutes, 0] | max | round(0) | int }} min encore libres sur 90.
