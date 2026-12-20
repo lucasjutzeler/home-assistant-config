@@ -1,5 +1,5 @@
         - type: picture-elements
-          image: /local/plan/plan-3d.png?v=1
+          image: /local/plan/plan-3d.png?v=3
           elements:
           - type: state-icon
             entity: light.sejour_abat_jour
@@ -11,7 +11,7 @@
               action: more-info
             style:
               left: 87.2%
-              top: 84.1%
+              top: 84.0%
               '--paper-item-icon-color': '#8a96a3'
               '--state-icon-active-color': '#ffc95c'
               background: 'rgba(20,24,28,.72)'
@@ -27,7 +27,7 @@
               action: more-info
             style:
               left: 91.3%
-              top: 54.5%
+              top: 54.2%
               '--paper-item-icon-color': '#8a96a3'
               '--state-icon-active-color': '#ffc95c'
               background: 'rgba(20,24,28,.72)'
@@ -43,7 +43,7 @@
               action: more-info
             style:
               left: 69.3%
-              top: 65.8%
+              top: 65.6%
               '--paper-item-icon-color': '#8a96a3'
               '--state-icon-active-color': '#ffc95c'
               background: 'rgba(20,24,28,.72)'
@@ -59,7 +59,7 @@
               action: more-info
             style:
               left: 56.4%
-              top: 52.0%
+              top: 51.8%
               '--paper-item-icon-color': '#8a96a3'
               '--state-icon-active-color': '#ffc95c'
               background: 'rgba(20,24,28,.72)'
@@ -75,7 +75,7 @@
               action: more-info
             style:
               left: 60.2%
-              top: 64.9%
+              top: 64.7%
               '--paper-item-icon-color': '#8a96a3'
               '--state-icon-active-color': '#ffc95c'
               background: 'rgba(20,24,28,.72)'
@@ -91,7 +91,7 @@
               action: more-info
             style:
               left: 56.8%
-              top: 43.1%
+              top: 42.8%
               '--paper-item-icon-color': '#8a96a3'
               '--state-icon-active-color': '#ffc95c'
               background: 'rgba(20,24,28,.72)'
