@@ -1,0 +1,53 @@
+# Carte du Roomba sur le plan du tableau (Roomba+).
+# Pendant un nettoyage, le plan 3D laisse la place à la carte en direct.
+# À la fin, la carte reste affichée 15 secondes, puis le plan 3D revient.
+# Hors nettoyage, on peut glisser sur le plan pour revoir la carte du dernier
+# passage (la carte glissante revient d'elle-même au plan après 15 secondes).
+input_boolean:
+  roomba_dernier_nettoyage:
+    name: Roomba · Carte affichée après le nettoyage
+    icon: mdi:robot-vacuum
+
+automation:
+  - id: roomba_fin_nettoyage_carte
+    alias: Roomba · Garder la carte 15 s après le nettoyage
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: vacuum.roomba
+        from:
+          - cleaning
+          - returning
+          - paused
+        to:
+          - docked
+          - idle
+    actions:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.roomba_dernier_nettoyage
+
+  - id: roomba_dernier_nettoyage_retour_plan
+    alias: Roomba · Revenir au plan
+    description: >-
+      Remet le plan 3D 15 secondes après la fin du nettoyage,
+      ou dès qu'un nouveau nettoyage démarre.
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.roomba_dernier_nettoyage
+        to: "on"
+        for: "00:00:15"
+      - trigger: state
+        entity_id: vacuum.roomba
+        to: cleaning
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: input_boolean.roomba_dernier_nettoyage
+        state: "on"
+    actions:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.roomba_dernier_nettoyage
