@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Toniebox stylisée : cube doux rouge, deux oreilles arrondies, figurine Tonie sur le dessus -->
+  <ellipse cx="9" cy="30" rx="6" ry="9" fill="#b92b25"/>
+  <ellipse cx="55" cy="30" rx="6" ry="9" fill="#b92b25"/>
+  <rect x="7" y="24" width="50" height="36" rx="10" fill="#e5413b"/>
+  <rect x="7" y="24" width="50" height="8" rx="5" fill="#f2786d" opacity=".6"/>
+  <g fill="#8e1f19" opacity=".75">
+    <circle cx="25" cy="42" r="1.7"/><circle cx="32" cy="42" r="1.7"/><circle cx="39" cy="42" r="1.7"/>
+    <circle cx="25" cy="48" r="1.7"/><circle cx="32" cy="48" r="1.7"/><circle cx="39" cy="48" r="1.7"/>
+  </g>
+  <!-- figurine -->
+  <ellipse cx="32" cy="25" rx="9" ry="2.5" fill="#3a3f45"/>
+  <rect x="26" y="13" width="12" height="12" rx="4" fill="#4da3e0"/>
+  <circle cx="32" cy="9" r="6" fill="#f3c9a0"/>
+  <path d="M26 8 Q32 1 38 8 Q35 5 32 5 Q29 5 26 8Z" fill="#7a4a24"/>
+</svg>
