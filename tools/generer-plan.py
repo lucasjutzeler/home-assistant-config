@@ -49,12 +49,13 @@ LOW = [R(15.75,-1.9,18.4,-1.8), R(15.75,-1.8,15.85,0), R(18.3,-1.8,18.4,0)]
 
 # Mobilier : (pièce, polygone, hauteur réelle en m, couleur)
 FURN = [  # coordonnées réelles (après mise à l'échelle)
-    ("Bureau", R(6.55,0.41,7.35,0.75), 1.814, "#c9b48f"),  # bibliothèque 0,80 x 0,34
-    ("Bureau", R(5.96,0.41,6.16,0.61), 2.0, "#b0705a"),    # colonne de livres
-    ("Bureau", R(5.42,0.95,6.02,2.35), 0.73, "#d2b48a"),   # bureau 1,40 x 0,60
-    ("Bureau", R(5.42,2.38,5.86,3.05), 1.0, "#eeeeea"),    # rangement
-    ("Bureau", R(5.42,3.08,5.86,3.70), 0.8, "#9c7a52"),    # meuble imprimante
-    ("Bureau", R(7.25,3.30,7.35,4.05), 0.6, "#e8eaec"),    # radiateur
+    ("Bureau", R(6.10,0.45,6.32,1.40), 2.0, "#8a5a3a"),  # colonne de livres
+    ("Bureau", R(6.47,0.53,7.25,1.51), 1.81, "#c99a5e"),  # bibliothèque
+    ("Bureau", R(5.49,1.46,6.08,2.44), 0.73, "#c98d55"),  # bureau
+    ("Bureau", R(5.46,2.44,6.09,2.75), 0.6, "#3f4a52"),  # caisson en verre
+    ("Bureau", R(5.88,2.74,6.11,3.07), 0.6, "#e8e6e2"),  # tiroirs
+    ("Bureau", R(5.49,2.75,6.00,4.31), 0.8, "#c99a5e"),  # meuble imprimante
+    ("Bureau", R(7.24,3.92,7.30,4.15), 0.6, "#eeeeea"),  # radiateur
     ("Chambre Nora", R(7.86,0.90,8.63,1.06), 0.55, "#aba199"),  # radiateur
     ("Chambre Nora", R(8.85,0.78,9.60,1.37), 0.55, "#a67242"),  # commode
     ("Chambre Nora", R(9.78,0.81,10.78,3.22), 0.42, "#edddd2"),  # lit
@@ -65,8 +66,10 @@ FURN = [  # coordonnées réelles (après mise à l'échelle)
 ]
 FURN_SCALE = 0.4
 # Image réaliste de la chambre de Nora (vue du dessus) : pixels -> mètres (avant mise à l'échelle)
-NORA_TEX = "/tmp/lampe/nora-jour.png"
-NORA_MAP = (854, 111, 6.65, 0.6, 2.8 / 1023, 3.2 / 1164)  # u0, v0, x0, y0, m/px en x, m/px en y
+TEXTURES = {  # pièce: (image, (u0, v0, x0, y0, m/px x, m/px y))
+    "Chambre Nora": ("/tmp/lampe/nora-jour.png", (854, 111, 6.65, 0.6, 2.8 / 1023, 3.2 / 1164)),
+    "Bureau": ("/tmp/bureau/bureau-jour.png", (52, 53, 4.75, 0.35, 1.7 / 720, 3.45 / 1787)),
+}
 
 # Portes : (charnière x,y), longueur, angle de départ (deg), sens (+1/-1)
 DOORS = [
@@ -186,31 +189,37 @@ def plan3d():
     o.append(f'<polygon points="{pts([P(0,H,0),P(W,H,0),P(W,H,-0.18),P(0,H,-0.18)])}" fill="#15181b"/>')
     for name, poly, col, _ in ROOMS:
         o.append(f'<polygon points="{pts([P(x,y,0.001) for x,y in poly])}" fill="{shade(col,1.12)}"/>')
-    # --- texture réaliste de la chambre de Nora ---
+    # --- textures réalistes par pièce ---
     import base64
-    u0, v0, nx0, ny0, mx, my = NORA_MAP
-    def tex_matrix(z):
-        # (u,v) -> (x,y) en mètres mis à l'échelle -> écran
+    from PIL import Image as _Img
+    def tex_matrix(room, z):
+        u0, v0, nx0, ny0, mx, my = TEXTURES[room][1]
         X = lambda u, v: ((nx0 + (u - u0) * mx) * K, (ny0 + (v - v0) * my) * K)
         o0 = P(*X(0, 0), z); ou = P(*X(1, 0), z); ov = P(*X(0, 1), z)
         return (ou[0]-o0[0], ou[1]-o0[1], ov[0]-o0[0], ov[1]-o0[1], o0[0], o0[1])
-    b64 = base64.b64encode(open(NORA_TEX, 'rb').read()).decode()
-    o.append(f'<defs><image id="noratex" width="2734" height="1364" href="data:image/png;base64,{b64}"/></defs>')
+    defs = []
+    for i_, (room, (path, _)) in enumerate(TEXTURES.items()):
+        w_, h_ = _Img.open(path).size
+        b64 = base64.b64encode(open(path, 'rb').read()).decode()
+        mime = 'png' if path.endswith('.png') else 'jpeg'
+        defs.append(f'<image id="tex{i_}" width="{w_}" height="{h_}" href="data:image/{mime};base64,{b64}"/>')
+    o.append('<defs>' + ''.join(defs) + '</defs>')
+    tex_id = {room: f"tex{i_}" for i_, room in enumerate(TEXTURES)}
     clip_n = [0]
-    def tex_poly(poly, z):
+    def tex_poly(room, poly, z):
         clip_n[0] += 1; cid = f"nc{clip_n[0]}"
-        a = tex_matrix(z)
+        a = tex_matrix(room, z)
         return (f'<clipPath id="{cid}"><polygon points="{pts([P(x,y,z) for x,y in poly])}"/></clipPath>'
-                f'<g clip-path="url(#{cid})"><use href="#noratex" transform="matrix({a[0]:.6f} {a[1]:.6f} {a[2]:.6f} {a[3]:.6f} {a[4]:.2f} {a[5]:.2f})"/></g>')
-    nora = [p for n, p, c, _ in ROOMS if n == "Chambre Nora"][0]
-    o.append(tex_poly(nora, 0.002))
+                f'<g clip-path="url(#{cid})"><use href="#{tex_id[room]}" transform="matrix({a[0]:.6f} {a[1]:.6f} {a[2]:.6f} {a[3]:.6f} {a[4]:.2f} {a[5]:.2f})"/></g>')
+    for n_, p_, c_, _ in ROOMS:
+        if n_ in TEXTURES: o.append(tex_poly(n_, p_, 0.002))
     sx0, sx1, sy0, sy1 = STAIR
     for i in range(1, 12):
         x = sx0 + i * (sx1 - sx0) / 12
         a, b = P(x, sy0, 0), P(x, sy1, 0)
         o.append(f'<line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" y2="{b[1]:.1f}" stroke="#5a6470" stroke-width="2"/>')
     # prismes triés de l'arrière vers l'avant
-    prisms = [(poly, FRONT_H if min(y for _, y in poly) >= 5.8 else WALL_H, "#e4e7ea", False) for poly in WALLS] + [(poly, LOW_H, "#a08c74", False) for poly in LOW] + [(poly, h * FURN_SCALE, col, room == 'Chambre Nora') for room, poly, h, col in FURN]
+    prisms = [(poly, FRONT_H if min(y for _, y in poly) >= 5.8 else WALL_H, "#e4e7ea", False) for poly in WALLS] + [(poly, LOW_H, "#a08c74", False) for poly in LOW] + [(poly, h * FURN_SCALE, col, room if room in TEXTURES else None) for room, poly, h, col in FURN]
     def chop(t, step=0.4):
         poly, h, col, tx = t
         if len(poly) != 4 or tx: return [t]
@@ -242,7 +251,7 @@ def plan3d():
             f = 0.62 if abs(ny) > abs(nx) else 0.78
             o.append(f'<polygon points="{pts([P(ax,ay,0),P(bx,by,0),P(bx,by,h),P(ax,ay,h)])}" fill="{shade(col,f)}" stroke="{shade(col,f)}" stroke-width=".6"/>')
         if tx:
-            o.append(tex_poly(poly, h))
+            o.append(tex_poly(tx, poly, h))
         else:
             o.append(f'<polygon points="{pts([P(x,y,h) for x,y in poly])}" fill="{col}" stroke="{col}" stroke-width=".6"/>')
     for name, poly, col, (lx, ly) in ROOMS:
