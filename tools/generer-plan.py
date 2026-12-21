@@ -101,8 +101,8 @@ DOORS = [
 # Éléments pilotables (position en m) : id, entité, icône, libellé
 DEVICES = [
     ("abat_jour", "light.sejour_abat_jour", "mdi:lamp", "Abat-jour", (19.32, 5.45)),
-    ("iris_coin", "light.sejour_iris_coin", "mdi:lightbulb", "Iris coin", (14.16, 5.04)),
-    ("iris_tv", "light.sejour_iris_tv", "mdi:television-ambient-light", "Iris TV", (18.34, 0.86)),
+    ("iris_coin", "light.sejour_iris_coin", "mdi:lightbulb", "Iris coin", (14.05, 5.7)),
+    ("iris_tv", "light.sejour_iris_tv", "mdi:television-ambient-light", "Iris TV", (19.7, 0.5)),
     ("lustre", "switch.lustre", "mdi:ceiling-light", "Table", (11.5, 1.9)),
     ("spots", "switch.spots", "mdi:light-recessed", "Spots", (12.6, 3.4)),
     ("store", "cover.rfy_010203_1", "mdi:blinds", "Store", (19.6, 3.07)),
