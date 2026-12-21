@@ -56,9 +56,15 @@ FURN = [  # coordonnées réelles (après mise à l'échelle)
     ("Bureau", R(5.88,2.74,6.11,3.07), 0.6, "#e8e6e2"),  # tiroirs
     ("Bureau", R(5.49,2.75,6.00,4.31), 0.8, "#c99a5e"),  # meuble imprimante
     ("Bureau", R(7.24,3.92,7.30,4.15), 0.6, "#eeeeea"),  # radiateur
-    ("Douche / WC", R(11.862,5.423,12.337,5.85), 0.85, "#9a7050"),  # meuble vasque
-    ("Douche / WC", R(11.197,5.254,11.539,5.85), 0.4, "#eeeeee"),  # WC suspendu
-    ("Douche / WC", R(12.665,5.525,12.921,5.813), 0.6, "#96623a"),  # panier rotin
+    ("Douche / WC", R(13.53,6.18,14.07,6.67), 0.85, "#9a7050"),  # meuble vasque
+    ("Douche / WC", R(12.77,5.99,13.16,6.67), 0.4, "#eeeeee"),  # WC suspendu
+    ("Douche / WC", R(14.44,6.30,14.73,6.63), 0.6, "#96623a"),  # panier rotin
+    ("Salon", R(18.13,5.51,20.54,6.66), 0.8, "#7a3a6a"),  # canapé
+    ("Salon", R(20.46,4.08,21.77,6.66), 0.8, "#8a8a8c"),  # méridienne
+    ("Salon", [(20.04,1.22),(21.87,1.68),(21.71,2.33),(19.88,1.87)], 0.5, "#ecebe8"),  # meuble TV (en biais)
+    ("Salon", R(18.65,4.44,20.12,5.4), 0.4, "#b07a44"),  # table basse
+    ("Salon", R(15.55,1.35,16.14,2.68), 1.0, "#55595c"),  # poêle
+    ("Salon", R(16.75,0.97,17.45,2.58), 0.9, "#b49a70"),  # fauteuil
     ("Chambre Nora", R(7.86,0.90,8.63,1.06), 0.55, "#aba199"),  # radiateur
     ("Chambre Nora", R(8.85,0.78,9.60,1.37), 0.55, "#a67242"),  # commode
     ("Chambre Nora", R(9.78,0.81,10.78,3.22), 0.42, "#edddd2"),  # lit
@@ -72,6 +78,7 @@ FURN_SCALE = 0.4
 TEXTURES = {  # pièce: (image, (u0, v0, x0, y0, m/px x, m/px y))
     "Chambre Nora": ("/tmp/lampe/nora-jour.png", (854, 111, 6.65, 0.6, 2.8 / 1023, 3.2 / 1164)),
     "Bureau": ("/tmp/bureau/bureau-jour.png", (52, 53, 4.75, 0.35, 1.7 / 720, 3.45 / 1787)),
+    "Salon": ("/tmp/salon/salon-room.png", (28, 17, 13.5, 0.35, 6.35 / 1274, 5.5 / 801)),
     "Douche / WC": ("/tmp/wc/wc-plan.png", (40, 40, 10.95, 4.4, 2.85 / 1200, 1.45 / 543.6)),
 }
 
