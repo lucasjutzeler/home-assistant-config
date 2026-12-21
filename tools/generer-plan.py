@@ -56,6 +56,9 @@ FURN = [  # coordonnées réelles (après mise à l'échelle)
     ("Bureau", R(5.88,2.74,6.11,3.07), 0.6, "#e8e6e2"),  # tiroirs
     ("Bureau", R(5.49,2.75,6.00,4.31), 0.8, "#c99a5e"),  # meuble imprimante
     ("Bureau", R(7.24,3.92,7.30,4.15), 0.6, "#eeeeea"),  # radiateur
+    ("Douche / WC", R(11.862,5.423,12.337,5.85), 0.85, "#9a7050"),  # meuble vasque
+    ("Douche / WC", R(11.197,5.254,11.539,5.85), 0.4, "#eeeeee"),  # WC suspendu
+    ("Douche / WC", R(12.665,5.525,12.921,5.813), 0.6, "#96623a"),  # panier rotin
     ("Chambre Nora", R(7.86,0.90,8.63,1.06), 0.55, "#aba199"),  # radiateur
     ("Chambre Nora", R(8.85,0.78,9.60,1.37), 0.55, "#a67242"),  # commode
     ("Chambre Nora", R(9.78,0.81,10.78,3.22), 0.42, "#edddd2"),  # lit
@@ -69,6 +72,7 @@ FURN_SCALE = 0.4
 TEXTURES = {  # pièce: (image, (u0, v0, x0, y0, m/px x, m/px y))
     "Chambre Nora": ("/tmp/lampe/nora-jour.png", (854, 111, 6.65, 0.6, 2.8 / 1023, 3.2 / 1164)),
     "Bureau": ("/tmp/bureau/bureau-jour.png", (52, 53, 4.75, 0.35, 1.7 / 720, 3.45 / 1787)),
+    "Douche / WC": ("/tmp/wc/wc-plan.png", (40, 40, 10.95, 4.4, 2.85 / 1200, 1.45 / 543.6)),
 }
 
 # Portes : (charnière x,y), longueur, angle de départ (deg), sens (+1/-1)
