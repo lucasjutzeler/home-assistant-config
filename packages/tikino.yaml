@@ -1,0 +1,91 @@
+# Projecteur Tikino de Nora.
+#
+# Le Tikino n'a pas d'intégration Home Assistant : on sait seulement s'il est
+# allumé, parce qu'il répond alors sur le Wi-Fi. Deux sources, dans l'ordre :
+#   1. l'intégration « Ping (ICMP) » sur 10.0.10.170 (à ajouter dans HA),
+#      vérifiée toutes les 30 secondes ;
+#   2. à défaut, le suivi UniFi, retrouvé par l'adresse MAC du projecteur.
+#
+# L'adresse 10.0.10.170 doit être fixe dans UniFi. Si le Wi-Fi est coupé avec
+# le bouton du projecteur, il apparaît éteint.
+
+input_datetime:
+  tikino_heure_coucher:
+    name: Tikino · Heure du coucher
+    has_date: false
+    has_time: true
+    icon: mdi:bed-clock
+
+template:
+  - binary_sensor:
+      - name: Tikino
+        unique_id: tikino_allume
+        default_entity_id: binary_sensor.tikino
+        icon: mdi:projector
+        # Évite un faux « éteint » si le Wi-Fi décroche un instant.
+        delay_off: "00:01:00"
+        availability: >-
+          {{ states('binary_sensor.10_0_10_170') in ['on', 'off']
+             or states.device_tracker
+                | selectattr('attributes.mac', 'defined')
+                | selectattr('attributes.mac', 'match', '(?i)84:93:ec:79:73:7f')
+                | selectattr('state', 'in', ['home', 'not_home'])
+                | list | count > 0 }}
+        state: >-
+          {% if states('binary_sensor.10_0_10_170') in ['on', 'off'] %}
+            {{ is_state('binary_sensor.10_0_10_170', 'on') }}
+          {% else %}
+            {{ states.device_tracker
+               | selectattr('attributes.mac', 'defined')
+               | selectattr('attributes.mac', 'match', '(?i)84:93:ec:79:73:7f')
+               | selectattr('state', 'eq', 'home')
+               | list | count > 0 }}
+          {% endif %}
+
+automation:
+  - id: tikino_heure_par_defaut
+    alias: Tikino · Heure du coucher par défaut
+    description: >-
+      Une heure jamais réglée vaut 00:00. Au démarrage, la met à 20:30 ;
+      l'heure choisie ensuite est conservée.
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: input_datetime.tikino_heure_coucher
+        state: "00:00:00"
+    actions:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.tikino_heure_coucher
+        data:
+          time: "20:30:00"
+
+  - id: tikino_allume_apres_coucher
+    alias: Tikino · Allumé après le coucher
+    description: >-
+      Prévient Lucas si le Tikino est encore allumé à l'heure du coucher, ou
+      s'il est rallumé ensuite, jusqu'à 5 h du matin.
+    mode: single
+    triggers:
+      - trigger: time
+        at: input_datetime.tikino_heure_coucher
+      - trigger: state
+        entity_id: binary_sensor.tikino
+        from: "off"
+        to: "on"
+        for: "00:02:00"
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.tikino
+        state: "on"
+      - condition: time
+        after: input_datetime.tikino_heure_coucher
+        before: "05:00:00"
+    actions:
+      - action: notify.mobile_app_cph2305
+        data:
+          title: Tikino allumé
+          message: Le projecteur de Nora est allumé alors que l'heure du coucher est passée.
