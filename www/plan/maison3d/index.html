@@ -229,9 +229,9 @@ const oakT=ctex(512,512,(g,W,H)=>{g.fillStyle='#b98450';g.fillRect(0,0,W,H);for(
  for(let k=0;k<30;k++){g.strokeStyle=`rgba(110,66,30,${.08+rnd()*.15})`;g.lineWidth=.6+rnd()*1.6;g.beginPath();const yy=y0+rnd()*H/5;g.moveTo(0,yy);for(let x=0;x<=W;x+=32)g.lineTo(x,yy+Math.sin(x/60+k)*4);g.stroke();}
  g.fillStyle='rgba(70,40,18,.5)';g.fillRect(0,y0,W,2);}
  for(let k=0;k<6;k++){const x=rnd()*W,y=rnd()*H;g.fillStyle='rgba(60,32,14,.8)';g.beginPath();g.ellipse(x,y,6+rnd()*8,3+rnd()*4,0,0,7);g.fill();g.strokeStyle='rgba(90,50,22,.5)';for(let r=8;r<26;r+=5){g.beginPath();g.ellipse(x,y,r*1.6,r*.6,0,0,7);g.stroke();}}},true);
-const slateT=ctex(512,512,(g,W,H)=>{for(let j=0;j<4;j++)for(let i=0;i<2;i++){const v=(rnd()-.5)*14;g.fillStyle=`rgb(${62+v},${64+v},${68+v})`;g.fillRect(i*W/2,j*H/4,W/2,H/4);
+const slateT=ctex(512,512,(g,W,H)=>{for(let j=0;j<4;j++)for(let i=0;i<2;i++){const v=(rnd()-.5)*14;g.fillStyle=`rgb(${112+v},${115+v},${120+v})`;g.fillRect(i*W/2,j*H/4,W/2,H/4);
  for(let k=0;k<400;k++){g.fillStyle=`rgba(${rnd()<.5?30:110},${rnd()<.5?32:112},${rnd()<.5?36:118},.18)`;g.fillRect(i*W/2+rnd()*W/2,j*H/4+rnd()*H/4,2+rnd()*10,1);}}
- g.strokeStyle='#2a2b2e';g.lineWidth=3;for(let i=0;i<=2;i++){g.beginPath();g.moveTo(i*W/2,0);g.lineTo(i*W/2,H);g.stroke();}for(let j=0;j<=4;j++){g.beginPath();g.moveTo(0,j*H/4);g.lineTo(W,j*H/4);g.stroke();}},true);
+ g.strokeStyle='#55575b';g.lineWidth=3;for(let i=0;i<=2;i++){g.beginPath();g.moveTo(i*W/2,0);g.lineTo(i*W/2,H);g.stroke();}for(let j=0;j<=4;j++){g.beginPath();g.moveTo(0,j*H/4);g.lineTo(W,j*H/4);g.stroke();}},true);
 // sol carrelage ardoise (dalles 60 x 30)
 {const pts=[[9.6,.6],[10.45,.6],[10.45,.35],[13.45,.35],[13.45,4.3],[9.6,4.3]];const sh=new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,z)));const g=new THREE.ExtrudeGeometry(sh,{depth:.004,bevelEnabled:false});g.rotateX(Math.PI/2);g.translate(0,.006,0);
  const P=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<P.count;i++)uv.setXY(i,P.getX(i)/1.2,P.getZ(i)/1.2);mesh(g,std({map:slateT,roughness:.6}),0,0,0,false);}
@@ -282,7 +282,7 @@ for(const [x,y,w,h] of [[12.52,1.35,.2,.28],[12.52,1.7,.2,.28],[12.98,1.55,.2,.2
 const drawT=ctex(64,64,(g)=>{g.fillStyle='#fff';g.fillRect(0,0,64,64);g.strokeStyle='#e0533a';g.lineWidth=4;g.beginPath();g.arc(32,30,14,0,7);g.stroke();g.strokeStyle='#3aa05a';g.beginPath();g.moveTo(10,54);g.lineTo(54,50);g.stroke();});
 box(13.3,1.3,.5,13.302,1.55,.7,std({map:drawT}),false);box(13.3,1.25,.75,13.302,1.42,.88,std({color:'#c88a5a'}),false);
 // poubelle inox
-mesh(new THREE.CylinderGeometry(.15,.15,.55,24),kSteel,13.15,.275,1.3);mesh(new THREE.CylinderGeometry(.152,.152,.04,24),std({color:'#222'}),13.15,.57,1.3);
+mesh(new THREE.CylinderGeometry(.15,.15,.55,24),std({color:'#efece4',roughness:.4}),13.15,.275,1.3);{const l=mesh(new THREE.SphereGeometry(.152,24,8,0,Math.PI*2,0,Math.PI*.18),kSteel,13.15,.53,1.3);}
 // poêle noir et conduit, côté salon derrière le pilier
 box(13.75,0,1.5,14.15,1.05,1.9,std({color:'#1d1d20',roughness:.7}));box(13.82,.35,1.9,14.08,.85,1.905,std({color:'#3a2a20',emissive:'#ff6a20',emissiveIntensity:.15}),false);
 mesh(new THREE.CylinderGeometry(.08,.08,2.6/K-1.05,16),std({color:'#1d1d20',roughness:.6}),13.95,1.05+(2.6/K-1.05)/2,1.7);
@@ -295,9 +295,10 @@ const TX0=10.8,TX1=12.8,TZ0=2.72,TZ1=3.72,TH=.76;
 {const top=box(TX0,TH-.05,TZ0,TX1,TH,TZ1,std({map:oakT,roughness:.45}));
  for(const [x,z] of [[TX0+.12,TZ0+.1],[TX1-.12,TZ0+.1],[TX0+.12,TZ1-.1],[TX1-.12,TZ1-.1]]){const l=mesh(new THREE.CylinderGeometry(.03,.025,TH-.05,10),kWood,x,(TH-.05)/2,z);l.rotation.z=(x<11.8?1:-1)*.08;}}
 function chair(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;ROOT.add(g);const R=ROOT;ROOT=g;
- const shell=std({color:'#ecebe6',roughness:.5});
+ const shell=std({color:'#d9dadb',roughness:.5,side:THREE.DoubleSide});
  for(const [a,b] of [[-.17,-.17],[.17,-.17],[-.17,.17],[.17,.17]]){const l=mesh(new THREE.CylinderGeometry(.012,.012,.45,8),kWood,a,.225,b);l.rotation.x=b*.3;l.rotation.z=-a*.3;}
- rbox(-.22,.44,-.2,.22,.48,.2,.03,shell);rbox(-.22,.48,.17,.22,.85,.22,.04,shell);ROOT=R;}
+ {const s=mesh(new THREE.SphereGeometry(.24,24,12,0,Math.PI*2,Math.PI*.72,Math.PI*.28),shell,0,.66,0);s.scale.set(1,.55,.95);}
+ {const b=mesh(new THREE.CylinderGeometry(.22,.2,.26,24,1,true,-Math.PI*.42,Math.PI*.84),shell,0,.76,.02);b.rotation.y=Math.PI;b.scale.set(1,1,.9);}ROOT=R;}
 chair(11.3,2.45,0);chair(12.3,2.45,0);chair(11.3,4.0,Math.PI);chair(12.3,4.0,Math.PI);
 {const g=new THREE.Group();g.position.set(10.45,0,3.22);g.rotation.y=Math.PI/2;ROOT.add(g);const R=ROOT;ROOT=g;
  for(const s of [-1,1]){const l=mesh(new THREE.BoxGeometry(.04,1.0,.04),kWood,s*.2,.5,0);l.rotation.z=s*.12;}
