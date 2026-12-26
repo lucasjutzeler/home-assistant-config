@@ -110,7 +110,7 @@ for(const w of D.walls){const xs=w.map(p=>p[0]),zs=w.map(p=>p[1]);const x0=Math.
  let nora=null;if(x1-x0<.4&&near(x1,nx0)&&z0<nz1&&z1>nz0)nora='W';else if(x1-x0<.4&&near(x0,nx1)&&z0<nz1&&z1>nz0)nora='E';
  else if(z1-z0<.4&&near(z1,nz0)&&x0<nx1&&x1>nx0)nora='N';else if(x0>nx0-.2&&x1<nx1+.4&&near(z1,nz1+.12)||(x0>nx0&&x1<nx1+.4&&z1>nz1&&z0>nz1-1&&z0<nz1))nora='S';
  WALLS.push({full,low,nora,ax:(x1-x0)>=(z1-z0)?'x':'z',N:z0<mnz+.3,S:z1>mxz-.3,W:x0<mnx+.3,E:x1>mxx-.3});}
-function noraWalls(ux,uz){const nS=!(uz<-.35);if(typeof NORA_G==='undefined')return;NORA_G.N.forEach(o=>o.visible=nS);NORA_NLOW.visible=!nS;NORA_G.E.forEach(o=>o.visible=!(ux>.35));NORA_G.W.forEach(o=>o.visible=!(ux<-.35));}
+function noraWalls(ux,uz){if(typeof KGRP!=='undefined'){const n=!(uz<-.35),w=!(ux>.35);KGRP.N.forEach(o=>o.visible=n);KNLOW.visible=!n;KGRP.W.forEach(o=>o.visible=w);const s=!(uz>.35);KGRP.S.forEach(o=>o.visible=s);}const nS=!(uz<-.35);if(typeof NORA_G==='undefined')return;NORA_G.N.forEach(o=>o.visible=nS);NORA_NLOW.visible=!nS;NORA_G.E.forEach(o=>o.visible=!(ux>.35));NORA_G.W.forEach(o=>o.visible=!(ux<-.35));}
 function wallsFor(cam){const dx=cam.position.x-(mnx+mxx)/2,dz=cam.position.z-(mnz+mxz)/2,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l;
  for(const w of WALLS){let show=true;
   if(w.ax==='x'){if(uz>.35)show=w.N;else if(uz<-.35)show=w.S;}
@@ -218,6 +218,108 @@ const PX=1.4,PY=1.95,PZ=1.55;
 const pendM=std({map:weaveT,side:THREE.DoubleSide,roughness:.9,emissive:'#ffb060',emissiveMap:weaveT,emissiveIntensity:.35});
 mesh(new THREE.SphereGeometry(.26,32,16,0,Math.PI*2,0,Math.PI/2),pendM,PX,PY,PZ,false);
 mesh(new THREE.CylinderGeometry(.004,.004,H-PY,6),std({color:'#ddd'}),PX,PY+(H-PY)/2,PZ,false);
+// ===== cuisine / salle à manger (coordonnées en mètres du plan, groupe mis à l'échelle K) =====
+const KG=new THREE.Group();KG.scale.setScalar(K);S.add(KG);ROOT=KG;
+const KGRP={W:[],N:[],S:[]};let KCUR=null;
+{const _m=mesh;mesh=function(g,m,x,y,z,cast=true){const o=_m(g,m,x,y,z,cast);if(KCUR)KGRP[KCUR].push(o);return o;};}
+const kWhite=std({color:'#f6f6f4',roughness:.22,metalness:.02}), kTop=std({color:'#17171a',roughness:.35}), kPlinth=std({color:'#2a2a2e',roughness:.8});
+const kSlate=std({color:'#4b4d52',roughness:.85}), kSteel=std({color:'#b9bdc2',roughness:.3,metalness:.85}), kBlack=std({color:'#0e0e10',roughness:.15,metalness:.2});
+const kGrip=std({color:'#9ea2a8',roughness:.3,metalness:.8}), kWood=std({color:'#b5793f',roughness:.55});
+const oakT=ctex(512,512,(g,W,H)=>{g.fillStyle='#b98450';g.fillRect(0,0,W,H);for(let i=0;i<5;i++){const y0=i*H/5,v=(rnd()-.5)*26;g.fillStyle=`rgb(${185+v},${132+v},${82+v})`;g.fillRect(0,y0,W,H/5);
+ for(let k=0;k<30;k++){g.strokeStyle=`rgba(110,66,30,${.08+rnd()*.15})`;g.lineWidth=.6+rnd()*1.6;g.beginPath();const yy=y0+rnd()*H/5;g.moveTo(0,yy);for(let x=0;x<=W;x+=32)g.lineTo(x,yy+Math.sin(x/60+k)*4);g.stroke();}
+ g.fillStyle='rgba(70,40,18,.5)';g.fillRect(0,y0,W,2);}
+ for(let k=0;k<6;k++){const x=rnd()*W,y=rnd()*H;g.fillStyle='rgba(60,32,14,.8)';g.beginPath();g.ellipse(x,y,6+rnd()*8,3+rnd()*4,0,0,7);g.fill();g.strokeStyle='rgba(90,50,22,.5)';for(let r=8;r<26;r+=5){g.beginPath();g.ellipse(x,y,r*1.6,r*.6,0,0,7);g.stroke();}}},true);
+const slateT=ctex(512,512,(g,W,H)=>{for(let j=0;j<4;j++)for(let i=0;i<2;i++){const v=(rnd()-.5)*14;g.fillStyle=`rgb(${112+v},${115+v},${120+v})`;g.fillRect(i*W/2,j*H/4,W/2,H/4);
+ for(let k=0;k<400;k++){g.fillStyle=`rgba(${rnd()<.5?30:110},${rnd()<.5?32:112},${rnd()<.5?36:118},.18)`;g.fillRect(i*W/2+rnd()*W/2,j*H/4+rnd()*H/4,2+rnd()*10,1);}}
+ g.strokeStyle='#55575b';g.lineWidth=3;for(let i=0;i<=2;i++){g.beginPath();g.moveTo(i*W/2,0);g.lineTo(i*W/2,H);g.stroke();}for(let j=0;j<=4;j++){g.beginPath();g.moveTo(0,j*H/4);g.lineTo(W,j*H/4);g.stroke();}},true);
+// sol carrelage ardoise (dalles 60 x 30)
+{const pts=[[9.6,.6],[10.45,.6],[10.45,.35],[13.45,.35],[13.45,4.3],[9.6,4.3]];const sh=new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,z)));const g=new THREE.ExtrudeGeometry(sh,{depth:.004,bevelEnabled:false});g.rotateX(Math.PI/2);g.translate(0,.006,0);
+ const P=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<P.count;i++)uv.setXY(i,P.getX(i)/1.2,P.getZ(i)/1.2);mesh(g,std({map:slateT,roughness:.6}),0,0,0,false);}
+// meuble bas avec tiroirs : face vers +x (f='x') ou vers +z (f='z')
+function base(x0,z0,x1,z1,f,n){box(x0,0,z0,x1,.08,z1,kPlinth,false);
+ if(f==='x'){box(x0,.08,z0,x1-.03,.89,z1,kWhite);const L=(z1-z0)/n;for(let i=0;i<n;i++){const a=z0+i*L+.004,b=z0+(i+1)*L-.004;for(const [y0,y1] of [[.09,.37],[.38,.64],[.65,.88]]){box(x1-.03,y0,a,x1-.005,y1,b,kWhite);box(x1-.006,y1-.05,a+.06,x1+.004,y1-.04,b-.06,kGrip,false);}}}
+ else{box(x0,.08,z0,x1,.89,z1-.03,kWhite);const L=(x1-x0)/n;for(let i=0;i<n;i++){const a=x0+i*L+.004,b=x0+(i+1)*L-.004;for(const [y0,y1] of [[.09,.37],[.38,.64],[.65,.88]]){box(a,y0,z1-.03,b,y1,z1-.005,kWhite);box(a+.06,y1-.05,z1-.006,b-.06,y1-.04,z1+.004,kGrip,false);}}}}
+// ---- côté ouest : plaque, hotte, colonne four ----
+base(9.6,1.2,10.2,3.05,'x',4);box(9.6,.89,1.2,10.22,.93,3.05,kTop);
+base(9.6,.6,10.45,1.2,'z',1);box(9.6,.89,.6,10.47,.93,1.22,kTop);
+box(10.0,.93,1.55,10.2,.935,2.15,kBlack,false);for(const [a,b] of [[1.68,.07],[2.0,.06]])mesh(new THREE.TorusGeometry(b,.004,6,24),std({color:'#3a3a3e'}),10.1,.936,a,false).rotation.x=Math.PI/2;
+KCUR='W';
+box(9.6,.93,.6,9.62,1.5,3.05,kSlate,false);box(9.6,1.5,1.45,9.62,2.6,2.25,kSlate,false);
+{const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(.5,0);sh.quadraticCurveTo(.48,.1,.0,.12);sh.lineTo(0,0);const g=new THREE.ExtrudeGeometry(sh,{depth:.62,bevelEnabled:false});const o=mesh(g,std({color:'#141416',roughness:.1,metalness:.3,transparent:true,opacity:.92}),9.62,1.5,1.54);}
+box(9.62,1.6,1.7,9.9,2.6,2.0,std({color:'#2b2c30',roughness:.6}));
+const colT=ctex(64,256,(g,W,H)=>{g.fillStyle='#eeeae4';g.fillRect(0,0,W,H);const c=['#e3a24a','#c94a5a','#4a7ac9','#5aa070','#e6d24a','#8a6ac0','#333','#bbb','#e07a9a'];for(let y=4;y<H-4;y+=18)for(let x=3;x<W-3;x+=20){g.fillStyle=c[(rnd()*c.length)|0];g.fillRect(x,y,17,15);}});
+box(9.9,1.72,1.76,9.905,2.5,1.94,std({map:colT,roughness:.8}),false);
+box(9.6,1.5,.6,9.95,2.3,1.45,kWhite);box(9.6,1.5,2.25,9.95,2.3,3.05,kWhite);box(9.95,1.52,1.0,9.96,1.53,1.4,kGrip,false);box(9.95,1.52,2.3,9.96,1.53,2.7,kGrip,false);
+KCUR=null;
+box(9.6,0,3.05,10.25,2.3,3.65,kWhite);box(10.25,.93,3.12,10.26,1.5,3.58,kBlack,false);box(10.26,1.38,3.15,10.27,1.46,3.55,kSteel,false);box(10.25,.1,3.1,10.255,.88,3.6,kWhite);
+// machine à café, rouleau, bouilloire
+box(9.65,.93,2.55,9.95,1.28,2.8,kSteel);box(9.66,1.08,2.6,9.96,1.25,2.75,kBlack,false);
+mesh(new THREE.CylinderGeometry(.06,.06,.28,16),std({color:'#f8f8f8',roughness:.9}),9.75,1.07,.95);mesh(new THREE.CylinderGeometry(.07,.08,.24,16),std({color:'#222',roughness:.3,metalness:.5}),9.8,1.05,1.25);
+box(9.75,.93,.72,10.35,.96,1.15,std({color:'#d8b27a',roughness:.6}));
+// ---- côté nord : évier sous la fenêtre ----
+base(10.45,.6,12.45,1.2,'z',4);box(10.45,.89,.35,12.45,.93,1.22,kTop);
+box(10.95,.915,.55,11.7,.932,1.0,kSteel,false);box(11.0,.9,.6,11.4,.933,.95,std({color:'#7d8186',roughness:.4,metalness:.8}),false);
+mesh(new THREE.CylinderGeometry(.015,.02,.3,10),kSteel,11.2,1.08,.48);{const s=mesh(new THREE.CylinderGeometry(.012,.012,.22,10),kSteel,11.2,1.23,.58);s.rotation.x=Math.PI/2;}
+KCUR='N';
+const kGlass=std({color:'#1c2a44',roughness:.1,metalness:.2,emissive:'#0c1830',emissiveIntensity:.6});
+const cwx0=10.454,cwx1=12.40,cwy0=1.0,cwy1=2.15,WMK=[wallM,wallM,capM,capM,wallM,wallM];
+box(cwx0,0,0,cwx1,cwy0,.35,WMK);box(cwx0,cwy1,0,cwx1,2.6/K,.35,WMK);
+box(cwx0,cwy0,.12,cwx1,cwy1,.14,kGlass,false);
+for(const x of [cwx0,cwx0+.65,cwx0+1.3,cwx1-.07])box(Math.min(x,cwx1-.07),cwy0,.08,Math.min(x,cwx1-.07)+.07,cwy1,.2,kWood);
+box(cwx0,cwy0,.08,cwx1,cwy0+.07,.2,kWood);box(cwx0,cwy1-.07,.08,cwx1,cwy1,.2,kWood);
+for(let i=0;i<3;i++){const a=cwx0+.07+i*.65,b=a+.58;box(a,1.45,.13,b,1.47,.15,kWood,false);box((a+b)/2-.01,cwy0,.13,(a+b)/2+.01,cwy1,.15,kWood,false);}
+box(9.6,1.5,.6,10.45,2.3,.95,kWhite);
+KCUR=null;
+const KNLOW=box(cwx0,0,0,cwx1,.45/K,.35,WMK);KNLOW.visible=false;
+// spots au plafond au-dessus de la fenêtre
+const spotM=std({color:'#fff4d8',emissive:'#ffd89a',emissiveIntensity:.9});
+for(const x of [11.0,11.9])mesh(new THREE.CylinderGeometry(.04,.04,.01,16),spotM,x,2.6/K-.01,.75,false);
+// frigo double porte avec feuilles et dessins (sans texte)
+box(12.45,0,.35,13.3,2.2,1.05,kWhite);box(12.874,.1,1.05,12.876,2.1,1.051,std({color:'#cfcfcf'}),false);
+for(const x of [12.8,12.95])box(x,.95,1.05,x+.015,1.45,1.07,kGrip,false);
+const paperM=std({color:'#fbfbf8',roughness:.9});
+for(const [x,y,w,h] of [[12.52,1.35,.2,.28],[12.52,1.7,.2,.28],[12.98,1.55,.2,.28],[13.0,1.15,.18,.24],[12.55,1.05,.16,.2]])box(x,y,1.051,x+w,y+h,1.056,paperM,false);
+const drawT=ctex(64,64,(g)=>{g.fillStyle='#fff';g.fillRect(0,0,64,64);g.strokeStyle='#e0533a';g.lineWidth=4;g.beginPath();g.arc(32,30,14,0,7);g.stroke();g.strokeStyle='#3aa05a';g.beginPath();g.moveTo(10,54);g.lineTo(54,50);g.stroke();});
+box(13.3,1.3,.5,13.302,1.55,.7,std({map:drawT}),false);box(13.3,1.25,.75,13.302,1.42,.88,std({color:'#c88a5a'}),false);
+// poubelle inox
+mesh(new THREE.CylinderGeometry(.15,.15,.55,24),std({color:'#efece4',roughness:.4}),13.15,.275,1.3);{const l=mesh(new THREE.SphereGeometry(.152,24,8,0,Math.PI*2,0,Math.PI*.18),kSteel,13.15,.53,1.3);}
+// poêle noir et conduit, côté salon derrière le pilier
+box(13.75,0,1.5,14.15,1.05,1.9,std({color:'#1d1d20',roughness:.7}));box(13.82,.35,1.9,14.08,.85,1.905,std({color:'#3a2a20',emissive:'#ff6a20',emissiveIntensity:.15}),false);
+mesh(new THREE.CylinderGeometry(.08,.08,2.6/K-1.05,16),std({color:'#1d1d20',roughness:.6}),13.95,1.05+(2.6/K-1.05)/2,1.7);
+// tableau sur le mur sud (motif doux, sans visage)
+const canT=ctex(512,180,(g,W,H)=>{const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#6b6d70');gr.addColorStop(.5,'#9a9c9e');gr.addColorStop(1,'#5f6164');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ g.fillStyle='rgba(30,30,32,.45)';g.beginPath();g.ellipse(W/2,H/2,46,62,0,0,7);g.fill();g.fillStyle='rgba(220,220,220,.25)';for(let k=0;k<60;k++){g.beginPath();g.arc(rnd()*W,rnd()*H,2+rnd()*10,0,7);g.fill();}});
+KCUR='S';box(11.0,1.45,4.27,12.7,2.0,4.3,std({map:canT,roughness:.8}));KCUR=null;
+// table en chêne, chaises coque et chaise haute
+const TX0=10.8,TX1=12.8,TZ0=2.72,TZ1=3.72,TH=.76;
+{const top=box(TX0,TH-.05,TZ0,TX1,TH,TZ1,std({map:oakT,roughness:.45}));
+ for(const [x,z] of [[TX0+.12,TZ0+.1],[TX1-.12,TZ0+.1],[TX0+.12,TZ1-.1],[TX1-.12,TZ1-.1]]){const l=mesh(new THREE.CylinderGeometry(.03,.025,TH-.05,10),kWood,x,(TH-.05)/2,z);l.rotation.z=(x<11.8?1:-1)*.08;}}
+function chair(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;ROOT.add(g);const R=ROOT;ROOT=g;
+ const shell=std({color:'#d9dadb',roughness:.5,side:THREE.DoubleSide});
+ const legM=std({color:'#d8b88c',roughness:.6});
+ for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const t=new THREE.Vector3(sx*.07,.525,sz*.07),bt=new THREE.Vector3(sx*.165,0,sz*.165),d=t.clone().sub(bt),L=d.length();
+  const l=mesh(new THREE.CylinderGeometry(.012,.009,L,8),legM,(t.x+bt.x)/2,(t.y+bt.y)/2,(t.z+bt.z)/2);l.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());}
+ box(-.075,.512,-.075,.075,.527,.075,legM,false);
+ {const s=mesh(new THREE.SphereGeometry(.24,24,12,0,Math.PI*2,Math.PI*.72,Math.PI*.28),shell,0,.66,0);s.scale.set(1,.55,.95);}
+ {const b=mesh(new THREE.CylinderGeometry(.22,.2,.26,24,1,true,-Math.PI*.42,Math.PI*.84),shell,0,.715,.02);b.rotation.y=Math.PI;b.scale.set(1,1,.9);}ROOT=R;}
+chair(11.3,2.45,0);chair(12.3,2.45,0);chair(11.3,4.0,Math.PI);chair(12.3,4.0,Math.PI);
+{const g=new THREE.Group();g.position.set(10.45,0,3.22);g.rotation.y=Math.PI/2;ROOT.add(g);const R=ROOT;ROOT=g;
+ for(const s of [-1,1]){const l=mesh(new THREE.BoxGeometry(.04,1.0,.04),kWood,s*.2,.5,0);l.rotation.z=s*.12;}
+ for(const y of [.45,.65])box(-.2,y,-.17,.2,y+.03,.17,kWood);box(-.2,.75,.15,.2,.95,.18,kWood);
+ box(-.18,.68,-.15,.18,.7,.15,std({color:'#d0a8c8'}));ROOT=R;}
+// trois bouquets
+const flowerC=['#f2c6d4','#ffffff','#e8a0b8','#f6e0c8','#d090a8'];
+for(const [x,z,h] of [[11.3,3.22,.3],[11.8,3.25,.36],[12.3,3.2,.28]]){mesh(new THREE.CylinderGeometry(.045,.05,.18,14),std({color:'#e8eef0',transparent:true,opacity:.6,roughness:.05}),x,TH+.09,z);
+ for(let k=0;k<26;k++){const a=rnd()*7,r=rnd()*.12;mesh(new THREE.SphereGeometry(.014+rnd()*.012,6,5),std({color:flowerC[k%5],roughness:.9}),x+Math.cos(a)*r,TH+.18+h*(.5+rnd()*.6),z+Math.sin(a)*r,false);}
+ for(let k=0;k<5;k++){const s=mesh(new THREE.CylinderGeometry(.003,.003,h,4),std({color:'#6a8a5a'}),x,TH+.15+h/2,z,false);s.rotation.z=(rnd()-.5)*.6;s.rotation.x=(rnd()-.5)*.6;}}
+// suspension : barre noire et 5 cloches (du salon vers le hall : gris foncé, gris clair, noir, crème, gris foncé)
+const PBY=2.6/K-.05,PBELL=1.72;
+box(11.0,PBY-.03,3.2,12.7,PBY,3.26,std({color:'#151517',roughness:.4}),false);
+const bellM=[];const BELLC=['#4a4c50','#c8c9cb','#111113','#efe7d8','#4a4c50'];
+for(let i=0;i<5;i++){const x=12.55-i*.37;mesh(new THREE.CylinderGeometry(.004,.004,PBY-PBELL,5),std({color:'#222'}),x,PBELL+(PBY-PBELL)/2,3.23,false);
+ const m=std({color:BELLC[i],roughness:.45,metalness:.1,side:THREE.DoubleSide});mesh(new THREE.SphereGeometry(.13,24,12,0,Math.PI*2,0,Math.PI/2),m,x,PBELL-.1,3.23);
+ const b=std({color:'#fff0d0',emissive:'#ffcf8a',emissiveIntensity:.8});bellM.push(b);mesh(new THREE.SphereGeometry(.035,10,8),b,x,PBELL-.11,3.23,false);}
+ROOT=S;
 ROOT=S;
 // lumières
 const hemi=new THREE.HemisphereLight(0x5a6a90,0x15151a,.55);S.add(hemi);
@@ -235,7 +337,12 @@ function addNora(ent,lx,ly,lz,i,d,hs,mats,em){const [x,z]=nw(lx,lz);const p=new 
 addNora('light.chambre_a_coucher_chambre_a_coucher',LX,.45,LZ,1.7,7,[[-.05,1.1,.55],[-.1,.45,.8]],[lampM],[.25,.55]);
 addNora('light.chambre_nora_plafond',PX,PY-.12,PZ,2.0,9,[[.07,1.3,.45],[.02,.5,.7]],[pendM],[.15,.35]);
 const moon=new THREE.DirectionalLight(0x7f9cd8,.35);moon.position.set(6.65*K+.6*K,3*K,.6*K-4*K);moon.target.position.set(6.65*K+.7*K,0,.6*K+1.2*K);S.add(moon.target);S.add(moon);
-for(const [id,ent,name,[x,z]] of D.dev){if(ent.startsWith('cover'))continue;const ceil=id==='lustre'||id==='spots';addLight(ent,x,ceil?1.15:.7,z,ceil?3.2:2.0,ceil?10:8,false);}
+// cuisine : suspension 5 cloches et 2 spots de la fenêtre
+function addK(ent,lx,ly,lz,i,d,hs,mats,em){const p=new THREE.PointLight(0xffb36b,i*K2,d*K,2);p.position.set(lx*K,ly*K,lz*K);p.castShadow=true;p.shadow.mapSize.set(512,512);p.shadow.bias=-.002;p.shadow.radius=5;S.add(p);
+ const H2=hs.map(([x,y,z,s,o])=>halo(x*K,y*K,z*K,s*K,o));LIGHTS.push({ent,on:true,objs:[p,...H2],mats,em});}
+addK('switch.lustre',11.8,PBELL-.2,3.23,2.6,9,[0,1,2,3,4].flatMap(i=>[[12.55-i*.37,PBELL-.13,3.23,.7,.45]]),bellM,[.3,.8]);
+addK('switch.spots',11.45,2.6/K-.25,.85,1.8,6,[[11.0,2.6/K-.03,.75,.5,.6],[11.9,2.6/K-.03,.75,.5,.6]],[spotM],[.3,.9]);
+for(const [id,ent,name,[x,z]] of D.dev){if(ent.startsWith('cover'))continue;if(id==='lustre'||id==='spots')continue;const ceil=id==='lustre'||id==='spots';addLight(ent,x,ceil?1.15:.7,z,ceil?3.2:2.0,ceil?10:8,false);}
 // état et lien Home Assistant
 const NP='light.chambre_nora_plafond',NL='light.chambre_a_coucher_chambre_a_coucher';
 const st={D:false,T:false};let dayManual=null;
@@ -260,7 +367,7 @@ const LS=e=>LIGHTS.find(L=>L.ent===e);
 function apply(){const day=st.D;
  hemi.color.set(day?0xdfe8ff:0x5a6a90);hemi.groundColor.set(day?0x6b5e50:0x15151a);hemi.intensity=day?1.1:.55;sun.visible=day;
  for(const L of LIGHTS){const on=L.on&&!day;L.objs.forEach(o=>o.visible=on);const em=L.em||[.25,.55];L.mats.forEach(m=>m.emissiveIntensity=L.on?(day?em[0]:em[1]):0);}
- moon.visible=!day;glassM.color.set(day?'#cfe0ea':'#1c2a44');glassM.emissiveIntensity=day?0:.6;r.setClearColor(day?0x1a1c22:0x0b0d11,1);
+ moon.visible=!day;for(const g of [glassM,kGlass]){g.color.set(day?'#cfe0ea':'#1c2a44');g.emissiveIntensity=day?0:.6;}r.setClearColor(day?0x1a1c22:0x0b0d11,1);
  for(const [k,id] of [['D','bD'],['T','bT']])document.getElementById(id).setAttribute('aria-pressed',String(st[k]));
  icons();ctl.autoRotate=st.T;need=true;}
 function bri(e){const h=hass(),x=h&&h.states[e];if(!x)return LS(e).on?1:0;if(x.state!=='on')return 0;return typeof x.attributes?.brightness==='number'?x.attributes.brightness/255:1;}
