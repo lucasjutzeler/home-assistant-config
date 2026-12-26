@@ -467,24 +467,34 @@ const TX0=10.8,TX1=12.8,TZ0=2.72,TZ1=3.72,TH=.76;
  for(const [x,z] of [[TX0+.12,TZ0+.1],[TX1-.12,TZ0+.1],[TX0+.12,TZ1-.1],[TX1-.12,TZ1-.1]]){const l=mesh(new THREE.BoxGeometry(.06,TH-.03,.045),kWood,x,(TH-.05)/2,z);l.rotation.z=(x<11.8?1:-1)*.16;}}
 const fabT=ctex(128,128,(g,w,h)=>{g.fillStyle='#ffffff';g.fillRect(0,0,w,h);for(let k=0;k<3000;k++){const v=200+rnd()*55|0;g.fillStyle=`rgba(${v},${v-4},${v-10},.5)`;g.fillRect(rnd()*w,rnd()*h,1,1);}},true);fabT.repeat.set(3,3);
 function chair(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;ROOT.add(g);const R=ROOT;ROOT=g;
- const shell=std({map:fabT,color:'#c2b8a8',roughness:.95,side:THREE.DoubleSide});
+ const shell=std({map:fabT,color:'#c2b8a8',roughness:.95});
  const legM=std({color:'#d8b88c',roughness:.6});
- // coque d'une seule pièce : assise creusée qui remonte en courbe dans un dossier haut, resserré et arrondi
+ // coque d'une seule pièce, épaisse d'environ 3 cm : surface avant, surface arrière et bord arrondi continu
  const prof=new THREE.CatmullRomCurve3([[.2,.46],[.06,.458],[-.08,.452],[-.165,.475],[-.205,.56],[-.225,.7],[-.24,.84]].map(([zz,yy])=>new THREE.Vector3(0,yy,zz)));
- const NU=24,NV=48,pos=[],idx=[],uv=[];const sm=(a,b,t)=>{t=Math.min(1,Math.max(0,(t-a)/(b-a)));return t*t*(3-2*t);};
- const P=(u,t)=>{const q=prof.getPoint(t),back=sm(.45,.62,t);let hw=.235-.045*back;if(t>.82){const k=(t-.82)/.18*.86;hw*=Math.sqrt(1-k*k);}
-  const fr=sm(0,.18,t),yl=(.04*u*u*(1-back)+.012*u*u*u*u)*fr,zl=.075*u*u*back;return new THREE.Vector3(u*hw,q.y+yl,q.z+zl);};
- for(let j=0;j<=NV;j++)for(let i=0;i<=NU;i++){const p=P(-1+2*i/NU,j/NV);pos.push(p.x,p.y,p.z);uv.push(i/NU,j/NV);}
- for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a=j*(NU+1)+i,b=a+1,c=a+NU+1,d=c+1;idx.push(a,c,b,b,c,d);}
- const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));sg.setIndex(idx);sg.computeVertexNormals();
- mesh(sg,shell,0,0,0);
- const og=sg.clone(),op=og.attributes.position,on=sg.attributes.normal;for(let k=0;k<op.count;k++)op.setXYZ(k,op.getX(k)-on.getX(k)*.022,op.getY(k)-on.getY(k)*.022,op.getZ(k)-on.getZ(k)*.022);og.computeVertexNormals();mesh(og,shell,0,0,0,false);
- const rim=[];for(let j=0;j<=NV;j+=2)rim.push(P(-1,j/NV));for(let i=1;i<NU;i++)rim.push(P(-1+2*i/NU,1));for(let j=NV;j>=0;j-=2)rim.push(P(1,j/NV));
- const rc=new THREE.CatmullRomCurve3(rim.map(p=>{const q=p.clone();q.y-=.009;return q;}),false);mesh(new THREE.TubeGeometry(rc,200,.012,6,false),shell,0,0,0,false);
+ const NU=24,NV=56,sm=(a,b,t)=>{t=Math.min(1,Math.max(0,(t-a)/(b-a)));return t*t*(3-2*t);};
+ const P=(u,t,rd=true)=>{if(rd)t-=.24*(1-Math.sqrt(Math.max(0,1-u*u)))*sm(.6,1,t);t=Math.min(1,Math.max(0,t));const q=prof.getPoint(t),back=sm(.3,.75,t);let hw=.235-.04*sm(.3,.95,t);
+  if(rd){if(t<.1){const k=(.1-t)/.1*.8;hw*=Math.sqrt(1-k*k);}}
+  const fr=sm(0,.18,t),yl=(.03*u*u*(1-back))*fr,zl=.06*u*u*back;return new THREE.Vector3(u*hw,q.y+yl,q.z+zl);};
+ const F=[];for(let j=0;j<=NV;j++){F.push([]);for(let i=0;i<=NU;i++)F[j].push(P(-1+2*i/NU,j/NV));}
+ const grid=(A,flip)=>{const pos=[],uv=[],idx=[];for(let j=0;j<=NV;j++)for(let i=0;i<=NU;i++){pos.push(A[j][i].x,A[j][i].y,A[j][i].z);uv.push(i/NU,j/NV);}
+  for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a=j*(NU+1)+i,b=a+1,c=a+NU+1,d=c+1;if(flip)idx.push(a,b,c,b,d,c);else idx.push(a,c,b,b,c,d);}
+  const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));gg.setIndex(idx);gg.computeVertexNormals();return gg;};
+ const fg=grid(F,false),N=[],e=.004;for(let j=0;j<=NV;j++){N.push([]);for(let i=0;i<=NU;i++){const u=-1+2*i/NU,t=j/NV,du=P(u+e,t,false).sub(P(u-e,t,false)),dt=P(u,t+e,false).sub(P(u,t-e,false));N[j].push(new THREE.Vector3().crossVectors(dt,du).normalize());}}
+ // la normale calculée pointe vers l'avant (côté assis) : la face arrière est décalée vers l'arrière
+ const sgn=N[NV>>2][NU>>1].y>0?1:-1,T=.03;
+ const B=F.map((row,j)=>row.map((p,i)=>p.clone().addScaledVector(N[j][i],-sgn*T)));
+ mesh(fg,shell,0,0,0);mesh(grid(B,true),shell,0,0,0,false);
+ const loop=[];for(let j=0;j<=NV;j++)loop.push([j,0]);for(let i=1;i<=NU;i++)loop.push([NV,i]);for(let j=NV-1;j>=0;j--)loop.push([j,NU]);for(let i=NU-1;i>=1;i--)loop.push([0,i]);
+ const S=6,rp=[],ri=[];
+ loop.forEach(([j,i])=>{const ji=j===0?1:j===NV?NV-1:j,ii=i===0?1:i===NU?NU-1:i,n=N[j][i].clone().multiplyScalar(sgn);let o=F[j][i].clone().sub(F[ji][ii]);o.addScaledVector(n,-o.dot(n));if(o.lengthSq()<1e-10)o.set(0,1,0);o.normalize();
+  const mid=F[j][i].clone().addScaledVector(n,-T/2);for(let s=0;s<=S;s++){const a=Math.PI*s/S,p=mid.clone().addScaledVector(n,Math.cos(a)*T/2).addScaledVector(o,Math.sin(a)*T*.55);rp.push(p.x,p.y,p.z);}});
+ const L=loop.length;for(let k=0;k<L;k++){const k2=(k+1)%L;for(let s=0;s<S;s++){const a=k*(S+1)+s,b=a+1,c=k2*(S+1)+s,d=c+1;ri.push(a,c,b,b,c,d);}}
+ const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));rg.setIndex(ri);rg.computeVertexNormals();
+ mesh(rg,std({color:'#c2b8a8',roughness:.95,side:THREE.DoubleSide}),0,0,0,false);
  // quatre pieds fins aux coins, écartés
- for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const t=new THREE.Vector3(sx*.15,.44,sz*.13),bt=new THREE.Vector3(sx*.22,0,sz*.21),d=t.clone().sub(bt),L=d.length();
-  const l=mesh(new THREE.CylinderGeometry(.012,.009,L,8),legM,(t.x+bt.x)/2,(t.y+bt.y)/2,(t.z+bt.z)/2);l.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());}
- box(-.16,.425,-.14,.16,.44,.14,legM,false);ROOT=R;}
+ for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const t=new THREE.Vector3(sx*.15,.4,sz*.13),bt=new THREE.Vector3(sx*.22,0,sz*.21),d=t.clone().sub(bt),Lg=d.length();
+  const l=mesh(new THREE.CylinderGeometry(.012,.009,Lg,8),legM,(t.x+bt.x)/2,(t.y+bt.y)/2,(t.z+bt.z)/2);l.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());}
+ box(-.16,.39,-.14,.16,.405,.14,legM,false);ROOT=R;}
 chair(11.3,2.45,0);chair(12.3,2.45,0);chair(11.3,4.0,Math.PI);chair(12.3,4.0,Math.PI);
 {const g=new THREE.Group();g.position.set(10.45,0,3.22);g.rotation.y=Math.PI/2;ROOT.add(g);const R=ROOT;ROOT=g;
  for(const s of [-1,1]){const l=mesh(new THREE.BoxGeometry(.04,1.0,.04),kWood,s*.2,.5,0);l.rotation.z=s*.12;}
