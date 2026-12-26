@@ -236,9 +236,9 @@ const oakT=ctex(512,512,(g,W,H)=>{g.fillStyle='#b98450';g.fillRect(0,0,W,H);for(
  for(let k=0;k<30;k++){g.strokeStyle=`rgba(110,66,30,${.08+rnd()*.15})`;g.lineWidth=.6+rnd()*1.6;g.beginPath();const yy=y0+rnd()*H/5;g.moveTo(0,yy);for(let x=0;x<=W;x+=32)g.lineTo(x,yy+Math.sin(x/60+k)*4);g.stroke();}
  g.fillStyle='rgba(70,40,18,.5)';g.fillRect(0,y0,W,2);}
  for(let k=0;k<6;k++){const x=rnd()*W,y=rnd()*H;g.fillStyle='rgba(60,32,14,.8)';g.beginPath();g.ellipse(x,y,6+rnd()*8,3+rnd()*4,0,0,7);g.fill();g.strokeStyle='rgba(90,50,22,.5)';for(let r=8;r<26;r+=5){g.beginPath();g.ellipse(x,y,r*1.6,r*.6,0,0,7);g.stroke();}}},true);
-const slateT=ctex(512,512,(g,W,H)=>{for(let j=0;j<4;j++)for(let i=0;i<2;i++){const v=(rnd()-.5)*14;g.fillStyle=`rgb(${134+v},${130+v},${125+v})`;g.fillRect(i*W/2,j*H/4,W/2,H/4);
- for(let k=0;k<400;k++){{const d=rnd()<.5;g.fillStyle=d?'rgba(80,76,72,.09)':'rgba(170,164,156,.09)';}g.beginPath();g.ellipse(i*W/2+rnd()*W/2,j*H/4+rnd()*H/4,4+rnd()*22,2+rnd()*8,rnd()*3,0,7);g.fill();}}
- g.strokeStyle='#55575b';g.lineWidth=3;for(let i=0;i<=2;i++){g.beginPath();g.moveTo(i*W/2,0);g.lineTo(i*W/2,H);g.stroke();}for(let j=0;j<=4;j++){g.beginPath();g.moveTo(0,j*H/4);g.lineTo(W,j*H/4);g.stroke();}},true);
+const slateT=ctex(512,512,(g,W,H)=>{const cw=W/4,rh=H/2;g.save();for(let i=0;i<4;i++){const off=(i%2)*rh/2;for(let j=-1;j<2;j++){const y0=off+j*rh,v=(rnd()-.5)*16;g.save();g.beginPath();g.rect(i*cw,y0,cw,rh);g.clip();g.fillStyle=`rgb(${134+v},${130+v},${125+v})`;g.fillRect(i*cw,y0,cw,rh);
+ for(let k=0;k<220;k++){const d=rnd()<.5;g.fillStyle=d?'rgba(80,76,72,.09)':'rgba(170,164,156,.09)';g.beginPath();g.ellipse(i*cw+rnd()*cw,y0+rnd()*rh,2+rnd()*8,4+rnd()*22,rnd()*.6-.3,0,7);g.fill();}
+ g.strokeStyle='#4e5054';g.lineWidth=4;g.strokeRect(i*cw,y0,cw,rh);g.restore();}}g.restore();},true);
 // sol carrelage ardoise (dalles 60 x 30)
 {const pts=[[9.6,.6],[10.45,.6],[10.45,.35],[13.45,.35],[13.45,1.45],[14.0,1.45],[13.9,4.3],[9.6,4.3]];const sh=new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,z)));const g=new THREE.ExtrudeGeometry(sh,{depth:.004,bevelEnabled:false});g.rotateX(Math.PI/2);g.translate(0,.006,0);
  const P=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<P.count;i++)uv.setXY(i,P.getX(i)/1.2,P.getZ(i)/1.2);mesh(g,std({map:slateT,color:'#fff0e0',roughness:.6,emissive:'#ffffff',emissiveMap:slateT,emissiveIntensity:.06}),0,0,0,false);}
@@ -548,7 +548,7 @@ function chair(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotatio
   const l=mesh(new THREE.CylinderGeometry(.012,.009,Lg,8),legM,(t.x+bt.x)/2,(t.y+bt.y)/2,(t.z+bt.z)/2);l.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());}
  box(-.16,.39,-.14,.16,.405,.14,legM,false);ROOT=R;}
 chair(11.6,TZ0+.12,0);chair(12.6,TZ0+.12,0);chair(11.6,TZ1-.12,Math.PI);chair(12.6,TZ1-.12,Math.PI);
-{const g=new THREE.Group();g.position.set(10.75,0,2.75);g.rotation.y=Math.PI/2;ROOT.add(g);const R=ROOT;ROOT=g;
+{const g=new THREE.Group();g.position.set(11.08,0,2.75);g.rotation.y=Math.PI/2;ROOT.add(g);const R=ROOT;ROOT=g;
  const hW=std({color:'#dba468',roughness:.42,metalness:.05,emissive:'#7a5028',emissiveIntensity:.25}),dk=std({color:'#9a7650',roughness:.8}),sc=std({color:'#151515',roughness:.4}),st=std({color:'#c9ccd0',metalness:.8,roughness:.25});
  const a1=Math.atan2(.37,.95),L1=Math.hypot(.37,.95),a2=Math.atan2(.355,.5),L2=Math.hypot(.355,.5);
  const zf=y=>.25-y*.37/.95;
@@ -571,7 +571,7 @@ chair(11.6,TZ0+.12,0);chair(12.6,TZ0+.12,0);chair(11.6,TZ1-.12,Math.PI);chair(12
  ROOT=R;}
 // trois bouquets
 const flowerC=['#f2c6d4','#ffffff','#e8a0b8','#f6e0c8','#d090a8'];
-for(const [x,z,h] of [[11.6,2.75,.3],[12.1,2.78,.36],[12.6,2.73,.28]]){mesh(new THREE.CylinderGeometry(.045,.05,.18,14),std({color:'#e8eef0',transparent:true,opacity:.6,roughness:.05}),x,TH+.09,z);
+for(const [x,z,h] of [[12.1,2.75,.36]]){mesh(new THREE.CylinderGeometry(.045,.05,.18,14),std({color:'#e8eef0',transparent:true,opacity:.6,roughness:.05}),x,TH+.09,z);
  for(let k=0;k<26;k++){const a=rnd()*7,r=rnd()*.12;mesh(new THREE.SphereGeometry(.014+rnd()*.012,6,5),std({color:flowerC[k%5],roughness:.9}),x+Math.cos(a)*r,TH+.18+h*(.5+rnd()*.6),z+Math.sin(a)*r,false);}
  for(let k=0;k<5;k++){const s=mesh(new THREE.CylinderGeometry(.003,.003,h,4),std({color:'#6a8a5a'}),x,TH+.15+h/2,z,false);s.rotation.z=(rnd()-.5)*.6;s.rotation.x=(rnd()-.5)*.6;}}
 // suspension : barre rectangulaire en inox poli et 5 abat-jour en cloche haute, mats, intérieur clair (d'ouest en est : noir, taupe clair, noir, taupe, gris foncé)
