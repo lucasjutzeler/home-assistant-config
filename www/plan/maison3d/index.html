@@ -247,16 +247,16 @@ function base(x0,z0,x1,z1,f,n){box(x0,0,z0,x1,.08,z1,kPlinth,false);
 base(9.6,2.3,10.2,2.7,'x',1);base(9.6,1.5,10.2,2.3,'x',1);base(9.6,1.2,10.2,1.5,'x',1);box(9.6,.89,1.2,10.22,.93,2.7,kTop);
 base(9.6,.6,10.45,1.2,'z',1);box(9.6,.89,.6,10.47,.93,1.22,kTop);
 // plaque vitrocéramique : simple (fond gauche), triple (avant gauche), cercle + demi-ovale (fond droite), simple (avant droite)
-box(9.68,.93,1.5,10.18,.936,2.25,kBlack,false);
+box(9.64,.93,1.5,10.165,.936,2.25,kBlack,false);
 {const rg=std({color:'#c4c6ca',roughness:.4,emissive:'#ffffff',emissiveIntensity:.08});const ring=(x,z,r)=>{const o=mesh(new THREE.TorusGeometry(r,.0016,5,48),rg,x,.937,z,false);o.rotation.x=Math.PI/2;};
- ring(9.83,2.05,.075);[.1,.073,.046].forEach(r=>ring(10.03,2.02,r));ring(9.83,1.7,.085);ring(10.04,1.72,.075);
- {const r=.085,x0=9.83,z0=1.7,zc=1.78,cp=new THREE.CurvePath();cp.add(new THREE.LineCurve3(new THREE.Vector3(x0-r,.937,z0),new THREE.Vector3(x0-r,.937,zc)));
+ ring(9.8,2.05,.075);[.1,.073,.046].forEach(r=>ring(10.0,2.02,r));ring(9.8,1.7,.085);ring(10.01,1.72,.075);
+ {const r=.085,x0=9.8,z0=1.7,zc=1.78,cp=new THREE.CurvePath();cp.add(new THREE.LineCurve3(new THREE.Vector3(x0-r,.937,z0),new THREE.Vector3(x0-r,.937,zc)));
   cp.add(new THREE.CatmullRomCurve3(Array.from({length:33},(_,k)=>{const a=Math.PI*k/32;return new THREE.Vector3(x0-r*Math.cos(a),.937,zc+r*Math.sin(a));})));
   cp.add(new THREE.LineCurve3(new THREE.Vector3(x0+r,.937,zc),new THREE.Vector3(x0+r,.937,z0)));mesh(new THREE.TubeGeometry(cp,90,.0016,5),rg,0,0,0,false);}
  const ctT=ctex(640,72,(g,W,H)=>{g.clearRect(0,0,W,H);g.fillStyle='rgba(215,218,222,.95)';g.strokeStyle='rgba(215,218,222,.95)';g.lineWidth=2;g.font='19px sans-serif';g.textBaseline='middle';
   g.strokeRect(12,11,13,15);g.fillRect(33,11,3,15);g.fillRect(40,11,3,15);g.fillText('0 1 2 3 4 5 6 7 8 9',70,19);g.fillText('0 1 2 3 4 5 6 7 8 9',400,19);g.beginPath();g.arc(620,19,8,0,7);g.stroke();
   g.beginPath();g.arc(18,53,8,0,7);g.stroke();g.beginPath();g.arc(40,53,6,0,7);g.fill();g.fillText('0 1 2 3 4 5 6 7 8 9',70,53);g.fillText('–',318,53);g.beginPath();g.arc(347,53,8,0,7);g.stroke();g.fillText('+',360,53);g.fillText('0 1 2 3 4 5 6 7 8 9',400,53);});
- const cp=mesh(new THREE.PlaneGeometry(.34,.04),std({map:ctT,transparent:true,emissive:'#ffffff',emissiveMap:ctT,emissiveIntensity:.15}),10.145,.9372,1.69,false);cp.rotation.order='YXZ';cp.rotation.set(-Math.PI/2,Math.PI/2,0);}
+ const cp=mesh(new THREE.PlaneGeometry(.34,.04),std({map:ctT,transparent:true,emissive:'#ffffff',emissiveMap:ctT,emissiveIntensity:.15}),10.13,.9372,1.69,false);cp.rotation.order='YXZ';cp.rotation.set(-Math.PI/2,Math.PI/2,0);}
 KCUR='W';
 // crédence béton gris chaud ; au-dessus, mêmes carreaux un peu plus sombres (ombre) avec joints horizontaux fins
 const betonDraw=(joints)=>(g,W,H)=>{g.fillStyle='#bdb8b0';g.fillRect(0,0,W,H);for(let k=0;k<9000;k++){const v=rnd()<.5?160:215;g.fillStyle=`rgba(${v+4},${v},${v-5},.16)`;g.fillRect(rnd()*W,rnd()*H,1+rnd()*1.5,1+rnd()*1.5);}
@@ -266,14 +266,16 @@ const betonM=std({map:betonT,roughness:.9,emissive:'#ffffff',emissiveMap:betonT,
 const betonT2=ctex(256,256,betonDraw((g,W,H)=>{for(const y of [H*.33,H*.66]){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}}),true);betonT2.repeat.set(1.5,1);
 const betonM2=std({map:betonT2,color:'#e9e6e1',roughness:.9,emissive:'#ffffff',emissiveMap:betonT2,emissiveIntensity:.08});box(9.6,1.45,1.45,9.62,2.1,2.42,betonM2,false);
 // caisson blanc au-dessus de la hotte, entre les meubles hauts
-box(9.6,2.1,1.45,9.95,2.3,2.42,kWhite);
+box(9.6,2.1,1.45,10.01,2.3,2.42,kWhite);
 // hotte : fine lame de verre fumé en arc (pointes sous les meubles), zone noire en trapèze, bandeau inox à 4 boutons
 const HZ=1.91;
 {const W=1.0,Dp=.5,yT=1.585,g=new THREE.PlaneGeometry(Dp,W,14,40);const P=g.attributes.position;const Y=(u,v)=>yT-.04*u/Dp-.13*Math.pow(2*v/W,2);
- for(let i=0;i<P.count;i++){const u=P.getX(i)+Dp/2,v=P.getY(i);P.setXYZ(i,9.62+u,Y(u,v),HZ+v);}g.computeVertexNormals();
- const gm=std({color:'#1e1f22',roughness:.04,metalness:.35,transparent:true,opacity:.6,side:THREE.DoubleSide,depthWrite:false});kEnvM.push(gm);mesh(g,gm,0,0,0,false);
- const pts=[];for(let i=0;i<=40;i++){const v=-W/2+W*i/40;pts.push(new THREE.Vector3(9.62+Dp,Y(Dp,v),HZ+v));}
- mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),80,.003,5),std({color:'#8c9298',roughness:.2,transparent:true,opacity:.75}),0,0,0,false);
+ const rc=.09,lim=u=>u>Dp-rc?W/2-rc+Math.sqrt(Math.max(0,rc*rc-(u-(Dp-rc))**2)):W/2;
+ for(let i=0;i<P.count;i++){const u=P.getX(i)+Dp/2,v0=P.getY(i),v=v0*lim(u)/(W/2);P.setXYZ(i,9.62+u,Y(u,v),HZ+v);}g.computeVertexNormals();
+ const gm=std({color:'#4a4e52',roughness:.03,metalness:.3,transparent:true,opacity:.32,side:THREE.DoubleSide,depthWrite:false});kEnvM.push(gm);mesh(g,gm,0,0,0,false);
+ const pts=[];const pe=(u,v)=>pts.push(new THREE.Vector3(9.62+u,Y(u,v),HZ+v));for(let i=0;i<=10;i++)pe((Dp-rc)*i/10,-W/2);for(let i=1;i<=8;i++){const a=Math.PI/2*i/8;pe(Dp-rc+rc*Math.sin(a),-(W/2-rc)-rc*Math.cos(a));}
+ for(let i=1;i<40;i++)pe(Dp,-(W/2-rc)+(W-2*rc)*i/40);for(let i=0;i<=8;i++){const a=Math.PI/2*i/8;pe(Dp-rc+rc*Math.cos(a),(W/2-rc)+rc*Math.sin(a));}for(let i=1;i<=10;i++)pe((Dp-rc)*(1-i/10),W/2);
+ mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),160,.0028,5),std({color:'#9aa2a8',roughness:.2,transparent:true,opacity:.6}),0,0,0,false);
  const sh=new THREE.Shape();sh.moveTo(-.27,0);sh.lineTo(.27,0);sh.lineTo(.12,.04);sh.lineTo(-.12,.04);sh.closePath();
  {const cg=new THREE.PlaneGeometry(.31,1,8,24),Q=cg.attributes.position;for(let i=0;i<Q.count;i++){const u=Q.getX(i)+.155,t=Q.getY(i),hw=.27-.09*u/.31,v=t*2*hw;Q.setXYZ(i,9.62+u,Y(u,v)-.003,HZ+v);}cg.computeVertexNormals();mesh(cg,std({color:'#0b0b0c',roughness:.3,side:THREE.DoubleSide}),0,0,0,false);}
  const tg=new THREE.ExtrudeGeometry(sh,{depth:.3,bevelEnabled:false});tg.rotateY(Math.PI/2);mesh(tg,std({color:'#0b0b0c',roughness:.4}),9.62,1.5,HZ);
@@ -304,8 +306,8 @@ const colT=ctex(240,660,(g,W,H)=>{g.fillStyle='#f4f2ee';g.fillRect(0,0,W,H);
  for(let k=0;k<12;k++){g.fillStyle='#111';g.beginPath();g.arc(10+rnd()*220,10+rnd()*640,4,0,7);g.fill();}});
 box(9.84,1.565,HZ-.095,9.846,2.09,HZ+.095,std({map:colT,roughness:.8}),false);
 // meubles hauts blancs : à gauche de la hotte, et le petit meuble étroit contre la colonne (plus bas qu'elle)
-box(9.6,1.5,.6,9.95,2.3,1.45,kWhite);box(9.95,1.52,1.0,9.96,1.53,1.4,kGrip,false);
-box(9.6,1.42,2.42,9.95,2.12,2.7,kWhite);box(9.95,1.45,2.6,9.958,1.46,2.67,kGrip,false);
+box(9.6,1.5,.6,10.01,2.3,1.45,kWhite);box(10.01,1.52,1.0,10.02,1.53,1.4,kGrip,false);
+box(9.6,1.42,2.42,10.01,2.12,2.7,kWhite);box(10.01,1.45,2.6,10.018,1.46,2.67,kGrip,false);
 KCUR=null;
 // machine à café (façade argent, dessus et côtés noirs, bec chromé, bac à grille), sur un tapis clair
 box(9.64,.93,2.3,10.15,.934,2.66,std({color:'#f4f2ec',roughness:.95}),false);
