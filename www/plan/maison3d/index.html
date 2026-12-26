@@ -463,9 +463,9 @@ mesh(new THREE.CylinderGeometry(.15,.15,.52,32),std({color:'#f3efe6',roughness:.
  const P=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<P.count;i++)uv.setXY(i,P.getX(i)/1.2,P.getZ(i)/1.2);mesh(g,std({map:slateT,color:'#fff0e0',roughness:.6,emissive:'#ffffff',emissiveMap:slateT,emissiveIntensity:.06}),0,0,0,false);}
 // poêle à bois à pans coupés, tourné vers le salon (décor) : dessus et côtés en pierre grise marbrée à joints clairs, façade anthracite, porte vitrée à trois pans
 {const x0=14.06,x1=14.5,z0=1.0,z1=1.42,ch=.07;
- const stT=ctex(256,256,(g,w,h)=>{g.fillStyle='#8e8f91';g.fillRect(0,0,w,h);for(let k=0;k<60;k++){g.strokeStyle=`rgba(${rnd()<.5?70:170},${rnd()<.5?72:172},${rnd()<.5?74:175},.25)`;g.lineWidth=1+rnd()*3;g.beginPath();g.moveTo(rnd()*w,rnd()*h);g.bezierCurveTo(rnd()*w,rnd()*h,rnd()*w,rnd()*h,rnd()*w,rnd()*h);g.stroke();}
+ const stT=ctex(256,256,(g,w,h)=>{g.fillStyle='#94918b';g.fillRect(0,0,w,h);for(let k=0;k<60;k++){const q=rnd()<.5;g.strokeStyle=q?'rgba(78,74,68,.25)':'rgba(182,178,170,.25)';g.lineWidth=1+rnd()*3;g.beginPath();g.moveTo(rnd()*w,rnd()*h);g.bezierCurveTo(rnd()*w,rnd()*h,rnd()*w,rnd()*h,rnd()*w,rnd()*h);g.stroke();}
   g.fillStyle='#c9c9c7';for(const y of [84,170])g.fillRect(0,y,w,3);});
- const olT=ctex(256,256,(g,w,h)=>{g.fillStyle='#77787b';g.fillRect(0,0,w,h);for(let k=0;k<40;k++){g.strokeStyle=`rgba(${rnd()<.5?60:150},${rnd()<.5?60:150},${rnd()<.5?62:152},.25)`;g.lineWidth=1+rnd()*2;g.beginPath();g.moveTo(rnd()*w,rnd()*h);g.quadraticCurveTo(rnd()*w,rnd()*h,rnd()*w,rnd()*h);g.stroke();}});
+ const olT=ctex(256,256,(g,w,h)=>{g.fillStyle='#7d7a75';g.fillRect(0,0,w,h);for(let k=0;k<40;k++){const q=rnd()<.5;g.strokeStyle=q?'rgba(64,61,56,.25)':'rgba(156,152,145,.25)';g.lineWidth=1+rnd()*2;g.beginPath();g.moveTo(rnd()*w,rnd()*h);g.quadraticCurveTo(rnd()*w,rnd()*h,rnd()*w,rnd()*h);g.stroke();}});
  const foot=(a,b,c,d,e)=>[[a,c],[b-e,c],[b,c+e],[b,d-e],[b-e,d],[a,d]];
  const pr=(pts,y0,y1,mt,ms)=>{const sh=new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,z)));const g=new THREE.ExtrudeGeometry(sh,{depth:y1-y0,bevelEnabled:false});g.rotateX(Math.PI/2);g.translate(0,y1,0);const P=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<P.count;i++)uv.setXY(i,(P.getX(i)+P.getZ(i))*2.2,P.getY(i)*1.2);return mesh(g,[mt,ms],0,0,0);};
  const blk=std({color:'#3a3b3e',roughness:.45,metalness:.2}),stone=std({map:stT,roughness:.75,emissive:'#ffffff',emissiveMap:stT,emissiveIntensity:.08}),olla=std({map:olT,roughness:.5});
@@ -487,9 +487,9 @@ mesh(new THREE.CylinderGeometry(.15,.15,.52,32),std({color:'#f3efe6',roughness:.
  {const h=mesh(new THREE.CylinderGeometry(.065,.065,px-14.0,20),pM,(px+14.0)/2,py,pz,false);h.rotation.z=Math.PI/2;}
  {const r=mesh(new THREE.CylinderGeometry(.11,.11,.012,28),pM,14.006,py,pz,false);r.rotation.z=Math.PI/2;}}
 // pile de bûches fendues dans le renfoncement, vues par le bout, tenue par des montants fins en bois
-{const bark=std({color:'#6e5236',roughness:.95});const ends=[];for(let i=0;i<5;i++){const v=200+i*9;ends.push(std({color:`rgb(${v},${v-38},${v-88})`,roughness:.85}));}
+{const bark=std({color:'#6e5236',roughness:.95});const ends=[];for(let i=0;i<5;i++){const v=200+i*9;ends.push(std({color:`rgb(${v},${v-38},${v-88})`,roughness:.85,emissive:`rgb(${v},${v-38},${v-88})`,emissiveIntensity:.3}));}
  box(13.56,.008,.36,13.6,1.55,.95,std({color:'#4a3a2a'}),false);
- for(let y=.06;y<1.52;y+=.105)for(let z=.42+(Math.round(y*10)%2)*.05;z<.93;z+=.115){const r=.055+rnd()*.03,seg=rnd()<.6?3:4;
+ for(let y=.055,row=0;y<1.53;y+=.085,row++)for(let z=.4+(row%2)*.045;z<.94;z+=.09){const r=.06+rnd()*.025,seg=rnd()<.5?3:4;
   const g=new THREE.CylinderGeometry(r,r,.36+rnd()*.03,seg);const e=ends[(rnd()*5)|0];const m=mesh(g,[bark,e,e],13.78,y+rnd()*.015,z+(rnd()-.5)*.02);m.rotation.z=Math.PI/2;m.rotation.x=rnd()*Math.PI*2;}
  for(const z of [.37,.94])box(13.955,.008,z-.012,13.975,1.6,z+.012,kWood);box(13.955,1.58,.36,13.975,1.6,.95,kWood,false);}
 // mur nord du salon : trois tableaux carrés en bois (ours, élan, rapace), fauteuil ancien en bois sculpté et tissu doré à losanges
@@ -562,8 +562,8 @@ chair(11.6,TZ0+.12,0);chair(12.6,TZ0+.12,0);chair(11.6,TZ1-.12,Math.PI);chair(12
  box(-.19,.06,zf(.06)-.05,.19,.1,zf(.06)-.02,hW);
  const pl=(w,d,r)=>{const sh=new THREE.Shape();sh.moveTo(-w/2,-d/2);sh.lineTo(w/2,-d/2);sh.lineTo(w/2,d/2-r);sh.quadraticCurveTo(w/2,d/2,w/2-r,d/2);sh.lineTo(-w/2+r,d/2);sh.quadraticCurveTo(-w/2,d/2,-w/2,d/2-r);sh.closePath();
   const ge=new THREE.ExtrudeGeometry(sh,{depth:.016,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2});ge.rotateX(Math.PI/2);return ge;};
- mesh(pl(.38,.3,.07),hW,0,.53,-.01);
- mesh(pl(.38,.28,.06),hW,0,.29,.13);
+ mesh(pl(.37,.3,.07),hW,0,.53,.13);
+ mesh(pl(.37,.28,.06),hW,0,.29,.25);
  {const t=mesh(new THREE.CylinderGeometry(.005,.005,.4,8),st,0,.44,zf(.44)-.02,false);t.rotation.z=Math.PI/2;}
  for(const [y0,h,bump] of [[.8,.1,.025],[.66,.065,0]]){const sh=new THREE.Shape();sh.moveTo(-.19,0);sh.lineTo(.19,0);sh.lineTo(.19,h);sh.quadraticCurveTo(0,h+bump*2,-.19,h);sh.closePath();
   const ge=new THREE.ExtrudeGeometry(sh,{depth:.016,bevelEnabled:true,bevelThickness:.003,bevelSize:.003,bevelSegments:2,curveSegments:16});
