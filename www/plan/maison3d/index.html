@@ -240,12 +240,12 @@ const slateT=ctex(512,512,(g,W,H)=>{for(let j=0;j<4;j++)for(let i=0;i<2;i++){con
 {const pts=[[9.6,.6],[10.45,.6],[10.45,.35],[13.45,.35],[13.45,4.3],[9.6,4.3]];const sh=new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,z)));const g=new THREE.ExtrudeGeometry(sh,{depth:.004,bevelEnabled:false});g.rotateX(Math.PI/2);g.translate(0,.006,0);
  const P=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<P.count;i++)uv.setXY(i,P.getX(i)/1.2,P.getZ(i)/1.2);mesh(g,std({map:slateT,roughness:.6}),0,0,0,false);}
 // meuble bas avec tiroirs : face vers +x (f='x') ou vers +z (f='z')
-function base(x0,z0,x1,z1,f,n){box(x0,0,z0,x1,.08,z1,kPlinth,false);
- if(f==='x'){box(x0,.08,z0,x1-.03,.89,z1,kWhite);const L=(z1-z0)/n;for(let i=0;i<n;i++){const a=z0+i*L+.004,b=z0+(i+1)*L-.004;for(const [y0,y1] of [[.09,.37],[.38,.64],[.65,.88]]){box(x1-.03,y0,a,x1-.005,y1,b,kWhite);box(x1-.006,y1-.05,a+.06,x1+.004,y1-.04,b-.06,kGrip,false);}}}
- else{box(x0,.08,z0,x1,.89,z1-.03,kWhite);const L=(x1-x0)/n;for(let i=0;i<n;i++){const a=x0+i*L+.004,b=x0+(i+1)*L-.004;for(const [y0,y1] of [[.09,.37],[.38,.64],[.65,.88]]){box(a,y0,z1-.03,b,y1,z1-.005,kWhite);box(a+.06,y1-.05,z1-.006,b-.06,y1-.04,z1+.004,kGrip,false);}}}}
+function base(x0,z0,x1,z1,f,n){if(f==='x')box(x0,0,z0,x1-.06,.08,z1,kPlinth,false);else box(x0,0,z0,x1,.08,z1-.06,kPlinth,false);
+ if(f==='x'){box(x0,.08,z0,x1-.03,.89,z1,kWhite);const L=(z1-z0)/n;for(let i=0;i<n;i++){const a=z0+i*L+.004,b=z0+(i+1)*L-.004;for(const [y0,y1] of [[.09,.5],[.51,.69],[.70,.88]]){box(x1-.03,y0,a,x1-.005,y1,b,kWhite);box(x1-.006,y1-.05,a+.06,x1+.004,y1-.04,b-.06,kGrip,false);}}}
+ else{box(x0,.08,z0,x1,.89,z1-.03,kWhite);const L=(x1-x0)/n;for(let i=0;i<n;i++){const a=x0+i*L+.004,b=x0+(i+1)*L-.004;for(const [y0,y1] of [[.09,.5],[.51,.69],[.70,.88]]){box(a,y0,z1-.03,b,y1,z1-.005,kWhite);box(a+.06,y1-.05,z1-.006,b-.06,y1-.04,z1+.004,kGrip,false);}}}}
 // ---- côté ouest : plaque, hotte, colonne four ----
 base(9.6,2.3,10.2,2.7,'x',1);base(9.6,1.5,10.2,2.3,'x',1);base(9.6,1.2,10.2,1.5,'x',1);box(9.6,.89,1.2,10.22,.93,2.7,kTop);
-base(9.6,.6,10.45,1.2,'z',1);box(9.6,.89,.6,10.47,.93,1.22,kTop);
+base(9.6,.6,10.2,1.2,'z',0);box(10.2,.08,.6,10.25,.89,1.2,kWhite);box(10.2,0,.6,10.25,.08,1.14,kPlinth,false);box(9.6,.89,.6,10.47,.93,1.22,kTop);
 // plaque vitrocéramique : simple (fond gauche), triple (avant gauche), cercle + demi-ovale (fond droite), simple (avant droite)
 box(9.64,.93,1.5,10.165,.936,2.25,kBlack,false);
 {const rg=std({color:'#c4c6ca',roughness:.4,emissive:'#ffffff',emissiveIntensity:.08});const ring=(x,z,r)=>{const o=mesh(new THREE.TorusGeometry(r,.0016,5,48),rg,x,.937,z,false);o.rotation.x=Math.PI/2;};
@@ -329,11 +329,21 @@ mesh(new THREE.CylinderGeometry(.06,.06,.26,16),std({color:'#ffffff',roughness:.
 {box(9.67,.93,1.23,9.77,1.08,1.29,std({color:'#d9b98c',roughness:.7,emissive:'#d9b98c',emissiveIntensity:.08}));for(let i=0;i<4;i++)box(9.685+i*.022,1.08,1.245,9.698+i*.022,1.15,1.275,std({color:'#6b4528',roughness:.6}),false);}
 // prise blanche et bouilloire inox et noire, à droite
 KCUR='W';box(9.62,1.08,1.08,9.632,1.16,1.16,std({color:'#f6f6f4',roughness:.5}),false);for(const dz of [-.012,.012])mesh(new THREE.CircleGeometry(.004,8),std({color:'#333'}),9.633,1.12,1.12+dz,false).rotation.y=Math.PI/2;KCUR=null;
-{const kIx=std({color:'#d2d5d9',roughness:.3,metalness:.85});kEnvM.push(kIx);const kB=std({color:'#151517',roughness:.4});const kx=9.76,kz=.92;
+{const kIx=std({color:'#d2d5d9',roughness:.3,metalness:.85});kEnvM.push(kIx);const kB=std({color:'#151517',roughness:.4});const kx=9.76,kz=1.0;
  mesh(new THREE.CylinderGeometry(.085,.085,.02,24),kB,kx,.94,kz);
  mesh(new THREE.CylinderGeometry(.06,.075,.2,24),kIx,kx,1.05,kz);mesh(new THREE.CylinderGeometry(.06,.06,.012,24),kB,kx,1.156,kz,false);
- const hd=mesh(new THREE.TorusGeometry(.065,.012,8,20,Math.PI),kB,kx,1.05,kz-.07,false);hd.rotation.set(0,Math.PI/2,-Math.PI/2);
- mesh(new THREE.ConeGeometry(.02,.05,10),kIx,kx,1.12,kz+.075,false).rotation.x=Math.PI/2.6;}
+ const hd=mesh(new THREE.TorusGeometry(.065,.012,8,20,Math.PI),kB,kx,1.05,kz+.07,false);hd.rotation.set(0,Math.PI/2,Math.PI/2);
+ mesh(new THREE.ConeGeometry(.02,.05,10),kIx,kx,1.12,kz-.075,false).rotation.x=-Math.PI/2.6;}
+// robot Companion blanc (bol inox, commandes inclinées) dans l'angle, machine à eau gazeuse noire, double prise, deux pots vert d'eau
+{const W=std({color:'#f4f4f2',roughness:.35}),cx=9.79,cz=.76;
+ rbox(cx-.11,.93,cz-.1,cx+.1,1.08,cz+.1,.03,W);
+ {const pnl=box(cx+.07,1.0,cz-.07,cx+.075,1.07,cz+.07,std({color:'#1a1a1c',roughness:.3}),false);pnl.rotation.z=-.5;}
+ mesh(new THREE.CylinderGeometry(.08,.07,.16,24),kSteel,cx-.01,1.16,cz);mesh(new THREE.CylinderGeometry(.085,.085,.03,24),W,cx-.01,1.255,cz);mesh(new THREE.SphereGeometry(.02,10,8),std({color:'#888'}),cx-.01,1.275,cz,false);
+ box(cx-.12,1.12,cz-.02,cx-.09,1.2,cz+.02,W,false);}
+{const B=std({color:'#141416',roughness:.35});rbox(9.97,.93,.62,10.09,1.32,.75,.02,B);mesh(new THREE.CylinderGeometry(.006,.006,.06,8),kSteel,10.07,1.26,.69,false).rotation.x=0;box(10.05,1.28,.66,10.1,1.3,.72,kSteel,false);box(9.98,.93,.75,10.08,.945,.8,B,false);}
+KCUR='N';box(10.16,1.08,.6,10.3,1.16,.612,std({color:'#f6f6f4',roughness:.5}),false);KCUR=null;
+{const lid=std({color:'#c9a272',roughness:.6});for(const [x,col] of [[10.33,'#a8d8c8'],[10.41,'#bfe3d6']]){const j=mesh(new THREE.CylinderGeometry(.035,.035,.08,4),std({color:col,roughness:.4}),x,.97,.67);j.rotation.y=Math.PI/4;mesh(new THREE.CylinderGeometry(.03,.03,.02,16),lid,x,1.02,.67);}}
+
 const CZ0=2.7,CZ1=3.297,CX1=10.25;
 // colonne du four : 3 tiroirs, four verre noir, bandeau inox avec l'heure, grande porte
 box(9.6,0,CZ0,CX1-.02,2.12,CZ1,kWhite);box(9.6,0,CZ0,CX1,.08,CZ1,kPlinth,false);
@@ -351,9 +361,10 @@ drawClock();
 box(CX1+.006,1.39,(CZ0+CZ1)/2-.06,CX1+.0065,1.445,(CZ0+CZ1)/2+.06,[new THREE.MeshBasicMaterial({map:clkT,toneMapped:false}),kBlack,kBlack,kBlack,kBlack,kBlack],false);
 box(CX1-.02,1.48,CZ0+.004,CX1,2.12,CZ1-.004,kWhite);
 // machine à café, rouleau, bouilloire
-box(9.75,.93,.72,10.35,.96,1.15,std({color:'#d8b27a',roughness:.6}));
+{const bbT=ctex(256,256,(g,W,H)=>{g.fillStyle='#d9b47a';g.fillRect(0,0,W,H);for(let i=0;i<16;i++){const v=(rnd()-.5)*24;g.fillStyle=`rgb(${217+v},${180+v},${122+v})`;g.fillRect(i*16,0,15,H);g.fillStyle='rgba(150,110,60,.25)';for(let k=0;k<5;k++)g.fillRect(i*16,rnd()*H,15,2);}});
+ box(10.24,.93,.74,10.78,.965,1.27,std({map:bbT,roughness:.6,emissive:'#ffffff',emissiveMap:bbT,emissiveIntensity:.12}));}
 // ---- côté nord : évier sous la fenêtre ----
-base(10.45,.6,12.45,1.2,'z',4);box(10.45,.89,.35,12.45,.93,1.22,kTop);
+base(10.25,.6,10.85,1.2,'z',1);base(10.85,.6,12.45,1.2,'z',3);box(10.45,.89,.35,12.45,.93,1.22,kTop);
 box(10.95,.915,.55,11.7,.932,1.0,kSteel,false);box(11.0,.9,.6,11.4,.933,.95,std({color:'#7d8186',roughness:.4,metalness:.8}),false);
 mesh(new THREE.CylinderGeometry(.015,.02,.3,10),kSteel,11.2,1.08,.48);{const s=mesh(new THREE.CylinderGeometry(.012,.012,.22,10),kSteel,11.2,1.23,.58);s.rotation.x=Math.PI/2;}
 KCUR='N';
@@ -364,7 +375,7 @@ box(cwx0,cwy0,.12,cwx1,cwy1,.14,kGlass,false);
 for(const x of [cwx0,cwx0+.65,cwx0+1.3,cwx1-.07])box(Math.min(x,cwx1-.07),cwy0,.08,Math.min(x,cwx1-.07)+.07,cwy1,.2,kWood);
 box(cwx0,cwy0,.08,cwx1,cwy0+.07,.2,kWood);box(cwx0,cwy1-.07,.08,cwx1,cwy1,.2,kWood);
 for(let i=0;i<3;i++){const a=cwx0+.07+i*.65,b=a+.58;box(a,1.45,.13,b,1.47,.15,kWood,false);box((a+b)/2-.01,cwy0,.13,(a+b)/2+.01,cwy1,.15,kWood,false);}
-box(9.6,1.5,.6,10.45,2.3,.95,kWhite);
+box(9.62,.93,.6,10.45,1.5,.62,betonM,false);box(9.6,1.5,.6,10.45,2.3,1.0,kWhite);box(10.05,1.52,1.0,10.41,1.53,1.01,kGrip,false);box(10.43,1.48,.6,10.47,2.3,1.02,kWhite);
 KCUR=null;
 const KNLOW=box(cwx0,0,0,cwx1,.45/K,.35,WMK);KNLOW.visible=false;
 // spots au plafond au-dessus de la fenêtre
