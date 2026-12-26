@@ -565,9 +565,8 @@ chair(11.6,TZ0+.12,0);chair(12.6,TZ0+.12,0);chair(11.6,TZ1-.12,Math.PI);chair(12
  mesh(pl(.37,.3,.07),hW,0,.53,.13);
  mesh(pl(.37,.28,.06),hW,0,.29,.25);
  {const t=mesh(new THREE.CylinderGeometry(.005,.005,.4,8),st,0,.44,zf(.44)-.02,false);t.rotation.z=Math.PI/2;}
- for(const [y0,h,bump] of [[.8,.1,.025],[.66,.065,0]]){const sh=new THREE.Shape();sh.moveTo(-.19,0);sh.lineTo(.19,0);sh.lineTo(.19,h);sh.quadraticCurveTo(0,h+bump*2,-.19,h);sh.closePath();
-  const ge=new THREE.ExtrudeGeometry(sh,{depth:.016,bevelEnabled:true,bevelThickness:.003,bevelSize:.003,bevelSegments:2,curveSegments:16});
-  const P=ge.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i);P.setZ(i,P.getZ(i)-.06*(1-(x/.19)**2));}ge.computeVertexNormals();
+ for(const [y0,h,bump] of [[.8,.1,.02],[.66,.065,0]]){const ge=new THREE.BoxGeometry(.38,h,.015,48,8,1);const P=ge.attributes.position;
+  for(let i=0;i<P.count;i++){const x=P.getX(i),u=x/.19,f=1-u*u;const t=(P.getY(i)+h/2)/h;P.setY(i,t*(h+bump*f));P.setZ(i,P.getZ(i)-.05*f);}ge.computeVertexNormals();
   const m=mesh(ge,hW,0,y0,zf(y0)-.03);m.rotation.x=-a1;}
  ROOT=R;}
 // trois bouquets
