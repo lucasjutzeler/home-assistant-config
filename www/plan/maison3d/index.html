@@ -240,20 +240,20 @@ function base(x0,z0,x1,z1,f,n){box(x0,0,z0,x1,.08,z1,kPlinth,false);
  if(f==='x'){box(x0,.08,z0,x1-.03,.89,z1,kWhite);const L=(z1-z0)/n;for(let i=0;i<n;i++){const a=z0+i*L+.004,b=z0+(i+1)*L-.004;for(const [y0,y1] of [[.09,.37],[.38,.64],[.65,.88]]){box(x1-.03,y0,a,x1-.005,y1,b,kWhite);box(x1-.006,y1-.05,a+.06,x1+.004,y1-.04,b-.06,kGrip,false);}}}
  else{box(x0,.08,z0,x1,.89,z1-.03,kWhite);const L=(x1-x0)/n;for(let i=0;i<n;i++){const a=x0+i*L+.004,b=x0+(i+1)*L-.004;for(const [y0,y1] of [[.09,.37],[.38,.64],[.65,.88]]){box(a,y0,z1-.03,b,y1,z1-.005,kWhite);box(a+.06,y1-.05,z1-.006,b-.06,y1-.04,z1+.004,kGrip,false);}}}}
 // ---- côté ouest : plaque, hotte, colonne four ----
-base(9.6,1.2,10.2,3.05,'x',4);box(9.6,.89,1.2,10.22,.93,3.05,kTop);
+base(9.6,1.2,10.2,2.7,'x',4);box(9.6,.89,1.2,10.22,.93,2.7,kTop);
 base(9.6,.6,10.45,1.2,'z',1);box(9.6,.89,.6,10.47,.93,1.22,kTop);
 box(10.0,.93,1.55,10.2,.935,2.15,kBlack,false);for(const [a,b] of [[1.68,.07],[2.0,.06]])mesh(new THREE.TorusGeometry(b,.004,6,24),std({color:'#3a3a3e'}),10.1,.936,a,false).rotation.x=Math.PI/2;
 KCUR='W';
-box(9.6,.93,.6,9.62,1.5,3.05,kSlate,false);box(9.6,1.5,1.45,9.62,2.6,2.25,kSlate,false);
+box(9.6,.93,.6,9.62,1.5,2.7,kSlate,false);box(9.6,1.5,1.45,9.62,2.6,2.25,kSlate,false);
 {const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(.5,0);sh.quadraticCurveTo(.48,.1,.0,.12);sh.lineTo(0,0);const g=new THREE.ExtrudeGeometry(sh,{depth:.62,bevelEnabled:false});const o=mesh(g,std({color:'#141416',roughness:.1,metalness:.3,transparent:true,opacity:.92}),9.62,1.5,1.54);}
 box(9.62,1.6,1.7,9.9,2.6,2.0,std({color:'#2b2c30',roughness:.6}));
 const colT=ctex(64,256,(g,W,H)=>{g.fillStyle='#eeeae4';g.fillRect(0,0,W,H);const c=['#e3a24a','#c94a5a','#4a7ac9','#5aa070','#e6d24a','#8a6ac0','#333','#bbb','#e07a9a'];for(let y=4;y<H-4;y+=18)for(let x=3;x<W-3;x+=20){g.fillStyle=c[(rnd()*c.length)|0];g.fillRect(x,y,17,15);}});
 box(9.9,1.72,1.76,9.905,2.5,1.94,std({map:colT,roughness:.8}),false);
-box(9.6,1.5,.6,9.95,2.3,1.45,kWhite);box(9.6,1.5,2.25,9.95,2.3,3.05,kWhite);box(9.95,1.52,1.0,9.96,1.53,1.4,kGrip,false);box(9.95,1.52,2.3,9.96,1.53,2.7,kGrip,false);
+box(9.6,1.5,.6,9.95,2.3,1.45,kWhite);box(9.6,1.5,2.25,9.95,2.3,2.7,kWhite);box(9.95,1.52,1.0,9.96,1.53,1.4,kGrip,false);box(9.95,1.52,2.3,9.96,1.53,2.65,kGrip,false);
 KCUR=null;
-box(9.6,0,3.05,10.25,2.3,3.65,kWhite);box(10.25,.93,3.12,10.26,1.5,3.58,kBlack,false);box(10.26,1.38,3.15,10.27,1.46,3.55,kSteel,false);box(10.25,.1,3.1,10.255,.88,3.6,kWhite);
+const CZ0=2.7,CZ1=3.297;box(9.6,0,CZ0,10.25,2.3,CZ1,kWhite);box(10.25,.93,CZ0+.06,10.26,1.5,CZ1-.06,kBlack,false);box(10.26,1.38,CZ0+.09,10.27,1.46,CZ1-.09,kSteel,false);box(10.25,.1,CZ0+.04,10.255,.88,CZ1-.04,kWhite);
 // machine à café, rouleau, bouilloire
-box(9.65,.93,2.55,9.95,1.28,2.8,kSteel);box(9.66,1.08,2.6,9.96,1.25,2.75,kBlack,false);
+box(9.65,.93,2.35,9.95,1.28,2.6,kSteel);box(9.66,1.08,2.4,9.96,1.25,2.55,kBlack,false);
 mesh(new THREE.CylinderGeometry(.06,.06,.28,16),std({color:'#f8f8f8',roughness:.9}),9.75,1.07,.95);mesh(new THREE.CylinderGeometry(.07,.08,.24,16),std({color:'#222',roughness:.3,metalness:.5}),9.8,1.05,1.25);
 box(9.75,.93,.72,10.35,.96,1.15,std({color:'#d8b27a',roughness:.6}));
 // ---- côté nord : évier sous la fenêtre ----
@@ -319,7 +319,20 @@ const bellM=[];const BELLC=['#4a4c50','#c8c9cb','#111113','#efe7d8','#4a4c50'];
 for(let i=0;i<5;i++){const x=12.55-i*.37;mesh(new THREE.CylinderGeometry(.004,.004,PBY-PBELL,5),std({color:'#222'}),x,PBELL+(PBY-PBELL)/2,3.23,false);
  const m=std({color:BELLC[i],roughness:.45,metalness:.1,side:THREE.DoubleSide});mesh(new THREE.SphereGeometry(.13,24,12,0,Math.PI*2,0,Math.PI/2),m,x,PBELL-.1,3.23);
  const b=std({color:'#fff0d0',emissive:'#ffcf8a',emissiveIntensity:.8});bellM.push(b);mesh(new THREE.SphereGeometry(.035,10,8),b,x,PBELL-.11,3.23,false);}
+// déco sur le côté de la colonne (côté hall) : barre noire à décorations, calendrier, petite photo (sans visages)
+{const z=CZ1+.003;box(9.68,1.88,z,10.12,1.95,z+.012,std({color:'#151515'}),false);
+ for(const [x,c] of [[9.75,'#c8402a'],[9.86,'#d8b070'],[9.97,'#c8402a'],[10.06,'#d8b070']])mesh(new THREE.SphereGeometry(.025,10,8),std({color:c}),x,1.83,z+.02,false);
+ box(9.82,1.62,z,9.96,1.8,z+.004,std({color:'#e8e2d6'}),false);
+ const calT=ctex(64,96,(g)=>{g.fillStyle='#fafafa';g.fillRect(0,0,64,96);const cc=['#c8a080','#8aa0b8','#b88a70','#7a9a7a'];for(let i=0;i<4;i++){g.fillStyle=cc[i];g.fillRect(4+(i%2)*29,4+(i>>1)*24,27,22);}g.fillStyle='#999';for(let y=60;y<92;y+=6)for(let x=6;x<60;x+=8)g.fillRect(x,y,4,3);});
+ box(9.72,1.32,z,9.98,1.6,z+.004,std({map:calT}),false);
+ box(9.84,1.1,z,9.92,1.2,z+.004,std({color:'#9ab0c8'}),false);}
 ROOT=S;
+// panneau noir sur le pan coupé (côté hall)
+{const nx=.74,nz=.67,cx=10.635+nx*.012,cz=4.105+nz*.012;const pT=ctex(96,128,(g)=>{g.fillStyle='#1c1c1e';g.fillRect(0,0,96,128);const cc=['#e0a030','#d0d0d0','#e05a40','#d0d0d0'];for(let i=0;i<4;i++){g.fillStyle=cc[i];g.fillRect(14,18+i*26,68,i%2?8:14);}});
+ const o=mesh(new THREE.BoxGeometry(.3*K,.42*K,.01),std({map:pT,roughness:.6}),cx,1.45*K,cz,false);o.rotation.y=Math.atan2(nx,nz);}
+// sol du hall : même carrelage ardoise que la cuisine
+{const P=D.rooms.find(r=>r[0]==='Hall')[1];const sh=new THREE.Shape(P.map(([x,z])=>new THREE.Vector2(x,z)));const g=new THREE.ExtrudeGeometry(sh,{depth:.004,bevelEnabled:false});g.rotateX(Math.PI/2);g.translate(0,.007,0);
+ const A=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<A.count;i++)uv.setXY(i,A.getX(i)/(1.2*K),A.getZ(i)/(1.2*K));mesh(g,std({map:slateT,roughness:.6}),0,0,0,false);}
 ROOT=S;
 // lumières
 const hemi=new THREE.HemisphereLight(0x5a6a90,0x15151a,.55);S.add(hemi);
