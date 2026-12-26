@@ -111,12 +111,14 @@ for(const w of D.walls){const xs=w.map(p=>p[0]),zs=w.map(p=>p[1]);const x0=Math.
  let nora=null;if(x1-x0<.4&&near(x1,nx0)&&z0<nz1&&z1>nz0)nora='W';else if(x1-x0<.4&&near(x0,nx1)&&z0<nz1&&z1>nz0)nora='E';
  else if(z1-z0<.4&&near(z1,nz0)&&x0<nx1&&x1>nx0)nora='N';else if(x0>nx0-.2&&x1<nx1+.4&&near(z1,nz1+.12)||(x0>nx0&&x1<nx1+.4&&z1>nz1&&z0>nz1-1&&z0<nz1))nora='S';
  WALLS.push({full,low,nora,ax:(x1-x0)>=(z1-z0)?'x':'z',N:z0<mnz+.3,S:z1>mxz-.3,W:x0<mnx+.3,E:x1>mxx-.3});}
-function noraWalls(ux,uz){if(typeof KGRP!=='undefined'){const n=!(uz<-.35),w=!(ux>.35);KGRP.N.forEach(o=>o.visible=n);KNLOW.visible=!n;KGRP.W.forEach(o=>o.visible=w);const s=!(uz>.35);KGRP.S.forEach(o=>o.visible=s);}const nS=!(uz<-.35);if(typeof NORA_G==='undefined')return;NORA_G.N.forEach(o=>o.visible=nS);NORA_NLOW.visible=!nS;NORA_G.E.forEach(o=>o.visible=!(ux>.35));NORA_G.W.forEach(o=>o.visible=!(ux<-.35));}
+function kitchenFocus(){if(typeof ctl==='undefined')return false;const t=ctl.target;return t.x>10.95&&t.x<15.4&&t.z<4.9&&cam.position.distanceTo(t)<9;}
+function noraWalls(ux,uz){if(typeof KGRP!=='undefined'){const n=!(uz<-.35),w=!(ux>.35)||kitchenFocus();KGRP.N.forEach(o=>o.visible=n);KNLOW.visible=!n;KGRP.W.forEach(o=>o.visible=w);const s=!(uz>.35);KGRP.S.forEach(o=>o.visible=s);}const nS=!(uz<-.35);if(typeof NORA_G==='undefined')return;NORA_G.N.forEach(o=>o.visible=nS);NORA_NLOW.visible=!nS;NORA_G.E.forEach(o=>o.visible=!(ux>.35)||kitchenFocus());NORA_G.W.forEach(o=>o.visible=!(ux<-.35));}
 function wallsFor(cam){const dx=cam.position.x-(mnx+mxx)/2,dz=cam.position.z-(mnz+mxz)/2,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l;
  for(const w of WALLS){let show=true;
   if(w.ax==='x'){if(uz>.35)show=w.N;else if(uz<-.35)show=w.S;}
   else{if(ux>.35)show=w.W;else if(ux<-.35)show=w.E;}
   if(w.nora)show=w.nora==='W'?!(ux<-.35):w.nora==='E'?!(ux>.35):w.nora==='N'?!(uz<-.35):!(uz>.35);
+  if(w.nora==='E'&&kitchenFocus())show=true;
   w.full.visible=show;w.low.visible=!show;}
  noraWalls(ux,uz);}
 for(const w of D.low)prism(w,0,.35,capM,std({color:'#8d7a62'}));
@@ -242,17 +244,42 @@ function base(x0,z0,x1,z1,f,n){box(x0,0,z0,x1,.08,z1,kPlinth,false);
  if(f==='x'){box(x0,.08,z0,x1-.03,.89,z1,kWhite);const L=(z1-z0)/n;for(let i=0;i<n;i++){const a=z0+i*L+.004,b=z0+(i+1)*L-.004;for(const [y0,y1] of [[.09,.37],[.38,.64],[.65,.88]]){box(x1-.03,y0,a,x1-.005,y1,b,kWhite);box(x1-.006,y1-.05,a+.06,x1+.004,y1-.04,b-.06,kGrip,false);}}}
  else{box(x0,.08,z0,x1,.89,z1-.03,kWhite);const L=(x1-x0)/n;for(let i=0;i<n;i++){const a=x0+i*L+.004,b=x0+(i+1)*L-.004;for(const [y0,y1] of [[.09,.37],[.38,.64],[.65,.88]]){box(a,y0,z1-.03,b,y1,z1-.005,kWhite);box(a+.06,y1-.05,z1-.006,b-.06,y1-.04,z1+.004,kGrip,false);}}}}
 // ---- côté ouest : plaque, hotte, colonne four ----
-base(9.6,1.2,10.2,2.7,'x',4);box(9.6,.89,1.2,10.22,.93,2.7,kTop);
+base(9.6,2.3,10.2,2.7,'x',1);base(9.6,1.5,10.2,2.3,'x',1);base(9.6,1.2,10.2,1.5,'x',1);box(9.6,.89,1.2,10.22,.93,2.7,kTop);
 base(9.6,.6,10.45,1.2,'z',1);box(9.6,.89,.6,10.47,.93,1.22,kTop);
-box(10.0,.93,1.55,10.2,.935,2.15,kBlack,false);for(const [a,b] of [[1.68,.07],[2.0,.06]])mesh(new THREE.TorusGeometry(b,.004,6,24),std({color:'#3a3a3e'}),10.1,.936,a,false).rotation.x=Math.PI/2;
+// plaque vitrocéramique : simple (fond gauche), triple (avant gauche), ovale double (fond droite), simple (avant droite)
+box(9.68,.93,1.5,10.18,.936,2.25,kBlack,false);
+{const rg=std({color:'#55575c',roughness:.3});const ring=(x,z,r,sz=1)=>{const o=mesh(new THREE.TorusGeometry(r,.0025,6,40),rg,x,.937,z,false);o.rotation.x=Math.PI/2;o.scale.set(1,sz,1);};
+ ring(9.82,2.06,.08);[.1,.072,.045].forEach(r=>ring(10.04,2.02,r));[.1,.065].forEach(r=>ring(9.82,1.7,r,1.35));ring(10.05,1.72,.07);
+ for(let i=0;i<6;i++)mesh(new THREE.CircleGeometry(.006,10),std({color:'#8a8c90'}),10.15,.9372,1.62+i*.04,false).rotation.x=-Math.PI/2;}
 KCUR='W';
-box(9.6,.93,.6,9.62,1.5,2.7,kSlate,false);box(9.6,1.5,1.45,9.62,2.6,2.42,kSlate,false);
-{const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(.5,0);sh.quadraticCurveTo(.48,.1,.0,.12);sh.lineTo(0,0);const g=new THREE.ExtrudeGeometry(sh,{depth:.62,bevelEnabled:false});const o=mesh(g,std({color:'#141416',roughness:.1,metalness:.3,transparent:true,opacity:.92}),9.62,1.5,1.54);}
-box(9.62,1.6,1.7,9.9,2.6,2.0,std({color:'#2b2c30',roughness:.6}));
-const colT=ctex(64,256,(g,W,H)=>{g.fillStyle='#eeeae4';g.fillRect(0,0,W,H);const c=['#e3a24a','#c94a5a','#4a7ac9','#5aa070','#e6d24a','#8a6ac0','#333','#bbb','#e07a9a'];for(let y=4;y<H-4;y+=18)for(let x=3;x<W-3;x+=20){g.fillStyle=c[(rnd()*c.length)|0];g.fillRect(x,y,17,15);}});
-box(9.9,1.72,1.76,9.905,2.5,1.94,std({map:colT,roughness:.8}),false);
-box(9.6,1.5,.6,9.95,2.3,1.45,kWhite);box(9.6,1.45,2.42,9.95,2.3,2.7,kWhite);box(9.95,1.52,1.0,9.96,1.53,1.4,kGrip,false);box(9.95,1.48,2.45,9.96,1.49,2.67,kGrip,false);
+// crédence effet béton gris clair ; plaques plus sombres derrière la hotte
+const betonT=ctex(256,256,(g,W,H)=>{g.fillStyle='#a7a9ac';g.fillRect(0,0,W,H);for(let k=0;k<5000;k++){const v=rnd()<.5?140:190;g.fillStyle=`rgba(${v},${v},${v+2},.18)`;g.fillRect(rnd()*W,rnd()*H,1+rnd()*4,1+rnd()*3);}
+ g.strokeStyle='rgba(70,72,75,.6)';g.lineWidth=2;g.beginPath();g.moveTo(W/2,0);g.lineTo(W/2,H);g.stroke();},true);
+const betonM=std({map:betonT,roughness:.9,emissive:'#ffffff',emissiveMap:betonT,emissiveIntensity:.1});box(9.6,.93,1.2,9.62,1.45,2.7,betonM,false);box(9.6,.93,.6,9.62,1.5,1.2,betonM,false);
+box(9.6,1.45,1.45,9.62,2.6,2.42,std({color:'#6a6c70',roughness:.85}),false);
+// hotte : verre noir courbé, bandeau inox à boutons, conduit couvert de photos
+{const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(.5,0);sh.quadraticCurveTo(.48,.09,.0,.12);sh.lineTo(0,0);const g=new THREE.ExtrudeGeometry(sh,{depth:.66,bevelEnabled:false});
+ mesh(g,std({color:'#121214',roughness:.08,metalness:.3,transparent:true,opacity:.9}),9.62,1.52,1.52);}
+box(9.62,1.49,1.52,10.1,1.52,2.18,kSteel);for(const z of [1.72,1.78,1.84])mesh(new THREE.CylinderGeometry(.009,.009,.012,12),kGrip,10.1,1.505,z,false).rotation.z=Math.PI/2;
+box(9.62,1.64,1.7,9.9,2.6,2.0,std({color:'#2b2c30',roughness:.6}));
+const colT=ctex(96,320,(g,W,H)=>{g.fillStyle='#f1ede6';g.fillRect(0,0,W,H);const c=['#e3a24a','#c94a5a','#4a7ac9','#5aa070','#e6d24a','#8a6ac0','#444','#bbb','#e07a9a','#6ab0c8'];
+ for(let y=4;y<H-4;y+=22)for(let x=3;x<W-3;x+=31){g.fillStyle=c[(rnd()*c.length)|0];g.fillRect(x+rnd()*3,y+rnd()*3,26,18);}g.fillStyle='#d23a3a';g.fillRect(10,H*.62,76,14);});
+box(9.9,1.66,1.71,9.906,2.58,1.99,std({map:colT,roughness:.8}),false);
+// meubles hauts blancs : à gauche de la hotte, et le petit meuble étroit contre la colonne (plus bas qu'elle)
+box(9.6,1.5,.6,9.95,2.3,1.45,kWhite);box(9.95,1.52,1.0,9.96,1.53,1.4,kGrip,false);
+box(9.6,1.42,2.42,9.95,2.12,2.7,kWhite);box(9.95,1.45,2.6,9.958,1.46,2.67,kGrip,false);
 KCUR=null;
+// machine à café (façade argent, dessus et côtés noirs, bec chromé, bac à grille), sur un tapis clair
+box(9.64,.93,2.3,10.15,.934,2.66,std({color:'#f4f2ec',roughness:.95}),false);
+{const cm={blk:std({color:'#161618',roughness:.4}),sil:std({color:'#cfcbc1',roughness:.3,metalness:.7}),chr:kSteel};kEnvM.push(cm.sil);const x0=9.64,x1=10.06,z0=2.36,z1=2.6;
+ box(x0,.934,z0,x1-.02,1.29,z1,cm.blk);box(x1-.05,1.0,z0+.005,x1,1.24,z1-.005,cm.sil);
+ box(x1-.08,1.24,z0+.01,x1,1.29,z1-.01,cm.blk);for(let i=0;i<6;i++)mesh(new THREE.CircleGeometry(.004,8),std({color:'#9ad0ff',emissive:'#5ab0ff',emissiveIntensity:.4}),x1-.04,1.292,z0+.04+i*.032,false).rotation.x=-Math.PI/2;
+ box(x1-.02,1.1,(z0+z1)/2-.03,x1+.03,1.16,(z0+z1)/2+.03,cm.chr);
+ const w=mesh(new THREE.CylinderGeometry(.005,.005,.12,8),cm.chr,x1+.02,1.06,z0+.025,false);w.rotation.z=.2;
+ box(x1-.1,.934,z0+.01,x1+.05,.98,z1-.01,cm.blk);box(x1-.08,.981,z0+.025,x1+.04,.984,z1-.025,cm.chr,false);}
+// rouleau de papier et bloc à couteaux, à droite de la plaque
+mesh(new THREE.CylinderGeometry(.06,.06,.28,16),std({color:'#f8f8f8',roughness:.9}),9.74,1.07,1.36);
+{const kb=box(9.66,.93,1.22,9.78,1.17,1.3,std({color:'#8a6a48',roughness:.7}));for(let i=0;i<4;i++)box(9.69+i*.022,1.17,1.24,9.7+i*.022,1.23,1.28,std({color:'#1a1a1a'}),false);}
 const CZ0=2.7,CZ1=3.297,CX1=10.25;
 // colonne du four : 3 tiroirs, four verre noir, bandeau inox avec l'heure, grande porte
 box(9.6,0,CZ0,CX1-.02,2.3,CZ1,kWhite);box(9.6,0,CZ0,CX1,.08,CZ1,kPlinth,false);
@@ -270,8 +297,7 @@ drawClock();
 box(CX1+.006,1.39,(CZ0+CZ1)/2-.06,CX1+.0065,1.445,(CZ0+CZ1)/2+.06,[new THREE.MeshBasicMaterial({map:clkT,toneMapped:false}),kBlack,kBlack,kBlack,kBlack,kBlack],false);
 box(CX1-.02,1.48,CZ0+.004,CX1,2.3,CZ1-.004,kWhite);
 // machine à café, rouleau, bouilloire
-box(9.65,.93,2.35,9.95,1.28,2.6,kSteel);box(9.66,1.08,2.4,9.96,1.25,2.55,kBlack,false);
-mesh(new THREE.CylinderGeometry(.06,.06,.28,16),std({color:'#f8f8f8',roughness:.9}),9.75,1.07,.95);mesh(new THREE.CylinderGeometry(.07,.08,.24,16),std({color:'#222',roughness:.3,metalness:.5}),9.8,1.05,1.25);
+mesh(new THREE.CylinderGeometry(.07,.08,.24,16),std({color:'#222',roughness:.3,metalness:.5}),9.8,1.05,1.25);
 box(9.75,.93,.72,10.35,.96,1.15,std({color:'#d8b27a',roughness:.6}));
 // ---- côté nord : évier sous la fenêtre ----
 base(10.45,.6,12.45,1.2,'z',4);box(10.45,.89,.35,12.45,.93,1.22,kTop);
@@ -397,7 +423,7 @@ async function connectWS(){
  WS=o;}
 setTimeout(()=>{if(!hass())connectWS();},800);
 const LS=e=>LIGHTS.find(L=>L.ent===e);
-function apply(){const day=st.D;kSetEnv(day);
+function apply(){const day=st.D;kSetEnv(day);betonM.emissiveIntensity=day?.1:.0;
  hemi.color.set(day?0xdfe8ff:0x5a6a90);hemi.groundColor.set(day?0x6b5e50:0x15151a);hemi.intensity=day?1.1:.55;sun.visible=day;
  for(const L of LIGHTS){const on=L.on&&!day;L.objs.forEach(o=>o.visible=on);const em=L.em||[.25,.55];L.mats.forEach(m=>m.emissiveIntensity=L.on?(day?em[0]:em[1]):0);}
  moon.visible=!day;for(const g of [glassM,kGlass]){g.color.set(day?'#cfe0ea':'#1c2a44');g.emissiveIntensity=day?0:.6;}r.setClearColor(day?0x1a1c22:0x0b0d11,1);
