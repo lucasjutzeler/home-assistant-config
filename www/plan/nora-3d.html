@@ -19,6 +19,8 @@ nav button.tb svg{width:30px;height:30px}
 body.grand nav{right:20px;gap:14px}
 nav button[aria-pressed=true]{color:#ffcf8a;box-shadow:0 0 18px rgba(255,190,110,.55),inset 0 0 0 1px rgba(255,207,138,.6)}
 nav button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#bX{position:fixed;z-index:3;top:12px;right:12px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(30,34,42,.7);border:1px solid rgba(255,255,255,.15);color:#ddd;cursor:pointer}#bX svg{width:20px;height:20px}
+#bX:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #load{position:fixed;z-index:1;inset:0;display:grid;place-items:center;color:#888}
 </style></head><body>
 
@@ -248,7 +250,23 @@ function icons(){const bP=document.getElementById('bP'),bL=document.getElementBy
 function fireHA(action){try{const ha=parent!==window&&parent.document.querySelector('home-assistant');if(!ha)return false;ha.dispatchEvent(new CustomEvent('ll-custom',{detail:action,bubbles:true,composed:true}));return true;}catch(e){return false;}}
 document.getElementById('bN').addEventListener('click',()=>{if(!fireHA(TONIES))document.getElementById('bN').title='Toniebox : réglages disponibles dans Home Assistant';});
 // double-tap / double-clic : vue en grand
-function grand(){if(IS_GRAND)return;if(fireHA(GRAND))return;const el=document.documentElement;(el.requestFullscreen||el.webkitRequestFullscreen)?.call(el);}
+function grand(){
+ if(IS_GRAND)return;
+ // 1) tableau Home Assistant : la même page sur tout l'écran, par-dessus le tableau
+ try{const pd=parent!==window&&parent.document;if(pd&&pd.body){
+  pd.getElementById('vue3d-plein')?.remove();
+  const f=pd.createElement('iframe');f.id='vue3d-plein';
+  const u=new URL(location.href);u.searchParams.set('grand','1');f.src=u.href;
+  f.setAttribute('allow','fullscreen');f.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:2147483647;background:#0b0d11';
+  pd.body.appendChild(f);try{f.requestFullscreen?.().catch(()=>{});}catch(e){}return;}}catch(e){}
+ // 2) page seule : plein écran du navigateur
+ const el=document.documentElement;try{(el.requestFullscreen||el.webkitRequestFullscreen)?.call(el)?.catch?.(()=>{});}catch(e){}
+}
+function fermer(){try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}
+ try{const pd=parent!==window&&parent.document;if(pd){if(pd.fullscreenElement)pd.exitFullscreen?.();pd.getElementById('vue3d-plein')?.remove();return;}}catch(e){}
+ try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}}
+if(IS_GRAND){const b=document.createElement('button');b.id='bX';b.setAttribute('aria-label','Fermer');b.title='Fermer';b.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>';document.body.appendChild(b);b.addEventListener('click',fermer);addEventListener('keydown',e=>{if(e.key==='Escape')fermer();});}
+
 cv.addEventListener('dblclick',grand);
 {let t0=0,x0=0,y0=0,moved=false;cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;moved=false;x0=e.clientX;y0=e.clientY;});
  cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&Math.hypot(e.clientX-x0,e.clientY-y0)>12)moved=true;});
