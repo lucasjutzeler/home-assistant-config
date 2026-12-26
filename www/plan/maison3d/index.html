@@ -226,7 +226,7 @@ const KENV=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).text
 const KG=new THREE.Group();KG.scale.setScalar(K);S.add(KG);ROOT=KG;
 const KGRP={W:[],N:[],S:[]};let KCUR=null;
 {const _m=mesh;mesh=function(g,m,x,y,z,cast=true){const o=_m(g,m,x,y,z,cast);if(KCUR)KGRP[KCUR].push(o);return o;};}
-const kWhite=std({color:'#fbfbfa',roughness:.25,metalness:0}), kTop=std({color:'#222226',roughness:.35}), kPlinth=std({color:'#2a2a2e',roughness:.8});
+const kWhite=std({color:'#fbfbfa',roughness:.25,metalness:0}), kTop=std({color:'#35353b',roughness:.5,metalness:.15}), kPlinth=std({color:'#2a2a2e',roughness:.8});
 const kSlate=std({color:'#4b4d52',roughness:.85}), kSteel=std({color:'#d4d7db',roughness:.28,metalness:.9}), kBlack=std({color:'#0e0e10',roughness:.15,metalness:.2});
 const kEnvM=[];const kGrip=std({color:'#d6d9dd',roughness:.25,metalness:.9}), kWood=std({color:'#b5793f',roughness:.55});
 const oakT=ctex(512,512,(g,W,H)=>{g.fillStyle='#b98450';g.fillRect(0,0,W,H);for(let i=0;i<5;i++){const y0=i*H/5,v=(rnd()-.5)*26;g.fillStyle=`rgb(${185+v},${132+v},${82+v})`;g.fillRect(0,y0,W,H/5);
@@ -328,8 +328,8 @@ box(9.64,.93,2.3,10.15,.934,2.66,std({color:'#f6f3ec',roughness:.95,emissive:'#f
 mesh(new THREE.CylinderGeometry(.06,.06,.26,16),std({color:'#ffffff',roughness:.95,emissive:'#ffffff',emissiveIntensity:.18}),9.74,1.085,1.36);mesh(new THREE.CylinderGeometry(.065,.065,.012,20),kSteel,9.74,.936,1.36);mesh(new THREE.CylinderGeometry(.005,.005,.32,8),kSteel,9.74,1.1,1.36,false);
 {box(9.67,.93,1.23,9.77,1.08,1.29,std({color:'#d9b98c',roughness:.7,emissive:'#d9b98c',emissiveIntensity:.08}));for(let i=0;i<4;i++)box(9.685+i*.022,1.08,1.245,9.698+i*.022,1.15,1.275,std({color:'#6b4528',roughness:.6}),false);}
 // prise blanche et bouilloire inox et noire, à droite
-KCUR='W';box(9.62,1.08,1.08,9.632,1.16,1.16,std({color:'#f6f6f4',roughness:.5}),false);for(const dz of [-.012,.012])mesh(new THREE.CircleGeometry(.004,8),std({color:'#333'}),9.633,1.12,1.12+dz,false).rotation.y=Math.PI/2;KCUR=null;
-{const kIx=std({color:'#d2d5d9',roughness:.3,metalness:.85});kEnvM.push(kIx);const kB=std({color:'#151517',roughness:.4});const kx=9.76,kz=1.0;
+KCUR='W';box(9.62,1.08,1.08,9.632,1.16,1.16,std({color:'#ffffff',roughness:.5,emissive:'#ffffff',emissiveIntensity:.25}),false);for(const dz of [-.012,.012])mesh(new THREE.CircleGeometry(.004,8),std({color:'#333'}),9.633,1.12,1.12+dz,false).rotation.y=Math.PI/2;KCUR=null;
+{const kIx=std({color:'#d2d5d9',roughness:.3,metalness:.85});kEnvM.push(kIx);const kB=std({color:'#2a2a2e',roughness:.3});const kx=9.76,kz=1.0;
  mesh(new THREE.CylinderGeometry(.085,.085,.02,24),kB,kx,.94,kz);
  mesh(new THREE.CylinderGeometry(.06,.075,.2,24),kIx,kx,1.05,kz);mesh(new THREE.CylinderGeometry(.0745,.0775,.05,24),kB,kx,.975,kz,false);mesh(new THREE.CylinderGeometry(.0605,.063,.03,24),kB,kx,1.135,kz,false);mesh(new THREE.CylinderGeometry(.06,.06,.012,24),kB,kx,1.156,kz,false);
  const hd=mesh(new THREE.TorusGeometry(.065,.012,8,20,Math.PI),kB,kx,1.05,kz+.07,false);hd.rotation.set(0,Math.PI/2,Math.PI/2);
@@ -354,13 +354,13 @@ KCUR='W';box(9.62,1.08,1.08,9.632,1.16,1.16,std({color:'#f6f6f4',roughness:.5}),
   key(330,380,44,['–']);key(512,380,44,['⚙']);key(694,380,44,['+']);
   key(240,540,40,['◄']);key(784,540,40,['►']);key(512,560,74,['Start','Stop']);
   g.fillStyle='#9a9da1';g.font='26px Helvetica,Arial,sans-serif';g.fillText('companion',512,690);});
- const PG=new THREE.Group();PG.position.set(.145,.135,0);PG.rotation.z=.36;G.add(PG);ROOT=PG;
- rbox(-.012,-.062,-.088,0,.062,.088,.018,std({color:'#c8ccd0',roughness:.2,metalness:.85}));
- {const p=mesh(new THREE.PlaneGeometry(.168,.118),std({map:pnT,roughness:.35,metalness:.2}),.0015,0,0,false);p.rotation.y=Math.PI/2;}
+ const PG=new THREE.Group();PG.position.set(.155,.135,0);PG.rotation.z=.48;G.add(PG);ROOT=PG;
+ rbox(-.022,-.062,-.088,0,.062,.088,.018,std({color:'#e2e5e8',roughness:.15,metalness:.6,emissive:'#ffffff',emissiveIntensity:.15}));
+ {const p=mesh(new THREE.PlaneGeometry(.168,.118),std({map:pnT,roughness:.3,metalness:0,emissive:'#ffffff',emissiveMap:pnT,emissiveIntensity:.4}),.0015,0,0,false);p.rotation.y=Math.PI/2;}
  ROOT=R0;kEnvM.push(W);}
 // machine SodaStream Art : pied plat, colonne striée, tête avancée à face noire brillante cerclée de chrome, levier chromé à droite, arceau en U et buse
-{const B=std({color:'#1d1d20',roughness:.45}),G=new THREE.Group();G.position.set(10.03,.93,.6);ROOT.add(G);const R0=ROOT;ROOT=G;
- const stT=ctex(256,256,(g,w,h)=>{g.fillStyle='#202023';g.fillRect(0,0,w,h);g.fillStyle='#2e2e32';for(let x=0;x<w;x+=8)g.fillRect(x,0,3,h);});
+{const B=std({color:'#2e2e33',roughness:.3}),G=new THREE.Group();G.position.set(10.03,.93,.6);ROOT.add(G);const R0=ROOT;ROOT=G;
+ const stT=ctex(256,256,(g,w,h)=>{g.fillStyle='#2c2c30';g.fillRect(0,0,w,h);g.fillStyle='#45454b';for(let x=0;x<w;x+=8)g.fillRect(x,0,3,h);});
  rbox(-.075,0,.015,.075,.022,.27,.012,std({color:'#18181b',roughness:.25}));
  box(-.042,.022,.02,.042,.33,.12,std({map:stT,roughness:.5}));
  rbox(-.055,.3,.02,.055,.445,.2,.025,B);
@@ -375,7 +375,7 @@ KCUR='W';box(9.62,1.08,1.08,9.632,1.16,1.16,std({color:'#f6f6f4',roughness:.5}),
  mesh(new THREE.CylinderGeometry(.004,.004,.05,8),kSteel,0,.275,.16,false);
  ROOT=R0;}
 // double prise et pots (losanges gris et blancs à couvercle bois ; vert d'eau ouvert à base blanche)
-{const P=std({color:'#f7f7f5',roughness:.45}),H=std({color:'#333'});box(10.28,1.08,.6,10.44,1.15,.612,P,false);for(const x of [10.32,10.40])for(const dx of [-.008,.008])mesh(new THREE.CircleGeometry(.0035,8),H,x+dx,1.115,.6125,false);}
+{const P=std({color:'#ffffff',roughness:.45,emissive:'#ffffff',emissiveIntensity:.25}),H=std({color:'#333'});box(10.28,1.08,.6,10.44,1.15,.612,P,false);for(const x of [10.32,10.40])for(const dx of [-.008,.008])mesh(new THREE.CircleGeometry(.0035,8),H,x+dx,1.115,.6125,false);}
 {const dT=ctex(128,64,(g,W,H)=>{g.fillStyle='#f2f2f0';g.fillRect(0,0,W,H);g.fillStyle='#8a8c90';for(let i=0;i<8;i++)for(let j=0;j<4;j++){const x=i*16+(j%2)*8,y=j*16;g.beginPath();g.moveTo(x,y);g.lineTo(x+6,y+8);g.lineTo(x,y+16);g.lineTo(x-6,y+8);g.fill();}});
  mesh(new THREE.CylinderGeometry(.034,.034,.08,24),std({map:dT,roughness:.4}),10.31,.97,.68);mesh(new THREE.CylinderGeometry(.036,.036,.022,24),std({color:'#c9a272',roughness:.6}),10.31,1.021,.68);
  mesh(new THREE.CylinderGeometry(.036,.036,.022,24),std({color:'#f6f6f4',roughness:.4}),10.4,.941,.68);mesh(new THREE.CylinderGeometry(.036,.034,.07,24,1,true),std({color:'#a9dccb',roughness:.4,side:THREE.DoubleSide}),10.4,.987,.68);}
