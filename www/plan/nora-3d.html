@@ -10,9 +10,10 @@ html,body{margin:0;height:100%;background:#0b0d11;color:#eee;font:15px/1.4 "Inte
 header{position:fixed;z-index:2;top:0;left:0;right:0;padding:14px 16px;pointer-events:none}
 h1{margin:0;font-size:22px;font-weight:600;letter-spacing:.01em}
 header p{margin:2px 0 0;color:#a8a8b0;font-size:13px}
-nav{position:fixed;z-index:2;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:0 12px;width:max-content;max-width:100%}
-nav button{min-height:36px;padding:0 13px;font-size:13px;border-radius:22px;border:1px solid #3a3a44;background:#17171c;color:#ddd;font:inherit;cursor:pointer}
-nav button[aria-pressed=true]{background:#ffcf8a;color:#1a1208;border-color:#ffcf8a}
+nav{position:fixed;z-index:2;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px}
+nav button{width:48px;height:48px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(30,34,42,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);color:#9aa3ad;cursor:pointer;transition:box-shadow .2s,color .2s}
+nav button svg{width:22px;height:22px;fill:currentColor}
+nav button[aria-pressed=true]{color:#ffcf8a;box-shadow:0 0 18px rgba(255,190,110,.55),inset 0 0 0 1px rgba(255,207,138,.6)}
 nav button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #load{position:fixed;z-index:1;inset:0;display:grid;place-items:center;color:#888}
 </style></head><body>
@@ -20,10 +21,10 @@ nav button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 <div id="load">Chargement de la maquette…</div>
 <canvas id="c"></canvas>
 <nav>
-<button id="bP" aria-pressed="true">Plafonnier</button>
-<button id="bL" aria-pressed="true">Lampe</button>
-<button id="bD" aria-pressed="false">Jour</button>
-<button id="bT" aria-pressed="false">Rotation auto</button>
+<button id="bP" aria-pressed="true" aria-label="Plafonnier" title="Plafonnier"><svg viewBox="0 0 24 24"><path d="M11 2h2v5h-2z"/><path d="M4 15a8 7 0 0 1 16 0z"/><path d="M9.5 17h5a2.5 2.5 0 0 1-5 0z"/></svg></button>
+<button id="bL" aria-pressed="true" aria-label="Lampe" title="Lampe"><svg viewBox="0 0 24 24"><path d="M8 2h8l3 8H5z"/><path d="M11 10h2v10h-2z"/><path d="M7 20h10v2H7z"/></svg></button>
+<button id="bD" aria-pressed="false" aria-label="Jour" title="Jour"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg></button>
+<button id="bT" aria-pressed="false" aria-label="Rotation automatique" title="Rotation automatique"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M20 12a8 8 0 1 1-3-6.2"/><path d="M15 2l5 3.5-5.5 2.5z"/></svg></button>
 </nav>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
@@ -205,7 +206,24 @@ function size(){const w=innerWidth,h=innerHeight;r.setSize(w,h,false);cam.aspect
 addEventListener('resize',size);size();
 // --- lien avec Home Assistant (même origine : on lit l'objet hass du tableau)
 const ENT={P:'light.chambre_nora_plafond',L:'light.chambre_a_coucher_chambre_a_coucher'};
-function hass(){try{return parent.document.querySelector('home-assistant')?.hass||null}catch(e){return null}}
+// 1) objet hass du tableau (page dans une carte iframe) ; 2) sinon connexion directe à Home Assistant avec la session du navigateur
+let WS=null;
+function hass(){try{const h=parent!==window&&parent.document.querySelector('home-assistant')?.hass;if(h)return h;}catch(e){}return WS&&WS.ready?WS:null;}
+async function connectWS(){
+ let tk;try{tk=JSON.parse(localStorage.getItem('hassTokens')||'null');}catch(e){}
+ if(!tk)return;
+ try{if(!tk.expires||tk.expires<Date.now()+60000){const b=new URLSearchParams({grant_type:'refresh_token',refresh_token:tk.refresh_token,client_id:tk.clientId||location.origin+'/'});
+   const j=await (await fetch('/auth/token',{method:'POST',body:b})).json();tk.access_token=j.access_token;}}catch(e){return;}
+ const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/websocket');
+ const o={ready:false,states:{},id:1,callService(d,s,data){ws.send(JSON.stringify({id:++o.id,type:'call_service',domain:d,service:s,service_data:data}));}};
+ ws.onmessage=e=>{const m=JSON.parse(e.data);
+  if(m.type==='auth_required')ws.send(JSON.stringify({type:'auth',access_token:tk.access_token}));
+  else if(m.type==='auth_ok'){ws.send(JSON.stringify({id:++o.id,type:'get_states'}));o.gs=o.id;ws.send(JSON.stringify({id:++o.id,type:'subscribe_events',event_type:'state_changed'}));}
+  else if(m.type==='result'&&m.id===o.gs&&m.success){for(const x of m.result)o.states[x.entity_id]=x;o.ready=true;sync();}
+  else if(m.type==='event'){const d=m.event.data;if(d.new_state)o.states[d.entity_id]=d.new_state;sync();}};
+ ws.onclose=()=>{o.ready=false;setTimeout(connectWS,5000);};
+ WS=o;}
+setTimeout(()=>{if(!hass())connectWS();},800);
 let dayManual=null;
 function sync(){const h=hass();if(!h)return;let ch=false;
  for(const k of ['P','L']){const v=h.states[ENT[k]]?.state==='on';if(st[k]!==v){st[k]=v;ch=true;}}
