@@ -549,21 +549,43 @@ function chair(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotatio
  box(-.16,.39,-.14,.16,.405,.14,legM,false);ROOT=R;}
 chair(11.6,TZ0+.12,0);chair(12.6,TZ0+.12,0);chair(11.6,TZ1-.12,Math.PI);chair(12.6,TZ1-.12,Math.PI);
 {const g=new THREE.Group();g.position.set(10.75,0,2.75);g.rotation.y=Math.PI/2;ROOT.add(g);const R=ROOT;ROOT=g;
- for(const s of [-1,1]){const l=mesh(new THREE.BoxGeometry(.04,1.0,.04),kWood,s*.2,.5,0);l.rotation.z=s*.12;}
- for(const y of [.45,.65])box(-.2,y,-.17,.2,y+.03,.17,kWood);box(-.2,.75,.15,.2,.95,.18,kWood);
- box(-.18,.68,-.15,.18,.7,.15,kWood);ROOT=R;}
+ const hW=std({color:'#dba468',roughness:.42,metalness:.05,emissive:'#7a5028',emissiveIntensity:.25}),dk=std({color:'#9a7650',roughness:.8}),sc=std({color:'#151515',roughness:.4}),st=std({color:'#c9ccd0',metalness:.8,roughness:.25});
+ const a1=Math.atan2(.37,.95),L1=Math.hypot(.37,.95),a2=Math.atan2(.355,.5),L2=Math.hypot(.355,.5);
+ const zf=y=>.25-y*.37/.95;
+ for(const s of [-1,1]){const x=s*.2;
+  const u=mesh(new THREE.BoxGeometry(.024,L1,.075),hW,x,.95/2,(.25-.12)/2);u.rotation.x=-a1;
+  const cap=mesh(new THREE.CylinderGeometry(.0375,.0375,.024,20),hW,x,.95,-.12);cap.rotation.z=Math.PI/2;
+  const r=mesh(new THREE.BoxGeometry(.024,L2,.055),hW,x,.25,(-.3+.055)/2);r.rotation.x=a2;
+  for(const y of [.12,.24]){const zb=-.3+y*.71,za=zf(y);box(x-.011,y,zb,x+.011,y+.04,za,hW);}
+  for(let k=0;k<6;k++){const y=.33+k*.075;const n=mesh(new THREE.BoxGeometry(.026,.012,.022),dk,x,y,zf(y)+.03,false);n.rotation.x=-a1;}
+  for(const y of [.22,.5,.62,.8,.9]){const d=mesh(new THREE.CylinderGeometry(.008,.008,.004,10),sc,x+s*.013,y,zf(y)-.0,false);d.rotation.z=Math.PI/2;}}
+ box(-.19,.06,zf(.06)-.05,.19,.1,zf(.06)-.02,hW);
+ const pl=(w,d,r)=>{const sh=new THREE.Shape();sh.moveTo(-w/2,-d/2);sh.lineTo(w/2,-d/2);sh.lineTo(w/2,d/2-r);sh.quadraticCurveTo(w/2,d/2,w/2-r,d/2);sh.lineTo(-w/2+r,d/2);sh.quadraticCurveTo(-w/2,d/2,-w/2,d/2-r);sh.closePath();
+  const ge=new THREE.ExtrudeGeometry(sh,{depth:.016,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2});ge.rotateX(Math.PI/2);return ge;};
+ mesh(pl(.38,.3,.07),hW,0,.53,-.01);
+ mesh(pl(.38,.28,.06),hW,0,.29,.13);
+ {const t=mesh(new THREE.CylinderGeometry(.005,.005,.4,8),st,0,.44,zf(.44)-.02,false);t.rotation.z=Math.PI/2;}
+ for(const [y0,h,bump] of [[.8,.1,.025],[.66,.065,0]]){const sh=new THREE.Shape();sh.moveTo(-.19,0);sh.lineTo(.19,0);sh.lineTo(.19,h);sh.quadraticCurveTo(0,h+bump*2,-.19,h);sh.closePath();
+  const ge=new THREE.ExtrudeGeometry(sh,{depth:.016,bevelEnabled:true,bevelThickness:.003,bevelSize:.003,bevelSegments:2,curveSegments:16});
+  const P=ge.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i);P.setZ(i,P.getZ(i)-.06*(1-(x/.19)**2));}ge.computeVertexNormals();
+  const m=mesh(ge,hW,0,y0,zf(y0)-.03);m.rotation.x=-a1;}
+ ROOT=R;}
 // trois bouquets
 const flowerC=['#f2c6d4','#ffffff','#e8a0b8','#f6e0c8','#d090a8'];
 for(const [x,z,h] of [[11.6,2.75,.3],[12.1,2.78,.36],[12.6,2.73,.28]]){mesh(new THREE.CylinderGeometry(.045,.05,.18,14),std({color:'#e8eef0',transparent:true,opacity:.6,roughness:.05}),x,TH+.09,z);
  for(let k=0;k<26;k++){const a=rnd()*7,r=rnd()*.12;mesh(new THREE.SphereGeometry(.014+rnd()*.012,6,5),std({color:flowerC[k%5],roughness:.9}),x+Math.cos(a)*r,TH+.18+h*(.5+rnd()*.6),z+Math.sin(a)*r,false);}
  for(let k=0;k<5;k++){const s=mesh(new THREE.CylinderGeometry(.003,.003,h,4),std({color:'#6a8a5a'}),x,TH+.15+h/2,z,false);s.rotation.z=(rnd()-.5)*.6;s.rotation.x=(rnd()-.5)*.6;}}
-// suspension : barre noire et 5 cloches (du salon vers le hall : gris foncé, gris clair, noir, crème, gris foncé)
+// suspension : barre rectangulaire en inox poli et 5 abat-jour en cloche haute, mats, intérieur clair (d'ouest en est : noir, taupe clair, noir, taupe, gris foncé)
 const PBY=2.6/K-.05,PBELL=1.72;
-box(11.3,PBY-.03,2.73,13.0,PBY,2.79,std({color:'#151517',roughness:.4}),false);
-const bellM=[];const BELLC=['#4a4c50','#c8c9cb','#111113','#efe7d8','#4a4c50'];
-for(let i=0;i<5;i++){const x=12.85-i*.37;mesh(new THREE.CylinderGeometry(.004,.004,PBY-PBELL,5),std({color:'#222'}),x,PBELL+(PBY-PBELL)/2,2.76,false);
- const m=std({color:BELLC[i],roughness:.45,metalness:.1,side:THREE.DoubleSide});mesh(new THREE.SphereGeometry(.13,24,12,0,Math.PI*2,0,Math.PI/2),m,x,PBELL-.1,2.76);
- const b=std({color:'#fff0d0',emissive:'#ffcf8a',emissiveIntensity:.8});bellM.push(b);mesh(new THREE.SphereGeometry(.035,10,8),b,x,PBELL-.11,2.76,false);}
+{const bm=std({color:'#d8dbde',metalness:.55,roughness:.22,emissive:'#ffffff',emissiveIntensity:.12});kEnvM.push(bm);box(11.3,PBY-.025,2.72,13.0,PBY,2.8,bm,false);}
+const bellM=[];const BELLC=['#3c3d40','#8a847c','#1c1c1e','#b2aca2','#1c1c1e'];
+{const prof=[[.128,0],[.133,.004],[.131,.012],[.122,.018],[.118,.05],[.115,.1],[.108,.14],[.094,.175],[.072,.2],[.044,.217],[.018,.224],[0,.226]].map(([r,y])=>new THREE.Vector2(r,y));
+ const geo=new THREE.LatheGeometry(prof,40),gin=new THREE.LatheGeometry(prof.map(v=>new THREE.Vector2(v.x*.96,v.y*.96)),40);
+ for(let i=0;i<5;i++){const x=12.85-i*.37,yb=PBELL-.2;mesh(new THREE.CylinderGeometry(.003,.003,PBY-yb-.25,5),std({color:'#222'}),x,yb+.25+(PBY-yb-.25)/2,2.76,false);
+  mesh(new THREE.CylinderGeometry(.018,.022,.035,14),std({color:'#151515',roughness:.5}),x,yb+.235,2.76,false);
+  mesh(geo,std({color:BELLC[i],roughness:.85,metalness:.05}),x,yb,2.76);
+  const inn=std({color:'#ece6dc',roughness:.8,side:THREE.BackSide,emissive:'#ffd9a0',emissiveIntensity:.8});bellM.push(inn);mesh(gin,inn,x,yb,2.76,false);
+  const b=std({color:'#fff0d0',emissive:'#ffcf8a',emissiveIntensity:.8});bellM.push(b);mesh(new THREE.SphereGeometry(.035,10,8),b,x,yb+.15,2.76,false);}}
 // déco sur le côté de la colonne (côté hall) : barre noire à décorations, calendrier, petite photo (sans visages)
 {const z=CZ1+.003;box(9.68,1.88,z,10.12,1.95,z+.012,std({color:'#151515'}),false);
  for(const [x,c] of [[9.75,'#c8402a'],[9.86,'#d8b070'],[9.97,'#c8402a'],[10.06,'#d8b070']])mesh(new THREE.SphereGeometry(.025,10,8),std({color:c}),x,1.83,z+.02,false);
