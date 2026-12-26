@@ -334,7 +334,7 @@ KCUR='W';box(9.62,1.08,1.08,9.632,1.16,1.16,std({color:'#f6f6f4',roughness:.5}),
  mesh(new THREE.ConeGeometry(.02,.05,10),kIx,kx,1.12,kz+.075,false).rotation.x=Math.PI/2.6;}
 const CZ0=2.7,CZ1=3.297,CX1=10.25;
 // colonne du four : 3 tiroirs, four verre noir, bandeau inox avec l'heure, grande porte
-box(9.6,0,CZ0,CX1-.02,2.3,CZ1,kWhite);box(9.6,0,CZ0,CX1,.08,CZ1,kPlinth,false);
+box(9.6,0,CZ0,CX1-.02,2.12,CZ1,kWhite);box(9.6,0,CZ0,CX1,.08,CZ1,kPlinth,false);
 for(const [y0,y1] of [[.09,.3],[.31,.52],[.53,.88]]){box(CX1-.02,y0,CZ0+.004,CX1,y1,CZ1-.004,kWhite);box(CX1,y1-.05,CZ0+.08,CX1+.012,y1-.04,CZ1-.08,kGrip,false);}
 const kInox=std({color:'#d2d5d9',roughness:.32,metalness:.85});kEnvM.push(kInox);box(CX1-.02,.89,CZ0+.004,CX1+.005,1.47,CZ1-.004,kInox);
 box(CX1+.005,.9,CZ0+.02,CX1+.012,1.36,CZ1-.02,kBlack,false);
@@ -347,7 +347,7 @@ let clkLast='';function drawClock(){const d=new Date(),s=d.getHours()+':'+String
  clkG.fillStyle='#050608';clkG.fillRect(0,0,512,224);clkG.fillStyle='#f4f6f8';clkG.font='600 150px "Segoe UI",Roboto,Helvetica,Arial,sans-serif';clkG.textAlign='center';clkG.textBaseline='middle';clkG.fillText(s,256,118);clkT.needsUpdate=true;return true;}
 drawClock();
 box(CX1+.006,1.39,(CZ0+CZ1)/2-.06,CX1+.0065,1.445,(CZ0+CZ1)/2+.06,[new THREE.MeshBasicMaterial({map:clkT,toneMapped:false}),kBlack,kBlack,kBlack,kBlack,kBlack],false);
-box(CX1-.02,1.48,CZ0+.004,CX1,2.3,CZ1-.004,kWhite);
+box(CX1-.02,1.48,CZ0+.004,CX1,2.12,CZ1-.004,kWhite);
 // machine à café, rouleau, bouilloire
 mesh(new THREE.CylinderGeometry(.07,.08,.24,16),std({color:'#222',roughness:.3,metalness:.5}),9.8,1.05,1.25);
 box(9.75,.93,.72,10.35,.96,1.15,std({color:'#d8b27a',roughness:.6}));
