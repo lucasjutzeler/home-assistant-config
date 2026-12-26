@@ -246,27 +246,56 @@ function base(x0,z0,x1,z1,f,n){box(x0,0,z0,x1,.08,z1,kPlinth,false);
 // ---- côté ouest : plaque, hotte, colonne four ----
 base(9.6,2.3,10.2,2.7,'x',1);base(9.6,1.5,10.2,2.3,'x',1);base(9.6,1.2,10.2,1.5,'x',1);box(9.6,.89,1.2,10.22,.93,2.7,kTop);
 base(9.6,.6,10.45,1.2,'z',1);box(9.6,.89,.6,10.47,.93,1.22,kTop);
-// plaque vitrocéramique : simple (fond gauche), triple (avant gauche), ovale double (fond droite), simple (avant droite)
+// plaque vitrocéramique : simple (fond gauche), triple (avant gauche), cercle + demi-ovale (fond droite), simple (avant droite)
 box(9.68,.93,1.5,10.18,.936,2.25,kBlack,false);
-{const rg=std({color:'#55575c',roughness:.3});const ring=(x,z,r,sz=1)=>{const o=mesh(new THREE.TorusGeometry(r,.0025,6,40),rg,x,.937,z,false);o.rotation.x=Math.PI/2;o.scale.set(1,sz,1);};
- ring(9.82,2.06,.08);[.1,.072,.045].forEach(r=>ring(10.04,2.02,r));[.1,.065].forEach(r=>ring(9.82,1.7,r,1.35));ring(10.05,1.72,.07);
- for(let i=0;i<6;i++)mesh(new THREE.CircleGeometry(.006,10),std({color:'#8a8c90'}),10.15,.9372,1.62+i*.04,false).rotation.x=-Math.PI/2;}
+{const rg=std({color:'#c4c6ca',roughness:.4,emissive:'#ffffff',emissiveIntensity:.08});const ring=(x,z,r)=>{const o=mesh(new THREE.TorusGeometry(r,.0016,5,48),rg,x,.937,z,false);o.rotation.x=Math.PI/2;};
+ ring(9.83,2.05,.075);[.1,.073,.046].forEach(r=>ring(10.03,2.02,r));ring(9.83,1.7,.085);ring(10.04,1.72,.075);
+ {const cv=new THREE.EllipseCurve(0,0,.14,.085,-Math.PI/2,Math.PI/2,false).getPoints(40).map(q=>new THREE.Vector3(9.83+q.y,.937,1.7+q.x));
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cv),60,.0016,5),rg,0,0,0,false);}
+ const ctT=ctex(1024,72,(g,W,H)=>{g.clearRect(0,0,W,H);g.fillStyle='rgba(215,218,222,.95)';g.strokeStyle='rgba(215,218,222,.95)';g.lineWidth=2;g.font='22px sans-serif';g.textBaseline='middle';
+  g.strokeRect(40,10,14,16);g.fillRect(64,10,3,16);g.fillRect(71,10,3,16);g.fillText('0  1 2 3 4 5 6 7 8 9',110,19);g.fillText('0  1 2 3 4 5 6 7 8 9',640,19);g.beginPath();g.arc(990,19,8,0,7);g.stroke();
+  g.beginPath();g.arc(47,53,8,0,7);g.stroke();g.beginPath();g.arc(70,53,6,0,7);g.fill();g.fillText('0  1 2 3 4 5 6 7 8 9',110,53);g.fillText('–',560,53);g.beginPath();g.arc(590,53,8,0,7);g.stroke();g.fillText('+',604,53);g.fillText('0  1 2 3 4 5 6 7 8 9',640,53);});
+ const cp=mesh(new THREE.PlaneGeometry(.68,.048),std({map:ctT,transparent:true,emissive:'#ffffff',emissiveMap:ctT,emissiveIntensity:.15}),10.145,.9372,1.875,false);cp.rotation.order='YXZ';cp.rotation.set(-Math.PI/2,Math.PI/2,0);}
 KCUR='W';
-// crédence effet béton gris clair ; plaques plus sombres derrière la hotte
-const betonT=ctex(256,256,(g,W,H)=>{g.fillStyle='#a7a9ac';g.fillRect(0,0,W,H);for(let k=0;k<5000;k++){const v=rnd()<.5?140:190;g.fillStyle=`rgba(${v},${v},${v+2},.18)`;g.fillRect(rnd()*W,rnd()*H,1+rnd()*4,1+rnd()*3);}
+// crédence béton gris chaud ; au-dessus, mêmes carreaux un peu plus sombres (ombre) avec joints horizontaux fins
+const betonT=ctex(256,256,(g,W,H)=>{g.fillStyle='#aaa8a4';g.fillRect(0,0,W,H);for(let k=0;k<5000;k++){const v=rnd()<.5?140:190;g.fillStyle=`rgba(${v+3},${v},${v-3},.18)`;g.fillRect(rnd()*W,rnd()*H,1+rnd()*4,1+rnd()*3);}
  g.strokeStyle='rgba(70,72,75,.6)';g.lineWidth=2;g.beginPath();g.moveTo(W/2,0);g.lineTo(W/2,H);g.stroke();},true);
 const betonM=std({map:betonT,roughness:.9,emissive:'#ffffff',emissiveMap:betonT,emissiveIntensity:.1});box(9.6,.93,1.2,9.62,1.45,2.7,betonM,false);box(9.6,.93,.6,9.62,1.5,1.2,betonM,false);
-box(9.6,1.45,1.45,9.62,2.6,2.42,std({color:'#6a6c70',roughness:.85}),false);
-// hotte : verre noir courbé, bandeau inox à boutons, conduit couvert de photos
-{const W=.78,Dp=.5,zc=1.85,g=new THREE.PlaneGeometry(Dp,W,12,24);const P=g.attributes.position;
- for(let i=0;i<P.count;i++){const u=P.getX(i)+Dp/2,v=P.getY(i);P.setXYZ(i,9.62+u,1.6-u*.12+.05*Math.cos(Math.PI*v/W),zc+v);}g.computeVertexNormals();
- mesh(g,std({color:'#0c0c0e',roughness:.05,metalness:.4,transparent:true,opacity:.82,side:THREE.DoubleSide}),0,0,0,false);
- box(9.62,1.535,zc-.22,9.9,1.56,zc+.22,kSteel);box(9.898,1.535,zc-.22,9.905,1.56,zc+.22,kGrip,false);
- for(const dz of [-.06,0,.06]){const k=mesh(new THREE.CylinderGeometry(.008,.008,.008,14),kGrip,9.906,1.547,zc+dz,false);k.rotation.z=Math.PI/2;}}
-box(9.62,1.6,1.7,9.9,2.6,2.0,std({color:'#2b2c30',roughness:.6}));
-const colT=ctex(96,320,(g,W,H)=>{g.fillStyle='#f1ede6';g.fillRect(0,0,W,H);const c=['#e3a24a','#c94a5a','#4a7ac9','#5aa070','#e6d24a','#8a6ac0','#444','#bbb','#e07a9a','#6ab0c8'];
- for(let y=4;y<H-4;y+=22)for(let x=3;x<W-3;x+=31){g.fillStyle=c[(rnd()*c.length)|0];g.fillRect(x+rnd()*3,y+rnd()*3,26,18);}g.fillStyle='#d23a3a';g.fillRect(10,H*.62,76,14);});
-box(9.9,1.66,1.71,9.906,2.58,1.99,std({map:colT,roughness:.8}),false);
+const betonT2=ctex(256,256,(g,W,H)=>{g.fillStyle='#9c9a96';g.fillRect(0,0,W,H);for(let k=0;k<5000;k++){const v=rnd()<.5?130:180;g.fillStyle=`rgba(${v+3},${v},${v-3},.18)`;g.fillRect(rnd()*W,rnd()*H,1+rnd()*4,1+rnd()*3);}
+ g.strokeStyle='rgba(60,60,62,.55)';g.lineWidth=2;for(const y of [H*.34,H*.68]){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}},true);
+const betonM2=std({map:betonT2,color:'#d8d6d2',roughness:.9,emissive:'#ffffff',emissiveMap:betonT2,emissiveIntensity:.06});box(9.6,1.45,1.45,9.62,2.1,2.42,betonM2,false);
+// caisson blanc au-dessus de la hotte, entre les meubles hauts
+box(9.6,2.1,1.45,9.95,2.3,2.42,kWhite);
+// hotte : fine lame de verre fumé en arc (pointes sous les meubles), zone noire en trapèze, bandeau inox à 4 boutons
+const HZ=1.91;
+{const W=1.0,Dp=.5,yT=1.585,g=new THREE.PlaneGeometry(Dp,W,14,40);const P=g.attributes.position;const Y=(u,v)=>yT-.04*u/Dp-.13*Math.pow(2*v/W,2);
+ for(let i=0;i<P.count;i++){const u=P.getX(i)+Dp/2,v=P.getY(i);P.setXYZ(i,9.62+u,Y(u,v),HZ+v);}g.computeVertexNormals();
+ const gm=std({color:'#1e1f22',roughness:.04,metalness:.35,transparent:true,opacity:.6,side:THREE.DoubleSide,depthWrite:false});kEnvM.push(gm);mesh(g,gm,0,0,0,false);
+ const pts=[];for(let i=0;i<=40;i++){const v=-W/2+W*i/40;pts.push(new THREE.Vector3(9.62+Dp,Y(Dp,v),HZ+v));}
+ mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),80,.003,5),std({color:'#8c9298',roughness:.2,transparent:true,opacity:.75}),0,0,0,false);
+ const sh=new THREE.Shape();sh.moveTo(-.27,0);sh.lineTo(.27,0);sh.lineTo(.15,.058);sh.lineTo(-.15,.058);sh.closePath();
+ const tg=new THREE.ExtrudeGeometry(sh,{depth:.3,bevelEnabled:false});tg.rotateY(Math.PI/2);mesh(tg,std({color:'#0b0b0c',roughness:.4}),9.62,1.5,HZ);
+ const bs=new THREE.Shape();bs.moveTo(-.25,0);bs.lineTo(.25,0);bs.lineTo(.28,.016);bs.lineTo(-.28,.016);bs.closePath();
+ const bg=new THREE.ExtrudeGeometry(bs,{depth:.31,bevelEnabled:false});bg.rotateY(Math.PI/2);mesh(bg,kSteel,9.62,1.484,HZ);
+ for(const dz of [-.045,-.015,.015,.045]){const k=mesh(new THREE.CylinderGeometry(.0055,.0055,.006,14),std({color:'#e4e6e9',metalness:.6,roughness:.3}),9.932,1.492,HZ+dz,false);k.rotation.z=Math.PI/2;}}
+// conduit étroit et centré jusqu'au caisson, couvert de photos qui se chevauchent (sans visages)
+box(9.62,1.555,HZ-.1,9.84,2.1,HZ+.1,std({color:'#2b2c30',roughness:.6}));
+const colT=ctex(240,660,(g,W,H)=>{g.fillStyle='#2b2c30';g.fillRect(0,0,W,H);
+ const ph=(x,y,w,h,f,a=0)=>{g.save();g.translate(x+w/2,y+h/2);g.rotate(a);g.fillStyle='#f4f2ee';g.fillRect(-w/2-3,-h/2-3,w+6,h+6);g.translate(-w/2,-h/2);f(w,h);g.restore();};
+ const bw=(w,h)=>{const gr=g.createLinearGradient(0,0,w,h);const a=135+rnd()*90;gr.addColorStop(0,`rgb(${a|0},${a|0},${a|0})`);gr.addColorStop(1,`rgb(${(a-55)|0},${(a-55)|0},${(a-55)|0})`);g.fillStyle=gr;g.fillRect(0,0,w,h);
+  for(let k=0;k<4;k++){const v=(rnd()*200)|0;g.fillStyle=`rgba(${v},${v},${v},.6)`;g.fillRect(rnd()*w*.7,rnd()*h*.7,w*(.15+rnd()*.3),h*(.15+rnd()*.3));}};
+ const col=(cs)=>(w,h)=>{for(let k=0;k<cs.length;k++){g.fillStyle=cs[k];g.fillRect(k%2*w/2,(k>>1)*h/2,w/2,h/2);}};
+ ph(4,4,112,78,col(['#e8a33a','#3a7fd0','#d9433f','#f2d23c']));ph(122,8,112,74,col(['#f0c7a8','#e8b4c0','#a8cfe8','#f5e1b0']));
+ const R=[[6,94,70,52],[70,90,90,60],[160,96,74,50],[8,150,88,58],[92,156,70,48],[160,150,72,62],[6,212,64,50],[66,214,84,56],[150,218,84,48]];
+ R.forEach(([x,y,w,h])=>ph(x,y,w,h,bw,(rnd()-.5)*.08));R.forEach(([x,y,w,h])=>ph(x,y+168,w,h,bw,(rnd()-.5)*.08));g.translate(0,240);ph(6,186,96,72,bw,.02);ph(104,190,72,60,col(['#d98a5a','#e6c28a','#6aa0c0','#c05a4a']),-.03);ph(178,186,58,70,bw,.04);
+ ph(150,206,40,34,(w,h)=>{g.fillStyle='#f2ece2';g.fillRect(0,0,w,h);g.strokeStyle='#d0402e';g.lineWidth=4;for(let k=0;k<6;k++){g.beginPath();g.moveTo(w/2,h);g.quadraticCurveTo(w*rnd(),h/2,w*rnd(),4);g.stroke();}});
+ ph(186,262,48,40,(w,h)=>{for(let i=0;i<4;i++)for(let j=0;j<3;j++){g.fillStyle=(i+j)%2?'#2f6fb8':'#7fb4e0';g.fillRect(i*w/4,j*h/3,w/4,h/3);}});
+ ph(6,272,82,26,(w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#111';g.font='bold 20px sans-serif';g.textBaseline='middle';g.fillText('I',6,h/2+1);g.fillText('NY',46,h/2+1);g.fillStyle='#e0262b';g.font='20px sans-serif';g.fillText('♥',20,h/2+1);});
+ ph(92,264,90,58,bw,.03);ph(8,304,80,46,bw,-.04);ph(186,306,48,44,col(['#3d8fcf','#6ab0e0','#2f74b0','#9cc8ea']));
+ ph(84,330,96,84,(w,h)=>{g.fillStyle='#fbf8f2';g.fillRect(0,0,w,h);g.strokeStyle='#e07a55';g.lineWidth=2.5;g.beginPath();g.ellipse(w/2,h*.62,18,22,0,0,7);g.moveTo(w/2-8,h*.38);g.lineTo(w/2-12,h*.12);g.moveTo(w/2+8,h*.38);g.lineTo(w/2+12,h*.12);g.stroke();
+  g.strokeStyle='#5aa0c8';g.beginPath();g.moveTo(8,h-10);g.quadraticCurveTo(w/2,h-22,w-8,h-10);g.stroke();},.02);
+ for(const [x,y] of [[30,8],[180,12],[40,96],[200,100],[120,158],[30,216],[200,222],[50,276],[120,334],[210,310]]){g.fillStyle='#111';g.beginPath();g.arc(x,y,4,0,7);g.fill();}});
+box(9.84,1.565,HZ-.095,9.846,2.09,HZ+.095,std({map:colT,roughness:.8}),false);
 // meubles hauts blancs : à gauche de la hotte, et le petit meuble étroit contre la colonne (plus bas qu'elle)
 box(9.6,1.5,.6,9.95,2.3,1.45,kWhite);box(9.95,1.52,1.0,9.96,1.53,1.4,kGrip,false);
 box(9.6,1.42,2.42,9.95,2.12,2.7,kWhite);box(9.95,1.45,2.6,9.958,1.46,2.67,kGrip,false);
@@ -289,6 +318,13 @@ box(9.64,.93,2.3,10.15,.934,2.66,std({color:'#f4f2ec',roughness:.95}),false);
 // rouleau de papier et bloc à couteaux, à droite de la plaque
 mesh(new THREE.CylinderGeometry(.06,.06,.28,16),std({color:'#f8f8f8',roughness:.9}),9.74,1.07,1.36);
 {const kb=box(9.66,.93,1.22,9.78,1.17,1.3,std({color:'#8a6a48',roughness:.7}));for(let i=0;i<4;i++)box(9.69+i*.022,1.17,1.24,9.7+i*.022,1.23,1.28,std({color:'#1a1a1a'}),false);}
+// prise blanche et bouilloire inox et noire, à droite
+KCUR='W';box(9.62,1.08,1.08,9.632,1.16,1.16,std({color:'#f6f6f4',roughness:.5}),false);for(const dz of [-.012,.012])mesh(new THREE.CircleGeometry(.004,8),std({color:'#333'}),9.633,1.12,1.12+dz,false).rotation.y=Math.PI/2;KCUR=null;
+{const kIx=std({color:'#d2d5d9',roughness:.3,metalness:.85});kEnvM.push(kIx);const kB=std({color:'#151517',roughness:.4});const kx=9.76,kz=.92;
+ mesh(new THREE.CylinderGeometry(.085,.085,.02,24),kB,kx,.94,kz);
+ mesh(new THREE.CylinderGeometry(.06,.075,.2,24),kIx,kx,1.05,kz);mesh(new THREE.CylinderGeometry(.06,.06,.012,24),kB,kx,1.156,kz,false);
+ const hd=mesh(new THREE.TorusGeometry(.065,.012,8,20,Math.PI),kB,kx,1.05,kz-.07,false);hd.rotation.set(0,Math.PI/2,-Math.PI/2);
+ mesh(new THREE.ConeGeometry(.02,.05,10),kIx,kx,1.12,kz+.075,false).rotation.x=Math.PI/2.6;}
 const CZ0=2.7,CZ1=3.297,CX1=10.25;
 // colonne du four : 3 tiroirs, four verre noir, bandeau inox avec l'heure, grande porte
 box(9.6,0,CZ0,CX1-.02,2.3,CZ1,kWhite);box(9.6,0,CZ0,CX1,.08,CZ1,kPlinth,false);
