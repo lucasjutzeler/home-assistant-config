@@ -141,7 +141,6 @@ box(bx0+.03,.34,bz0+.06,bx1-.03,.48,bz1-.05,std({color:'#f7f6f2',roughness:.9}))
 {const g=new THREE.PlaneGeometry(.92,1.4,30,40);const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);let z=.05+.03*Math.sin(x*9+y*4)+.025*Math.sin(y*11-x*5)+.02*rnd();if(Math.abs(x)>.42)z-=(Math.abs(x)-.42)*1.6;p.setZ(i,z);}g.computeVertexNormals();
  const o=mesh(g,std({map:duvetT,roughness:.95,side:THREE.DoubleSide}),(bx0+bx1)/2,.47,1.25);o.rotation.x=-Math.PI/2;}
 rbox(bx0+.12,.48,.12,bx1-.12,.6,.48,.05,std({color:'#f3f1ec',roughness:1}));
-mesh(new THREE.SphereGeometry(.07,14,10),std({color:'#7a6658',roughness:1}),2.25,.66,.3);
 // coffre à jouets + lampe tressée
 rbox(2.38,.0,2.16,2.76,.36,2.48,.03,std({color:'#cfcfcf',roughness:.8}));
 mesh(new THREE.SphereGeometry(.06,12,10),std({color:'#e8e0d8'}),2.5,.42,2.3);mesh(new THREE.SphereGeometry(.07,12,10),std({color:'#d8c0e0'}),2.62,.42,2.34);
@@ -309,10 +308,17 @@ function fermer(){try{if(document.fullscreenElement)document.exitFullscreen();}c
  try{const pd=parent!==window&&parent.document;if(pd){if(pd.fullscreenElement)pd.exitFullscreen?.();pd.getElementById('vue3d-plein')?.remove();return;}}catch(e){}
  try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}}
 if(IS_GRAND){const b=document.createElement('button');b.id='bX';b.setAttribute('aria-label','Fermer');b.title='Fermer';b.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>';document.body.appendChild(b);b.addEventListener('click',fermer);addEventListener('keydown',e=>{if(e.key==='Escape')fermer();});}
-cv.addEventListener('dblclick',grand);
-{let t0=0,x0=0,y0=0,moved=false;cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;moved=false;x0=e.clientX;y0=e.clientY;});
- cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&Math.hypot(e.clientX-x0,e.clientY-y0)>12)moved=true;});
- cv.addEventListener('pointerup',e=>{if(e.pointerType!=='touch'||moved)return;const n=performance.now();if(n-t0<320){t0=0;grand();}else t0=n;});}
+{let t0=0,tm=0,x0=0,y0=0,moved=false;
+ cv.addEventListener('pointerdown',e=>{moved=false;x0=e.clientX;y0=e.clientY;});
+ cv.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x0,e.clientY-y0)>(e.pointerType==='touch'?12:6))moved=true;});
+ cv.addEventListener('pointerup',e=>{if(moved)return;const n=performance.now();
+  if(n-t0<320){t0=0;clearTimeout(tm);grand();return;}
+  t0=n;const cx=e.clientX,cy=e.clientY;clearTimeout(tm);tm=setTimeout(()=>tapAt(cx,cy),330);});}
+// une tape sur une lampe : allume ou éteint la vraie lampe (zone large pour le doigt)
+function tapAt(cx,cy){const R=cv.getBoundingClientRect(),v=new THREE.Vector3();let best=null,bd=46;
+ for(const [pos,act] of TAPS()){v.copy(pos).project(cam);if(v.z>1)continue;const sx=R.left+(v.x+1)/2*R.width,sy=R.top+(1-v.y)/2*R.height,d=Math.hypot(sx-cx,sy-cy);if(d<bd){bd=d;best=act;}}
+ if(best)best();}
+function TAPS(){return LIGHTS.map(L=>[L.objs[0].position,()=>toggle([L.ent])]);}
 setInterval(sync,1000);apply();sync();document.getElementById('load').remove();
 (function loop(){requestAnimationFrame(loop);const moved=ctl.update();if(moved||need||st.T){wallsFor(cam);r.render(S,cam);need=false;}})();
 }
