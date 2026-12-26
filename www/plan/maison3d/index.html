@@ -296,9 +296,12 @@ const TX0=10.8,TX1=12.8,TZ0=2.72,TZ1=3.72,TH=.76;
  for(const [x,z] of [[TX0+.12,TZ0+.1],[TX1-.12,TZ0+.1],[TX0+.12,TZ1-.1],[TX1-.12,TZ1-.1]]){const l=mesh(new THREE.CylinderGeometry(.03,.025,TH-.05,10),kWood,x,(TH-.05)/2,z);l.rotation.z=(x<11.8?1:-1)*.08;}}
 function chair(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;ROOT.add(g);const R=ROOT;ROOT=g;
  const shell=std({color:'#d9dadb',roughness:.5,side:THREE.DoubleSide});
- for(const [a,b] of [[-.17,-.17],[.17,-.17],[-.17,.17],[.17,.17]]){const l=mesh(new THREE.CylinderGeometry(.012,.012,.45,8),kWood,a,.225,b);l.rotation.x=b*.3;l.rotation.z=-a*.3;}
+ const legM=std({color:'#d8b88c',roughness:.6});
+ for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const t=new THREE.Vector3(sx*.07,.525,sz*.07),bt=new THREE.Vector3(sx*.165,0,sz*.165),d=t.clone().sub(bt),L=d.length();
+  const l=mesh(new THREE.CylinderGeometry(.012,.009,L,8),legM,(t.x+bt.x)/2,(t.y+bt.y)/2,(t.z+bt.z)/2);l.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());}
+ box(-.075,.512,-.075,.075,.527,.075,legM,false);
  {const s=mesh(new THREE.SphereGeometry(.24,24,12,0,Math.PI*2,Math.PI*.72,Math.PI*.28),shell,0,.66,0);s.scale.set(1,.55,.95);}
- {const b=mesh(new THREE.CylinderGeometry(.22,.2,.26,24,1,true,-Math.PI*.42,Math.PI*.84),shell,0,.76,.02);b.rotation.y=Math.PI;b.scale.set(1,1,.9);}ROOT=R;}
+ {const b=mesh(new THREE.CylinderGeometry(.22,.2,.26,24,1,true,-Math.PI*.42,Math.PI*.84),shell,0,.715,.02);b.rotation.y=Math.PI;b.scale.set(1,1,.9);}ROOT=R;}
 chair(11.3,2.45,0);chair(12.3,2.45,0);chair(11.3,4.0,Math.PI);chair(12.3,4.0,Math.PI);
 {const g=new THREE.Group();g.position.set(10.45,0,3.22);g.rotation.y=Math.PI/2;ROOT.add(g);const R=ROOT;ROOT=g;
  for(const s of [-1,1]){const l=mesh(new THREE.BoxGeometry(.04,1.0,.04),kWood,s*.2,.5,0);l.rotation.z=s*.12;}
