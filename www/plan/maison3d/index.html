@@ -492,7 +492,7 @@ sheet(13.12,1.35,.15,.36,lines);sheet(13.12,1.05,.17,.14,(g,w,h)=>{g.fillStyle='
  box(13.66,.008,.36,13.7,2.16,.95,std({color:'#4a3a2a'}),false);
  for(let y=.055,row=0;y<2.12;y+=.085,row++)for(let z=.4+(row%2)*.045;z<.94;z+=.09){const r=.06+rnd()*.025,seg=rnd()<.5?3:4;
   const g=new THREE.CylinderGeometry(r,r,.36+rnd()*.03,seg);const e=ends[(rnd()*5)|0];const m=mesh(g,[bark,e,e],13.88,y+rnd()*.015,z+(rnd()-.5)*.02);m.rotation.z=Math.PI/2;m.rotation.x=rnd()*Math.PI*2;}
- for(const z of [.37,.94])box(14.055,.008,z-.012,14.075,2.2,z+.012,kWood);box(14.055,2.18,.36,14.075,2.2,.95,kWood,false);}
+ for(const z of [.37,.94])box(14.055,.008,z-.012,14.075,2.2,z+.012,kWood);}
 // mur nord du salon : trois tableaux carrés en bois (ours, élan, rapace), fauteuil ancien en bois sculpté et tissu doré à losanges
 {const anim=[(g)=>{g.beginPath();g.ellipse(128,140,70,40,0,0,7);g.fill();g.beginPath();g.arc(200,118,26,0,7);g.fill();for(const x of [80,110,160,185])g.fillRect(x,160,16,48);g.beginPath();g.arc(196,94,8,0,7);g.arc(214,96,8,0,7);g.fill();},
   (g)=>{g.fillRect(70,110,110,50);for(const x of [76,96,150,168])g.fillRect(x,150,10,62);g.fillRect(170,70,16,50);g.beginPath();g.ellipse(194,72,22,14,0,0,7);g.fill();g.fillRect(150,40,80,6);for(const x of [150,170,210,228])g.fillRect(x,22,5,24);},
