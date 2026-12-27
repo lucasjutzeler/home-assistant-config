@@ -546,6 +546,7 @@ sheet(13.12,1.35,.15,.36,lines);sheet(13.12,1.05,.17,.14,(g,w,h)=>{g.fillStyle='
   const cg=new THREE.PlaneGeometry(.34,2.14,24,8),P=cg.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i);P.setZ(i,Math.sin(x*48)*.025);}cg.computeVertexNormals();
   const cu=mesh(cg,std({color:'#c9c3b8',roughness:.95,side:THREE.DoubleSide,emissive:'#c9c3b8',emissiveIntensity:.12}),fx0-.08,1.1,.42,false);}
 }
+const irisTvM=std({color:'#fff4e0',emissive:'#ffb860',emissiveIntensity:.6});
 // ---- coin TV du salon : meuble blanc en biais, TV sur pied métal, lampe ronde, muret avec tablette, radiateur, fleurs séchées, plafond en pente, lucarne ----
 {const Wh=std({color:'#f4f3f0',roughness:.35,emissive:'#f4f3f0',emissiveIntensity:.12}),gl=std({color:'#202428',roughness:.05,metalness:.2,transparent:true,opacity:.55}),blk=std({color:'#141416',roughness:.4}),chr=std({color:'#d6d8db',metalness:.85,roughness:.2});
  // meuble TV
@@ -562,7 +563,7 @@ sheet(13.12,1.35,.15,.36,lines);sheet(13.12,1.05,.17,.14,(g,w,h)=>{g.fillStyle='
  mesh(new THREE.CylinderGeometry(.05,.04,.1,14),std({color:'#e0a0a8',roughness:.7}),-.7,.47,.08);for(let k=0;k<6;k++){const l=mesh(new THREE.SphereGeometry(.05,8,6),std({color:'#3a5a2a',roughness:.7}),-.7+Math.cos(k)*.04,.56,.08+Math.sin(k)*.04,false);l.scale.set(1,.4,.6);}
  ROOT=R;
  // lampe ronde au sol derrière la TV (Iris)
- mesh(new THREE.SphereGeometry(.09,20,14),std({color:'#fff4e0',emissive:'#ffb860',emissiveIntensity:.6}),19.62,.09,.55,false);
+ mesh(new THREE.SphereGeometry(.09,20,14),irisTvM,19.62,.09,.55,false);
  // bois flotté avec corde, fleurs séchées dans deux vases
  {const c=new THREE.CatmullRomCurve3([[19.55,0,.95],[19.6,.4,.9],[19.66,.8,.97],[19.7,1.15,.9]].map(p=>new THREE.Vector3(...p)));mesh(new THREE.TubeGeometry(c,20,.018,6),std({color:'#8a7a62',roughness:.9}),0,0,0);
   mesh(new THREE.TorusGeometry(.03,.004,5,12),std({color:'#d8cdb0'}),19.63,.75,.94,false);}
@@ -710,6 +711,7 @@ function addK(ent,lx,ly,lz,i,d,hs,mats,em){const p=new THREE.PointLight(0xffb36b
 addK('switch.lustre',12.1,PBELL-.2,2.76,2.6,9,[0,1,2,3,4].flatMap(i=>[[12.85-i*.37,PBELL-.13,2.76,.7,.45]]),bellM,[.3,.8]);
 addK('switch.spots',11.45,1.9,.8,1.8,6,[[11.0,2.03,.7,.5,.6],[11.9,2.03,.7,.5,.6]],[spotM],[.3,.9]);
 for(const [id,ent,name,[x,z]] of D.dev){if(ent.startsWith('cover'))continue;if(id==='lustre'||id==='spots')continue;const ceil=id==='lustre'||id==='spots';addLight(ent,x,ceil?1.15:.7,z,ceil?3.2:2.0,ceil?10:8,false);}
+{const L=LIGHTS.find(l=>l.ent==='light.sejour_iris_tv');if(L){L.mats.push(irisTvM);L.em=[.15,.9];}}
 // état et lien Home Assistant
 const NP='light.chambre_nora_plafond',NL='light.chambre_a_coucher_chambre_a_coucher';
 const st={D:false,T:false};let dayManual=null;
