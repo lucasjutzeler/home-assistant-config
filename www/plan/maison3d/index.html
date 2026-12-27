@@ -498,13 +498,13 @@ sheet(13.12,1.35,.15,.36,lines);sheet(13.12,1.05,.17,.14,(g,w,h)=>{g.fillStyle='
   (g)=>{g.fillRect(70,110,110,50);for(const x of [76,96,150,168])g.fillRect(x,150,10,62);g.fillRect(170,70,16,50);g.beginPath();g.ellipse(194,72,22,14,0,0,7);g.fill();g.fillRect(150,40,80,6);for(const x of [150,170,210,228])g.fillRect(x,22,5,24);},
   (g)=>{g.beginPath();g.moveTo(128,150);g.quadraticCurveTo(60,60,10,90);g.quadraticCurveTo(70,120,110,170);g.lineTo(146,170);g.quadraticCurveTo(186,120,246,90);g.quadraticCurveTo(196,60,128,150);g.fill();g.beginPath();g.arc(128,135,14,0,7);g.fill();g.fillRect(118,165,20,40);}];
  anim.forEach((f,i)=>{const t=ctex(256,256,(g,w,h)=>{g.fillStyle='#c9a16e';g.fillRect(0,0,w,h);for(let k=0;k<12;k++){g.fillStyle=`rgba(${120+rnd()*40|0},80,40,.18)`;g.fillRect(0,rnd()*h,w,3+rnd()*6);}g.fillStyle='#111';f(g);});
-  const x=15.12+i*.33;box(x,1.5,.35,x+.26,1.76,.37,[side0(),side0(),side0(),side0(),std({map:t,roughness:.8}),side0()],false);});
+  const x=14.815+i*.33;box(x,1.5,.35,x+.26,1.76,.37,[side0(),side0(),side0(),side0(),std({map:t,roughness:.8}),side0()],false);});
  function side0(){return std({color:'#a07a4e',roughness:.8});}
  // fauteuil Voltaire : haut dossier incliné arrondi en haut, accoudoirs rembourrés sur bras courbes, pieds avant galbés, bois noyer foncé, tissu doré-brun à petits losanges
  const fT=ctex(256,256,(g,w,h)=>{g.fillStyle='#6e5030';g.fillRect(0,0,w,h);g.strokeStyle='rgba(190,160,100,.6)';g.lineWidth=2.2;for(let i=-256;i<512;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+256,256);g.moveTo(i+256,0);g.lineTo(i,256);g.stroke();}
   g.fillStyle='rgba(60,40,20,.35)';for(let y=8;y<h;y+=16)for(let x=(y/16%2)*8;x<w;x+=16){g.beginPath();g.arc(x,y,2.4,0,7);g.fill();}},true);fT.repeat.set(2,2);
  const W=std({color:'#4a2c18',roughness:.45}),Fb=std({map:fT,roughness:.95,emissive:'#ffffff',emissiveMap:fT,emissiveIntensity:.05});
- const G=new THREE.Group();G.position.set(15.72,0,.78);G.rotation.y=-.55;ROOT.add(G);const R=ROOT;ROOT=G;
+ const G=new THREE.Group();G.position.set(15.5,0,1.4);G.rotation.y=-1.25;ROOT.add(G);const R=ROOT;ROOT=G;
  const tube=(pts,r,m=W)=>mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),28,r,10),m,0,0,0);
  for(const s of [-1,1]){tube([[s*.25,.4,.22],[s*.26,.28,.27],[s*.24,.14,.25],[s*.25,.05,.27],[s*.27,0,.31]],.022);
   tube([[s*.23,.4,-.2],[s*.24,.25,-.26],[s*.25,.1,-.31],[s*.26,0,-.35]],.02);
