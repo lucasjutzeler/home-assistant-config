@@ -548,7 +548,7 @@ function chair(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotatio
  for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const t=new THREE.Vector3(sx*.15,.4,sz*.13),bt=new THREE.Vector3(sx*.22,0,sz*.21),d=t.clone().sub(bt),Lg=d.length();
   const l=mesh(new THREE.CylinderGeometry(.012,.009,Lg,8),legM,(t.x+bt.x)/2,(t.y+bt.y)/2,(t.z+bt.z)/2);l.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());}
  box(-.16,.39,-.14,.16,.405,.14,legM,false);ROOT=R;}
-chair(11.6,TZ0+.12,0);chair(12.6,TZ0+.12,0);chair(11.6,TZ1-.12,Math.PI);chair(12.6,TZ1-.12,Math.PI);
+chair(TX1-.12,(TZ0+TZ1)/2,-Math.PI/2);chair(11.6,TZ0+.12,0);chair(12.6,TZ0+.12,0);chair(11.6,TZ1-.12,Math.PI);chair(12.6,TZ1-.12,Math.PI);
 {const g=new THREE.Group();g.position.set(11.08,0,2.75);g.rotation.y=Math.PI/2;ROOT.add(g);const R=ROOT;ROOT=g;
  const hW=std({color:'#dba468',roughness:.42,metalness:.05,emissive:'#7a5028',emissiveIntensity:.25}),dk=std({color:'#9a7650',roughness:.8}),sc=std({color:'#151515',roughness:.4}),st=std({color:'#c9ccd0',metalness:.8,roughness:.25});
  const a1=Math.atan2(.37,.95),L1=Math.hypot(.37,.95),a2=Math.atan2(.355,.5),L2=Math.hypot(.355,.5);
