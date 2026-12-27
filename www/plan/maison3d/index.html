@@ -564,7 +564,7 @@ const irisTvM=std({color:'#fff4e0',emissive:'#ffb860',emissiveIntensity:.6});
  {const fl=std({color:'#f4f2ec',roughness:.6});for(let k=0;k<10;k++){const a=k/10*Math.PI*2;const p=mesh(new THREE.BoxGeometry(.03,.004,.009),fl,-.46+Math.cos(a)*.018,.155,.08+Math.sin(a)*.018,false);p.rotation.y=-a;}mesh(new THREE.SphereGeometry(.008,8,6),std({color:'#e8d27a'}),-.46,.158,.08,false);}
  mesh(new THREE.CylinderGeometry(.03,.025,.08,14),std({color:'#6a6e72'}),-.46,.11,.08);mesh(new THREE.SphereGeometry(.035,14,10),blk,-.36,.105,.05);
  {const e=new THREE.Group();e.position.set(-.55,.07,.06);G.add(e);const em=std({color:'#2a2a2c',roughness:.6});const b=new THREE.Mesh(new THREE.SphereGeometry(.045,12,8),em);b.scale.set(1.3,.8,.8);b.position.y=.045;e.add(b);const h=new THREE.Mesh(new THREE.SphereGeometry(.028,10,8),em);h.position.set(-.06,.06,0);e.add(h);}
- box(-.2,.212,-.05,-.04,.25,.12,Wh,false);box(.02,.212,-.05,.16,.24,.1,Wh,false);gwLed=mesh(new THREE.SphereGeometry(.006,8,6),gwLedM,-.12,.231,.122,false);mdLed=mesh(new THREE.SphereGeometry(.006,8,6),mdLedM,.09,.226,.102,false);box(.55,.212,-.08,.75,.25,.08,blk,false);ipLed=mesh(new THREE.SphereGeometry(.006,8,6),ipLedM,.7,.231,.082,false);box(.84,.08,-.06,1.08,.16,.13,std({color:'#141416',roughness:.5}),false);for(const [x,z,r] of [[.85,-.05,.2],[.95,.02,-.15],[1.03,-.08,.1]]){const m=mesh(new THREE.BoxGeometry(.045,.018,.17),blk,x,.221,z,false);m.rotation.y=r;}box(.2,.08,-.1,.36,.2,.08,Wh,false);
+ box(-.2,.212,-.05,-.04,.25,.12,Wh,false);box(.02,.212,-.05,.16,.24,.1,Wh,false);gwLed=mesh(new THREE.SphereGeometry(.006,8,6),gwLedM,-.12,.231,.122,false);mdLed=mesh(new THREE.SphereGeometry(.006,8,6),mdLedM,.09,.226,.102,false);box(.55,.212,-.08,.75,.25,.08,blk,false);{const cc=mesh(new THREE.CylinderGeometry(.03,.03,.014,24),std({color:'#1a1a1c',roughness:.4}),1.07,.56,-.045,false);cc.rotation.z=Math.PI/2;ipLed=mesh(new THREE.SphereGeometry(.005,8,6),ipLedM,1.078,.56,-.02,false);}box(.84,.08,-.06,1.08,.16,.13,std({color:'#141416',roughness:.5}),false);for(const [x,z,r] of [[.85,-.05,.2],[.95,.02,-.15],[1.03,-.08,.1]]){const m=mesh(new THREE.BoxGeometry(.045,.018,.17),blk,x,.221,z,false);m.rotation.y=r;}box(.2,.08,-.1,.36,.2,.08,Wh,false);
  // TV et pied en V chromé, centrée sur le meuble
  {const tc=.27;for(const s of [-1,1]){const f=mesh(new THREE.BoxGeometry(.45,.012,.03),chr,tc+s*.52,.43,.02,false);f.rotation.y=s*.5;}
  box(tc-.785,.47,-.03,tc+.785,1.32,.0,blk);box(tc-.77,.485,.0,tc+.77,1.305,.004,tvScrM,false);}
@@ -819,12 +819,12 @@ function bulle(cx,cy,lines){let b=document.getElementById('bulleNet');if(!b){b=d
 function gwBulle(cx,cy){const n=netInfo();if(!n.known){bulle(cx,cy,['Gateway UniFi','Pas reliée à Home Assistant ici']);return;}
  const j=n.up?Math.floor((Date.now()-Date.parse(n.up))/864e5):null;bulle(cx,cy,['Gateway UniFi',n.net?`Internet OK · ${n.lat} ms`:'Internet coupé',`${n.cl} appareils connectés`,...(isNaN(n.cpu)?[]:[`Processeur ${n.cpu.toFixed(0)} °C`]),...(j!==null&&j>=0?[`Allumée depuis ${j} jour${j>1?'s':''}`]:[])]);}
 function mdBulle(cx,cy){const n=netInfo();bulle(cx,cy,['Modem',!n.known?'Pas relié à Home Assistant ici':n.net?'Ligne Internet active':'Ligne Internet coupée']);}
-// box IPTV (media_player.salon) : LED allumée quand elle marche, ce qui passe au toucher
+// Chromecast Ultra (media_player.salon), branché derrière la TV : LED allumée quand elle marche, ce qui passe au toucher
 const IPTV='media_player.salon';
 function ipLeds(){const h=hass(),x=h?.states[IPTV];if(!x){ipLedM.emissiveIntensity=0;return;}const on=!['off','standby','unavailable','unknown'].includes(x.state);ipLedM.emissive.set(on?'#4aa0ff':'#ff3030');ipLedM.emissiveIntensity=on?1.4:.6;need=true;}
-function ipBulle(cx,cy){const h=hass(),x=h?.states[IPTV];if(!x){bulle(cx,cy,['Box TV','Pas reliée à Home Assistant ici']);return;}
- const a=x.attributes||{},E={off:'Éteinte',standby:'En veille',idle:'Allumée',on:'Allumée',playing:'En lecture',paused:'En pause',buffering:'Chargement',unavailable:'Indisponible',unknown:'Inconnu'};
- const quoi=[a.media_title,a.media_series_title,a.app_name||a.source].filter(Boolean);bulle(cx,cy,[a.friendly_name||'Box TV',E[x.state]||x.state,...quoi.slice(0,2).map(String)]);}
+function ipBulle(cx,cy){const h=hass(),x=h?.states[IPTV];if(!x){bulle(cx,cy,['Chromecast','Pas relié à Home Assistant ici']);return;}
+ const a=x.attributes||{},E={off:'Éteint',standby:'En veille',idle:'Allumé',on:'Allumé',playing:'En lecture',paused:'En pause',buffering:'Chargement',unavailable:'Indisponible',unknown:'Inconnu'};
+ const quoi=[a.media_title,a.media_series_title,a.app_name||a.source].filter(Boolean);bulle(cx,cy,['Chromecast',E[x.state]||x.state,...quoi.slice(0,2).map(String)]);}
 const wp=o=>{o.updateWorldMatrix(true,false);return o.getWorldPosition(new THREE.Vector3());};
 function TAPS(){return [...LIGHTS.map(L=>[L.objs[0].position,()=>toggle([L.ent])]),...(gwLed?[[wp(gwLed),(x,y)=>gwBulle(x,y)],[wp(mdLed),(x,y)=>mdBulle(x,y)],[wp(ipLed),(x,y)=>ipBulle(x,y)]]:[])];}
 setInterval(()=>{if(drawClock())need=true;},1000);
