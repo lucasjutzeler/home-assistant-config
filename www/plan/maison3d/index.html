@@ -551,17 +551,18 @@ const irisTvM=std({color:'#fff4e0',emissive:'#ffb860',emissiveIntensity:.6});
 {const Wh=std({color:'#f4f3f0',roughness:.35,emissive:'#f4f3f0',emissiveIntensity:.12}),gl=std({color:'#202428',roughness:.05,metalness:.2,transparent:true,opacity:.55}),blk=std({color:'#141416',roughness:.4}),chr=std({color:'#d6d8db',metalness:.85,roughness:.2});
  // meuble TV
  const G=new THREE.Group();G.position.set(18.55,0,.77);G.rotation.y=-.245;ROOT.add(G);const R=ROOT;ROOT=G;
- box(-.86,0,-.245,1.29,.62,-.215,std({color:'#5f6267',roughness:.75,emissive:'#4a4d51',emissiveIntensity:.55}));
- box(-.8,.38,-.21,1.23,.42,.21,Wh);box(-.4,.03,-.21,1.23,.08,.21,Wh);box(1.2,.08,-.21,1.23,.38,.21,Wh);box(.4,.08,-.2,.43,.38,.2,Wh);
- box(-.4,.2,-.2,1.2,.212,.19,gl,false);
- rbox(-.8,.03,-.21,-.4,.36,.21,.05,Wh);box(-.76,.07,-.215,-.44,.33,.2,std({color:'#d9d7d2',roughness:.6}),false);
- mesh(new THREE.CylinderGeometry(.03,.025,.08,14),std({color:'#6a6e72'}),-.6,.11,.08);mesh(new THREE.SphereGeometry(.035,14,10),blk,-.5,.105,.05);
- {const e=new THREE.Group();e.position.set(-.69,.07,.06);G.add(e);const em=std({color:'#2a2a2c',roughness:.6});const b=new THREE.Mesh(new THREE.SphereGeometry(.045,12,8),em);b.scale.set(1.3,.8,.8);b.position.y=.045;e.add(b);const h=new THREE.Mesh(new THREE.SphereGeometry(.028,10,8),em);h.position.set(-.06,.06,0);e.add(h);}
- box(-.3,.212,-.05,-.12,.25,.12,Wh,false);box(-.05,.212,-.05,.1,.24,.1,Wh,false);box(.3,.212,-.08,.5,.25,.08,blk,false);box(.2,.08,-.1,.36,.2,.08,Wh,false);
- // TV et pied en V chromé
- for(const s of [-1,1]){const f=mesh(new THREE.BoxGeometry(.4,.012,.03),chr,s*.42,.43,.02,false);f.rotation.y=s*.5;}
- box(-.615,.47,-.03,.615,1.18,.0,blk);box(-.6,.485,.0,.6,1.165,.004,std({color:'#050506',roughness:.08,metalness:.3}),false);
- mesh(new THREE.CylinderGeometry(.05,.04,.1,14),std({color:'#e0a0a8',roughness:.7}),-.7,.47,.08);for(let k=0;k<6;k++){const l=mesh(new THREE.SphereGeometry(.05,8,6),std({color:'#3a5a2a',roughness:.7}),-.7+Math.cos(k)*.04,.56,.08+Math.sin(k)*.04,false);l.scale.set(1,.4,.6);}
+ const anth=std({color:'#5f6267',roughness:.75,emissive:'#4a4d51',emissiveIntensity:.55});
+ box(-.72,0,-.245,1.17,.62,-.215,anth);box(1.17,0,-.245,1.2,.62,.23,anth);
+ box(-.66,.38,-.21,1.17,.42,.21,Wh);box(-.26,.03,-.21,1.17,.08,.21,Wh);box(.4,.08,-.2,.43,.38,.2,Wh);
+ box(-.26,.2,-.2,1.17,.212,.19,gl,false);
+ rbox(-.66,.03,-.21,-.26,.36,.21,.05,Wh);box(-.62,.07,-.215,-.3,.33,.2,std({color:'#d9d7d2',roughness:.6}),false);
+ mesh(new THREE.CylinderGeometry(.03,.025,.08,14),std({color:'#6a6e72'}),-.46,.11,.08);mesh(new THREE.SphereGeometry(.035,14,10),blk,-.36,.105,.05);
+ {const e=new THREE.Group();e.position.set(-.55,.07,.06);G.add(e);const em=std({color:'#2a2a2c',roughness:.6});const b=new THREE.Mesh(new THREE.SphereGeometry(.045,12,8),em);b.scale.set(1.3,.8,.8);b.position.y=.045;e.add(b);const h=new THREE.Mesh(new THREE.SphereGeometry(.028,10,8),em);h.position.set(-.06,.06,0);e.add(h);}
+ box(-.2,.212,-.05,-.04,.25,.12,Wh,false);box(.02,.212,-.05,.16,.24,.1,Wh,false);box(.55,.212,-.08,.75,.25,.08,blk,false);box(.2,.08,-.1,.36,.2,.08,Wh,false);
+ // TV et pied en V chromé, centrée sur le meuble
+ {const tc=.27;for(const s of [-1,1]){const f=mesh(new THREE.BoxGeometry(.45,.012,.03),chr,tc+s*.52,.43,.02,false);f.rotation.y=s*.5;}
+ box(tc-.785,.47,-.03,tc+.785,1.32,.0,blk);box(tc-.77,.485,.0,tc+.77,1.305,.004,std({color:'#050506',roughness:.08,metalness:.3}),false);}
+ mesh(new THREE.CylinderGeometry(.05,.04,.1,14),std({color:'#e0a0a8',roughness:.7}),-.58,.47,.1);for(let k=0;k<6;k++){const l=mesh(new THREE.SphereGeometry(.05,8,6),std({color:'#3a5a2a',roughness:.7}),-.58+Math.cos(k)*.04,.56,.1+Math.sin(k)*.04,false);l.scale.set(1,.4,.6);}
  ROOT=R;
  // lampe ronde au sol derrière la TV (Iris)
  {const g=new THREE.Group();g.position.set(19.6,0,.57);g.rotation.y=Math.PI*.75;ROOT.add(g);
