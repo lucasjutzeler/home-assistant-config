@@ -547,6 +547,7 @@ sheet(13.12,1.35,.15,.36,lines);sheet(13.12,1.05,.17,.14,(g,w,h)=>{g.fillStyle='
   const cu=mesh(cg,std({color:'#c9c3b8',roughness:.95,side:THREE.DoubleSide,emissive:'#c9c3b8',emissiveIntensity:.12}),fx0-.08,1.1,.42,false);}
 }
 const tvScrM=std({color:'#050506',roughness:.08,metalness:.3,emissive:'#5a7fc0',emissiveIntensity:0});
+const gwLedM=std({color:'#ffffff',emissive:'#9ab8ff',emissiveIntensity:1.4}),mdLedM=std({color:'#ffffff',emissive:'#3ad06a',emissiveIntensity:1.4});let gwLed,mdLed;
 const irisTvM=std({color:'#fff4e0',emissive:'#ffb860',emissiveIntensity:.6});
 // ---- coin TV du salon : meuble blanc en biais, TV sur pied métal, lampe ronde, muret avec tablette, radiateur, fleurs séchées, plafond en pente, lucarne ----
 {const Wh=std({color:'#f4f3f0',roughness:.35,emissive:'#f4f3f0',emissiveIntensity:.12}),gl=std({color:'#202428',roughness:.05,metalness:.2,transparent:true,opacity:.55}),blk=std({color:'#141416',roughness:.4}),chr=std({color:'#d6d8db',metalness:.85,roughness:.2});
@@ -563,7 +564,7 @@ const irisTvM=std({color:'#fff4e0',emissive:'#ffb860',emissiveIntensity:.6});
  {const fl=std({color:'#f4f2ec',roughness:.6});for(let k=0;k<10;k++){const a=k/10*Math.PI*2;const p=mesh(new THREE.BoxGeometry(.03,.004,.009),fl,-.46+Math.cos(a)*.018,.155,.08+Math.sin(a)*.018,false);p.rotation.y=-a;}mesh(new THREE.SphereGeometry(.008,8,6),std({color:'#e8d27a'}),-.46,.158,.08,false);}
  mesh(new THREE.CylinderGeometry(.03,.025,.08,14),std({color:'#6a6e72'}),-.46,.11,.08);mesh(new THREE.SphereGeometry(.035,14,10),blk,-.36,.105,.05);
  {const e=new THREE.Group();e.position.set(-.55,.07,.06);G.add(e);const em=std({color:'#2a2a2c',roughness:.6});const b=new THREE.Mesh(new THREE.SphereGeometry(.045,12,8),em);b.scale.set(1.3,.8,.8);b.position.y=.045;e.add(b);const h=new THREE.Mesh(new THREE.SphereGeometry(.028,10,8),em);h.position.set(-.06,.06,0);e.add(h);}
- box(-.2,.212,-.05,-.04,.25,.12,Wh,false);box(.02,.212,-.05,.16,.24,.1,Wh,false);box(.55,.212,-.08,.75,.25,.08,blk,false);box(.84,.08,-.06,1.08,.16,.13,std({color:'#141416',roughness:.5}),false);for(const [x,z,r] of [[.85,-.05,.2],[.95,.02,-.15],[1.03,-.08,.1]]){const m=mesh(new THREE.BoxGeometry(.045,.018,.17),blk,x,.221,z,false);m.rotation.y=r;}box(.2,.08,-.1,.36,.2,.08,Wh,false);
+ box(-.2,.212,-.05,-.04,.25,.12,Wh,false);box(.02,.212,-.05,.16,.24,.1,Wh,false);gwLed=mesh(new THREE.SphereGeometry(.006,8,6),gwLedM,-.12,.231,.122,false);mdLed=mesh(new THREE.SphereGeometry(.006,8,6),mdLedM,.09,.226,.102,false);box(.55,.212,-.08,.75,.25,.08,blk,false);box(.84,.08,-.06,1.08,.16,.13,std({color:'#141416',roughness:.5}),false);for(const [x,z,r] of [[.85,-.05,.2],[.95,.02,-.15],[1.03,-.08,.1]]){const m=mesh(new THREE.BoxGeometry(.045,.018,.17),blk,x,.221,z,false);m.rotation.y=r;}box(.2,.08,-.1,.36,.2,.08,Wh,false);
  // TV et pied en V chromé, centrée sur le meuble
  {const tc=.27;for(const s of [-1,1]){const f=mesh(new THREE.BoxGeometry(.45,.012,.03),chr,tc+s*.52,.43,.02,false);f.rotation.y=s*.5;}
  box(tc-.785,.47,-.03,tc+.785,1.32,.0,blk);box(tc-.77,.485,.0,tc+.77,1.305,.004,tvScrM,false);}
@@ -758,7 +759,7 @@ function sync(){const h=hass();if(!h)return;let ch=false;
  for(const L of LIGHTS){const s=h.states[L.ent]?.state;const v=L.ent.startsWith('media_player.')?!!s&&!['off','standby','unavailable','unknown'].includes(s):s==='on';if(L.on!==v){L.on=v;ch=true;}}
  {const x=h.states['light.sejour_iris_tv'],rgb=x?.attributes?.rgb_color,k=rgb?rgb.join(','):'';if(k!==irisKey){irisKey=k;const col=rgb?new THREE.Color(`rgb(${rgb[0]},${rgb[1]},${rgb[2]})`):new THREE.Color('#ffb860');irisTvM.emissive.copy(col);const L=LIGHTS.find(l=>l.ent==='light.sejour_iris_tv');if(L)L.objs.forEach(o=>{if(o.color)o.color.copy(col);});ch=true;}}
  const d=dayManual??(h.states['sun.sun']?.state==='above_horizon');if(st.D!==d){st.D=d;ch=true;}
- if(ch)apply();else icons();}
+ netLeds();if(ch)apply();else icons();}
 // icônes du tableau (plafonnier rotin, lampe tressée) avec anneau de luminosité
 const RING=(on,b)=>{const c=2*Math.PI*23;return `<svg class="ring" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="23" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/><circle cx="25" cy="25" r="23" fill="none" stroke="#ffc95c" stroke-width="2" stroke-linecap="round" stroke-dasharray="${c*b} ${c}" stroke-opacity="${on?1:0}" transform="rotate(-90 25 25)"/></svg>`;};
 function plafSVG(on){const bois=on?'#d9a970':'#8a96a3',abat=on?'#ffd980':'#8a96a3';return `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><mask id="rotin-3d" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><path d="M22 16Q25 30 38 45M17 17Q18.5 31 30.5 45M12.5 19Q12.5 33 23 45M8 23Q7 35 15.5 45M27 16Q32 28 45 41M32 17.5Q37 26 46 34" stroke="#000" stroke-width="1.5" stroke-opacity=".75" fill="none"/></mask></defs><path d="M18 1.5H30L25.5 8.5H22.5Z" fill="${bois}" stroke="${bois}" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 8V16" stroke="${bois}" stroke-width="1.8" fill="none"/><path mask="url(#rotin-3d)" d="M3 43Q3 15 24 15Q45 15 45 43Z" fill="${abat}"/><path d="M9 25Q24 28 39 25M4.5 34.5Q24 38 43.5 34.5" stroke="${abat}" stroke-width="1.8" fill="none"/><path d="M3 43.5H45" stroke="${bois}" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>`;}
@@ -807,8 +808,19 @@ if(IS_GRAND){const b=document.createElement('button');b.id='bX';b.setAttribute('
 // une tape sur une lampe : allume ou éteint la vraie lampe (zone large pour le doigt)
 function tapAt(cx,cy){const R=cv.getBoundingClientRect(),v=new THREE.Vector3();let best=null,bd=46;
  for(const [pos,act] of TAPS()){v.copy(pos).project(cam);if(v.z>1)continue;const sx=R.left+(v.x+1)/2*R.width,sy=R.top+(1-v.y)/2*R.height,d=Math.hypot(sx-cx,sy-cy);if(d<bd){bd=d;best=act;}}
- if(best)best();}
-function TAPS(){return LIGHTS.map(L=>[L.objs[0].position,()=>toggle([L.ent])]);}
+ if(best)best(cx,cy);}
+// gateway UniFi « mcy » et modem : LED d'état, et une étiquette au toucher
+const NET={gw:'sensor.mcy_etat',lat:['sensor.mcy_latence_cloudflare_wan','sensor.mcy_latence_google_wan','sensor.mcy_latence_microsoft_wan'],cl:['sensor.mcy_admin_clients_2','sensor.mcy_cctc_clients_2','sensor.mcy_guest_clients_2','sensor.mcy_iot_clients_2','sensor.mcy_clients'],cpu:'sensor.mcy_temperature_cpu',up:'sensor.mcy_temps_de_fonctionnement'};
+function netInfo(){const h=hass(),g=e=>h?.states[e]?.state;const lat=NET.lat.map(e=>parseFloat(g(e))).filter(v=>!isNaN(v));
+ return {known:!!h&&!!h.states[NET.gw],gwOk:g(NET.gw)==='connected',net:lat.length>0,lat:lat.length?Math.min(...lat):null,cl:NET.cl.reduce((s,e)=>s+(parseInt(g(e))||0),0),cpu:parseFloat(g(NET.cpu)),up:g(NET.up)};}
+function netLeds(){const n=netInfo();if(!n.known)return;gwLedM.emissive.set(n.gwOk?(n.net?'#9ab8ff':'#ffb020'):'#ff3030');mdLedM.emissive.set(n.net?'#3ad06a':'#ff3030');need=true;}
+function bulle(cx,cy,lines){let b=document.getElementById('bulleNet');if(!b){b=document.createElement('div');b.id='bulleNet';b.style.cssText='position:fixed;z-index:20;pointer-events:none;background:rgba(20,22,28,.88);color:#f2f2f2;font:13px/1.45 system-ui,sans-serif;padding:8px 11px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.35);max-width:230px';document.body.appendChild(b);}
+ b.replaceChildren(...lines.map((t,i)=>{const d=document.createElement('div');d.textContent=t;if(i===0)d.style.fontWeight='600';return d;}));b.style.left=Math.min(cx+12,innerWidth-240)+'px';b.style.top=Math.max(cy-70,8)+'px';b.style.display='block';clearTimeout(bulle.t);bulle.t=setTimeout(()=>b.style.display='none',5000);}
+function gwBulle(cx,cy){const n=netInfo();if(!n.known){bulle(cx,cy,['Gateway UniFi','Pas reliée à Home Assistant ici']);return;}
+ const j=n.up?Math.floor((Date.now()-Date.parse(n.up))/864e5):null;bulle(cx,cy,['Gateway UniFi',n.net?`Internet OK · ${n.lat} ms`:'Internet coupé',`${n.cl} appareils connectés`,...(isNaN(n.cpu)?[]:[`Processeur ${n.cpu.toFixed(0)} °C`]),...(j!==null&&j>=0?[`Allumée depuis ${j} jour${j>1?'s':''}`]:[])]);}
+function mdBulle(cx,cy){const n=netInfo();bulle(cx,cy,['Modem',!n.known?'Pas relié à Home Assistant ici':n.net?'Ligne Internet active':'Ligne Internet coupée']);}
+const wp=o=>{o.updateWorldMatrix(true,false);return o.getWorldPosition(new THREE.Vector3());};
+function TAPS(){return [...LIGHTS.map(L=>[L.objs[0].position,()=>toggle([L.ent])]),...(gwLed?[[wp(gwLed),(x,y)=>gwBulle(x,y)],[wp(mdLed),(x,y)=>mdBulle(x,y)]]:[])];}
 setInterval(()=>{if(drawClock())need=true;},1000);
 setInterval(sync,1000);apply();sync();document.getElementById('load').remove();
 (function loop(){requestAnimationFrame(loop);const moved=ctl.update();if(moved||need||st.T){wallsFor(cam);r.render(S,cam);need=false;}})();
