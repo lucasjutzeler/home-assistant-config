@@ -706,18 +706,20 @@ const sun=new THREE.DirectionalLight(0xfff2e0,2.2);sun.position.set(4,14,-8);sun
 const GT=ctex(256,256,(g)=>{const gr=g.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,'rgba(255,220,160,1)');gr.addColorStop(.3,'rgba(255,170,90,.35)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,256,256);});
 function halo(x,y,z,s,o){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GT,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:o}));sp.position.set(x,y,z);sp.scale.set(s,s,1);S.add(sp);return sp;}
 const LIGHTS=[]; // {ent, objs:[light, halos], mats}
-function addLight(ent,x,y,z,i,d,shadow,extra){const p=new THREE.PointLight(0xffb36b,i,d,2);p.position.set(x,y,z);if(shadow){p.castShadow=true;p.shadow.mapSize.set(512,512);p.shadow.bias=-.002;p.shadow.radius=5;}S.add(p);
+// puissance des lampes la nuit (1 = d'origine)
+const LUX=2.4;
+function addLight(ent,x,y,z,i,d,shadow,extra){const p=new THREE.PointLight(0xffb36b,i*LUX,d*1.3,2);p.position.set(x,y,z);if(shadow){p.castShadow=true;p.shadow.mapSize.set(512,512);p.shadow.bias=-.002;p.shadow.radius=5;}S.add(p);
  const hs=[halo(x,y,z,1.6,.5),halo(x,y,z,.6,.8)];LIGHTS.push({ent,on:true,objs:[p,...hs],mats:extra||[]});}
 const nw=(x,z)=>[6.65*K+x*K,.6*K+z*K];
 // lumières de Nora : mêmes réglages que la page Nora 3D (mises à l'échelle de la maquette)
 const K2=K*K;
-function addNora(ent,lx,ly,lz,i,d,hs,mats,em){const [x,z]=nw(lx,lz);const p=new THREE.PointLight(0xffb36b,i*K2,d*K,2);p.position.set(x,ly*K,z);p.castShadow=true;p.shadow.mapSize.set(512,512);p.shadow.bias=-.002;p.shadow.radius=5;S.add(p);
+function addNora(ent,lx,ly,lz,i,d,hs,mats,em){const [x,z]=nw(lx,lz);const p=new THREE.PointLight(0xffb36b,i*K2*LUX,d*K*1.3,2);p.position.set(x,ly*K,z);p.castShadow=true;p.shadow.mapSize.set(512,512);p.shadow.bias=-.002;p.shadow.radius=5;S.add(p);
  const H2=hs.map(([dy,s,o])=>halo(x,(ly+dy)*K,z,s*K,o));LIGHTS.push({ent,on:true,objs:[p,...H2],mats,em});}
 addNora('light.chambre_a_coucher_chambre_a_coucher',LX,.45,LZ,1.7,7,[[-.05,1.1,.55],[-.1,.45,.8]],[lampM],[.25,.55]);
 addNora('light.chambre_nora_plafond',PX,PY-.12,PZ,2.0,9,[[.07,1.3,.45],[.02,.5,.7]],[pendM],[.15,.35]);
 const moon=new THREE.DirectionalLight(0x7f9cd8,.35);moon.position.set(6.65*K+.6*K,3*K,.6*K-4*K);moon.target.position.set(6.65*K+.7*K,0,.6*K+1.2*K);S.add(moon.target);S.add(moon);
 // cuisine : suspension 5 cloches et 2 spots de la fenêtre
-function addK(ent,lx,ly,lz,i,d,hs,mats,em){const p=new THREE.PointLight(0xffb36b,i*K2,d*K,2);p.position.set(lx*K,ly*K,lz*K);p.castShadow=true;p.shadow.mapSize.set(512,512);p.shadow.bias=-.002;p.shadow.radius=5;S.add(p);
+function addK(ent,lx,ly,lz,i,d,hs,mats,em){const p=new THREE.PointLight(0xffb36b,i*K2*LUX,d*K*1.3,2);p.position.set(lx*K,ly*K,lz*K);p.castShadow=true;p.shadow.mapSize.set(512,512);p.shadow.bias=-.002;p.shadow.radius=5;S.add(p);
  const H2=hs.map(([x,y,z,s,o])=>halo(x*K,y*K,z*K,s*K,o));LIGHTS.push({ent,on:true,objs:[p,...H2],mats,em});}
 addK('switch.lustre',12.1,PBELL-.2,2.76,2.6,9,[0,1,2,3,4].flatMap(i=>[[12.85-i*.37,PBELL-.13,2.76,.7,.45]]),bellM,[.3,.8]);
 addK('switch.spots',11.45,1.9,.8,1.8,6,[[11.0,2.03,.7,.5,.6],[11.9,2.03,.7,.5,.6]],[spotM],[.3,.9]);
@@ -746,7 +748,7 @@ async function connectWS(){
  WS=o;}
 setTimeout(()=>{if(!hass())connectWS();},800);
 const LS=e=>LIGHTS.find(L=>L.ent===e);
-function apply(){const day=st.D;kSetEnv(day);betonM.emissiveIntensity=day?.1:.0;wallWarm.emissiveIntensity=day?.14:0;
+function apply(){const day=st.D;r.toneMappingExposure=day?1.15:1.45;kSetEnv(day);betonM.emissiveIntensity=day?.1:.0;wallWarm.emissiveIntensity=day?.14:0;
  hemi.color.set(day?0xdfe8ff:0x5a6a90);hemi.groundColor.set(day?0x6b5e50:0x15151a);hemi.intensity=day?1.1:.55;sun.visible=day;
  for(const L of LIGHTS){const on=L.on&&!day;L.objs.forEach(o=>o.visible=on);const em=L.em||[.25,.55];L.mats.forEach(m=>m.emissiveIntensity=L.on?(day?em[0]:em[1]):0);}
  moon.visible=!day;for(const g of [glassM,kGlass]){g.color.set(day?'#cfe0ea':'#1c2a44');g.emissiveIntensity=day?0:.6;}r.setClearColor(day?0x1a1c22:0x0b0d11,1);
