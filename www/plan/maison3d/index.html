@@ -546,6 +546,7 @@ sheet(13.12,1.35,.15,.36,lines);sheet(13.12,1.05,.17,.14,(g,w,h)=>{g.fillStyle='
   const cg=new THREE.PlaneGeometry(.34,2.14,24,8),P=cg.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i);P.setZ(i,Math.sin(x*48)*.025);}cg.computeVertexNormals();
   const cu=mesh(cg,std({color:'#c9c3b8',roughness:.95,side:THREE.DoubleSide,emissive:'#c9c3b8',emissiveIntensity:.12}),fx0-.08,1.1,.42,false);}
 }
+const tvScrM=std({color:'#050506',roughness:.08,metalness:.3,emissive:'#5a7fc0',emissiveIntensity:0});
 const irisTvM=std({color:'#fff4e0',emissive:'#ffb860',emissiveIntensity:.6});
 // ---- coin TV du salon : meuble blanc en biais, TV sur pied métal, lampe ronde, muret avec tablette, radiateur, fleurs séchées, plafond en pente, lucarne ----
 {const Wh=std({color:'#f4f3f0',roughness:.35,emissive:'#f4f3f0',emissiveIntensity:.12}),gl=std({color:'#202428',roughness:.05,metalness:.2,transparent:true,opacity:.55}),blk=std({color:'#141416',roughness:.4}),chr=std({color:'#d6d8db',metalness:.85,roughness:.2});
@@ -565,7 +566,7 @@ const irisTvM=std({color:'#fff4e0',emissive:'#ffb860',emissiveIntensity:.6});
  box(-.2,.212,-.05,-.04,.25,.12,Wh,false);box(.02,.212,-.05,.16,.24,.1,Wh,false);box(.55,.212,-.08,.75,.25,.08,blk,false);box(.84,.08,-.06,1.08,.16,.13,std({color:'#141416',roughness:.5}),false);for(const [x,z,r] of [[.85,-.05,.2],[.95,.02,-.15],[1.03,-.08,.1]]){const m=mesh(new THREE.BoxGeometry(.045,.018,.17),blk,x,.221,z,false);m.rotation.y=r;}box(.2,.08,-.1,.36,.2,.08,Wh,false);
  // TV et pied en V chromé, centrée sur le meuble
  {const tc=.27;for(const s of [-1,1]){const f=mesh(new THREE.BoxGeometry(.45,.012,.03),chr,tc+s*.52,.43,.02,false);f.rotation.y=s*.5;}
- box(tc-.785,.47,-.03,tc+.785,1.32,.0,blk);box(tc-.77,.485,.0,tc+.77,1.305,.004,std({color:'#050506',roughness:.08,metalness:.3}),false);}
+ box(tc-.785,.47,-.03,tc+.785,1.32,.0,blk);box(tc-.77,.485,.0,tc+.77,1.305,.004,tvScrM,false);}
  mesh(new THREE.CylinderGeometry(.05,.04,.1,14),std({color:'#e0a0a8',roughness:.7}),-.58,.47,.1);for(let k=0;k<6;k++){const l=mesh(new THREE.SphereGeometry(.05,8,6),std({color:'#3a5a2a',roughness:.7}),-.58+Math.cos(k)*.04,.56,.1+Math.sin(k)*.04,false);l.scale.set(1,.4,.6);}
  ROOT=R;
  // lampe ronde au sol derrière la TV (Iris)
@@ -721,6 +722,8 @@ addK('switch.lustre',12.1,PBELL-.2,2.76,2.6,9,[0,1,2,3,4].flatMap(i=>[[12.85-i*.
 addK('switch.spots',11.45,1.9,.8,1.8,6,[[11.0,2.03,.7,.5,.6],[11.9,2.03,.7,.5,.6]],[spotM],[.3,.9]);
 for(const [id,ent,name,[x,z]] of D.dev){if(ent.startsWith('cover'))continue;if(id==='lustre'||id==='spots')continue;const ceil=id==='lustre'||id==='spots';addLight(ent,x,ceil?1.15:.7,z,ceil?3.2:2.0,ceil?10:8,false);}
 {const L=LIGHTS.find(l=>l.ent==='light.sejour_iris_tv');if(L){L.mats.push(irisTvM);L.em=[.15,.9];}}
+// TV Samsung : l'écran s'allume avec la vraie TV, lueur bleutée la nuit
+{const TVE='media_player.tv_samsung_led65_ue60h7000';const p=new THREE.PointLight(0x8fb0ff,.6*K2,3.5*K,2);p.position.set(18.79*K,.95*K,1.15*K);S.add(p);LIGHTS.push({ent:TVE,on:false,objs:[p],mats:[tvScrM],em:[.35,.4]});}
 // état et lien Home Assistant
 const NP='light.chambre_nora_plafond',NL='light.chambre_a_coucher_chambre_a_coucher';
 const st={D:false,T:false};let dayManual=null;
@@ -752,7 +755,7 @@ function bri(e){const h=hass(),x=h&&h.states[e];if(!x)return LS(e).on?1:0;if(x.s
 function icons(){}
 let irisKey='';
 function sync(){const h=hass();if(!h)return;let ch=false;
- for(const L of LIGHTS){const v=h.states[L.ent]?.state==='on';if(L.on!==v){L.on=v;ch=true;}}
+ for(const L of LIGHTS){const s=h.states[L.ent]?.state;const v=L.ent.startsWith('media_player.')?!!s&&!['off','standby','unavailable','unknown'].includes(s):s==='on';if(L.on!==v){L.on=v;ch=true;}}
  {const x=h.states['light.sejour_iris_tv'],rgb=x?.attributes?.rgb_color,k=rgb?rgb.join(','):'';if(k!==irisKey){irisKey=k;const col=rgb?new THREE.Color(`rgb(${rgb[0]},${rgb[1]},${rgb[2]})`):new THREE.Color('#ffb860');irisTvM.emissive.copy(col);const L=LIGHTS.find(l=>l.ent==='light.sejour_iris_tv');if(L)L.objs.forEach(o=>{if(o.color)o.color.copy(col);});ch=true;}}
  const d=dayManual??(h.states['sun.sun']?.state==='above_horizon');if(st.D!==d){st.D=d;ch=true;}
  if(ch)apply();else icons();}
