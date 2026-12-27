@@ -476,7 +476,7 @@ sheet(13.12,1.35,.15,.36,lines);sheet(13.12,1.05,.17,.14,(g,w,h)=>{g.fillStyle='
  const fr=std({color:'#c7cacd',metalness:.6,roughness:.3});
  const fireT=ctex(256,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#2a2420');gr.addColorStop(.6,'#4a3c30');gr.addColorStop(1,'#8a7660');g.fillStyle=gr;g.fillRect(0,0,w,h);
   for(let k=0;k<200;k++){const v=150+rnd()*80|0;g.fillStyle=`rgba(${v},${v-20},${v-50},.5)`;g.beginPath();g.arc(rnd()*w,h*.65+rnd()*h*.35,2+rnd()*6,0,7);g.fill();}g.fillStyle='rgba(255,255,255,.07)';g.beginPath();g.moveTo(0,0);g.lineTo(w*.5,0);g.lineTo(0,h*.7);g.fill();});
- const gl=std({map:fireT,roughness:.08,metalness:.1,emissive:'#ffffff',emissiveMap:fireT,emissiveIntensity:.15});
+ const gl=std({color:'#0b0b0c',roughness:.06,metalness:.3});
  box(x1,.07,z0+ch,x1+.008,.95,z1-ch,blk,false);
  box(x1+.008,.42,z0+ch+.012,x1+.016,.88,z1-ch-.012,fr,false);box(x1+.016,.44,z0+ch+.026,x1+.018,.86,z1-ch-.026,[gl,gl,gl,gl,gl,gl],false);
  for(const s of [-1,1]){const zc=s<0?z0+ch/2:z1-ch/2,g=new THREE.Group();g.position.set(x1-ch/2+.004,0,zc);g.rotation.y=s<0?Math.PI/4:-Math.PI/4;ROOT.add(g);const R=ROOT;ROOT=g;
@@ -523,7 +523,7 @@ sheet(13.12,1.35,.15,.36,lines);sheet(13.12,1.05,.17,.14,(g,w,h)=>{g.fillStyle='
  ROOT=R;
  // porte-plantes en bois clair à trois plateaux blancs, orchidées
  {const lw=std({color:'#d9b98a',roughness:.6}),tw=std({color:'#f2f0ea',roughness:.5}),lf=std({color:'#2f4a2a',roughness:.6,side:THREE.DoubleSide});
-  const stand=(x,z,h,r)=>{for(let k=0;k<3;k++){const a=k*2.094+.3,l=mesh(new THREE.CylinderGeometry(.012,.014,h,8),lw,x+Math.cos(a)*r*.7,h/2,z+Math.sin(a)*r*.7);l.rotation.z=-Math.cos(a)*.06;l.rotation.x=Math.sin(a)*.06;}
+  const stand=(x,z,h,r)=>{for(let k=0;k<3;k++){const a=k*2.094+.3,l=mesh(new THREE.CylinderGeometry(.012,.014,h,8),lw,x+Math.cos(a)*r*.7,h/2,z+Math.sin(a)*r*.7);}
    for(let k=0;k<3;k++){const a=k*2.094+.3,b=a+2.094,ax=x+Math.cos(a)*r*.75,az=z+Math.sin(a)*r*.75,bx=x+Math.cos(b)*r*.75,bz=z+Math.sin(b)*r*.75;const L=Math.hypot(bx-ax,bz-az);const c=mesh(new THREE.BoxGeometry(L,.02,.02),lw,(ax+bx)/2,h*.35,(az+bz)/2,false);c.rotation.y=-Math.atan2(bz-az,bx-ax);}
    mesh(new THREE.CylinderGeometry(r,r*.96,.035,28),tw,x,h,z);};
   const orchid=(x,y,z,pc,br)=>{mesh(new THREE.CylinderGeometry(.065,.05,.12,20),std({color:pc,roughness:.7}),x,y+.06,z);
