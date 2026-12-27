@@ -33,7 +33,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 {
 const BASEURL=document.currentScript?.dataset.base||new URL('.',location.href).href;
 const D=await (await fetch('maison.json')).json();
-for(const w of D.walls){const xs=w.map(p=>p[0]/D.K),zs=w.map(p=>p[1]/D.K);if(Math.min(...xs)>13.4&&Math.max(...xs)<14.05&&Math.min(...zs)>.9&&Math.max(...zs)<1.5)w.forEach(p=>p[0]+=.1*D.K);}
+for(const w of D.walls){const xs=w.map(p=>p[0]/D.K),zs=w.map(p=>p[1]/D.K);if(Math.min(...xs)>13.4&&Math.max(...xs)<14.05&&Math.min(...zs)>.3&&Math.max(...zs)<1.5)w.forEach(p=>p[0]+=.1*D.K);}
 const K=D.K;
 const cv=document.getElementById('c');
 const r=new THREE.WebGLRenderer({canvas:cv,antialias:true});
@@ -489,10 +489,10 @@ sheet(13.12,1.35,.15,.36,lines);sheet(13.12,1.05,.17,.14,(g,w,h)=>{g.fillStyle='
  {const r=mesh(new THREE.CylinderGeometry(.11,.11,.012,28),pM,14.106,py,pz,false);r.rotation.z=Math.PI/2;}}
 // pile de bûches fendues dans le renfoncement, vues par le bout, tenue par des montants fins en bois
 {const bark=std({color:'#6e5236',roughness:.95});const ends=[];for(let i=0;i<5;i++){const v=200+i*9;ends.push(std({color:`rgb(${v},${v-38},${v-88})`,roughness:.85,emissive:`rgb(${v},${v-38},${v-88})`,emissiveIntensity:.3}));}
- box(13.66,.008,.36,13.7,1.55,.95,std({color:'#4a3a2a'}),false);
- for(let y=.055,row=0;y<1.53;y+=.085,row++)for(let z=.4+(row%2)*.045;z<.94;z+=.09){const r=.06+rnd()*.025,seg=rnd()<.5?3:4;
+ box(13.66,.008,.36,13.7,2.16,.95,std({color:'#4a3a2a'}),false);
+ for(let y=.055,row=0;y<2.12;y+=.085,row++)for(let z=.4+(row%2)*.045;z<.94;z+=.09){const r=.06+rnd()*.025,seg=rnd()<.5?3:4;
   const g=new THREE.CylinderGeometry(r,r,.36+rnd()*.03,seg);const e=ends[(rnd()*5)|0];const m=mesh(g,[bark,e,e],13.88,y+rnd()*.015,z+(rnd()-.5)*.02);m.rotation.z=Math.PI/2;m.rotation.x=rnd()*Math.PI*2;}
- for(const z of [.37,.94])box(14.055,.008,z-.012,14.075,1.6,z+.012,kWood);box(14.055,1.58,.36,14.075,1.6,.95,kWood,false);}
+ for(const z of [.37,.94])box(14.055,.008,z-.012,14.075,2.2,z+.012,kWood);box(14.055,2.18,.36,14.075,2.2,.95,kWood,false);}
 // mur nord du salon : trois tableaux carrés en bois (ours, élan, rapace), fauteuil ancien en bois sculpté et tissu doré à losanges
 {const anim=[(g)=>{g.beginPath();g.ellipse(128,140,70,40,0,0,7);g.fill();g.beginPath();g.arc(200,118,26,0,7);g.fill();for(const x of [80,110,160,185])g.fillRect(x,160,16,48);g.beginPath();g.arc(196,94,8,0,7);g.arc(214,96,8,0,7);g.fill();},
   (g)=>{g.fillRect(70,110,110,50);for(const x of [76,96,150,168])g.fillRect(x,150,10,62);g.fillRect(170,70,16,50);g.beginPath();g.ellipse(194,72,22,14,0,0,7);g.fill();g.fillRect(150,40,80,6);for(const x of [150,170,210,228])g.fillRect(x,22,5,24);},
