@@ -552,9 +552,9 @@ const irisTvM=std({color:'#fff4e0',emissive:'#ffb860',emissiveIntensity:.6});
  // meuble TV
  const G=new THREE.Group();G.position.set(18.55,0,.77);G.rotation.y=-.245;ROOT.add(G);const R=ROOT;ROOT=G;
  const anth=std({color:'#5f6267',roughness:.75,emissive:'#4a4d51',emissiveIntensity:.55});
- box(-.72,0,-.245,1.17,.62,-.215,anth);box(1.17,0,-.245,1.2,.62,.23,anth);
- box(-.66,.38,-.21,1.17,.42,.21,Wh);box(-.26,.03,-.21,1.17,.08,.21,Wh);box(.4,.08,-.2,.43,.38,.2,Wh);
- box(-.26,.2,-.2,1.17,.212,.19,gl,false);
+ box(-.72,0,-.245,1.17,.62,-.215,anth);
+ box(-.66,.38,-.21,1.2,.42,.21,Wh);box(-.26,.03,-.21,1.2,.08,.21,Wh);box(1.16,.03,-.21,1.2,.42,.21,Wh);box(.4,.08,-.2,.43,.38,.2,Wh);
+ box(-.26,.2,-.2,1.16,.212,.19,gl,false);
  {const rr=(s,x0,y0,x1,y1,r)=>{s.moveTo(x0+r,y0);s.lineTo(x1-r,y0);s.quadraticCurveTo(x1,y0,x1,y0+r);s.lineTo(x1,y1-r);s.quadraticCurveTo(x1,y1,x1-r,y1);s.lineTo(x0+r,y1);s.quadraticCurveTo(x0,y1,x0,y1-r);s.lineTo(x0,y0+r);s.quadraticCurveTo(x0,y0,x0+r,y0);};
   const sh=new THREE.Shape();rr(sh,-.66,.03,-.26,.34,.06);const ho=new THREE.Path();rr(ho,-.635,.055,-.285,.315,.04);sh.holes.push(ho);
   const fr=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.4,bevelEnabled:false,curveSegments:8}),Wh);fr.position.z=-.2;fr.castShadow=true;G.add(fr);
