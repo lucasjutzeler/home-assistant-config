@@ -551,9 +551,9 @@ const irisTvM=std({color:'#fff4e0',emissive:'#ffb860',emissiveIntensity:.6});
 {const Wh=std({color:'#f4f3f0',roughness:.35,emissive:'#f4f3f0',emissiveIntensity:.12}),gl=std({color:'#202428',roughness:.05,metalness:.2,transparent:true,opacity:.55}),blk=std({color:'#141416',roughness:.4}),chr=std({color:'#d6d8db',metalness:.85,roughness:.2});
  // meuble TV
  const G=new THREE.Group();G.position.set(18.55,0,.77);G.rotation.y=-.245;ROOT.add(G);const R=ROOT;ROOT=G;
- box(-.86,0,-.245,.86,.62,-.215,std({color:'#3a3d41',roughness:.55}));
- box(-.8,.38,-.21,.8,.42,.21,Wh);box(-.4,.03,-.21,.8,.08,.21,Wh);box(.77,.08,-.21,.8,.38,.21,Wh);
- box(-.4,.2,-.2,.77,.212,.19,gl,false);
+ box(-.86,0,-.245,1.29,.62,-.215,std({color:'#5f6267',roughness:.75,emissive:'#4a4d51',emissiveIntensity:.55}));
+ box(-.8,.38,-.21,1.23,.42,.21,Wh);box(-.4,.03,-.21,1.23,.08,.21,Wh);box(1.2,.08,-.21,1.23,.38,.21,Wh);box(.4,.08,-.2,.43,.38,.2,Wh);
+ box(-.4,.2,-.2,1.2,.212,.19,gl,false);
  rbox(-.8,.03,-.21,-.4,.36,.21,.05,Wh);box(-.76,.07,-.215,-.44,.33,.2,std({color:'#d9d7d2',roughness:.6}),false);
  mesh(new THREE.CylinderGeometry(.03,.025,.08,14),std({color:'#6a6e72'}),-.6,.11,.08);mesh(new THREE.SphereGeometry(.035,14,10),blk,-.5,.105,.05);
  {const e=new THREE.Group();e.position.set(-.69,.07,.06);G.add(e);const em=std({color:'#2a2a2c',roughness:.6});const b=new THREE.Mesh(new THREE.SphereGeometry(.045,12,8),em);b.scale.set(1.3,.8,.8);b.position.y=.045;e.add(b);const h=new THREE.Mesh(new THREE.SphereGeometry(.028,10,8),em);h.position.set(-.06,.06,0);e.add(h);}
@@ -569,12 +569,12 @@ const irisTvM=std({color:'#fff4e0',emissive:'#ffb860',emissiveIntensity:.6});
   const d=new THREE.Mesh(new THREE.SphereGeometry(.1,28,14,0,Math.PI*2,0,Math.PI/2),irisTvM);d.position.set(0,.09,0);d.rotation.x=-1.05;g.add(d);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(.1,.006,8,32),std({color:'#f2f0ec',roughness:.4}));rim.position.set(0,.09,0);rim.rotation.x=-1.05+Math.PI/2;g.add(rim);}
  // bois flotté avec corde, fleurs séchées dans deux vases
- {const c=new THREE.CatmullRomCurve3([[19.55,0,.95],[19.6,.4,.9],[19.66,.8,.97],[19.7,1.15,.9]].map(p=>new THREE.Vector3(...p)));mesh(new THREE.TubeGeometry(c,20,.018,6),std({color:'#8a7a62',roughness:.9}),0,0,0);
-  mesh(new THREE.TorusGeometry(.03,.004,5,12),std({color:'#d8cdb0'}),19.63,.75,.94,false);}
+ {const c=new THREE.CatmullRomCurve3([[19.6,0,1.4],[19.65,.4,1.35],[19.71,.8,1.42],[19.75,1.15,1.35]].map(p=>new THREE.Vector3(...p)));mesh(new THREE.TubeGeometry(c,20,.018,6),std({color:'#8a7a62',roughness:.9}),0,0,0);
+  mesh(new THREE.TorusGeometry(.03,.004,5,12),std({color:'#d8cdb0'}),19.68,.75,1.39,false);}
  const vase=(x,z,h,r,c,n)=>{mesh(new THREE.CylinderGeometry(r*.8,r,h,20),std({color:c,roughness:.6}),x,h/2,z);const pm=std({color:'#dcc8a4',roughness:.95,emissive:'#dcc8a4',emissiveIntensity:.15});
   for(let k=0;k<n;k++){const a=k*2.4,t=.35+(k%3)*.12,c2=new THREE.CatmullRomCurve3([[x,h,z],[x+Math.cos(a)*.06,h+.3*t+.2,z+Math.sin(a)*.06],[x+Math.cos(a)*.16,h+.55+t*.4,z+Math.sin(a)*.16]].map(p=>new THREE.Vector3(...p)));mesh(new THREE.TubeGeometry(c2,10,.004,4),std({color:'#9a8462'}),0,0,0,false);
    const pl=mesh(new THREE.SphereGeometry(.035,8,6),pm,x+Math.cos(a)*.17,h+.65+t*.4,z+Math.sin(a)*.17,false);pl.scale.set(.9,2.2,.9);pl.rotation.z=Math.cos(a)*.4;pl.rotation.x=-Math.sin(a)*.4;}};
- vase(19.6,1.22,.42,.08,'#f2f0ea',12);vase(19.62,1.5,.16,.07,'#8a8c8e',7);
+ vase(19.6,1.56,.42,.08,'#f2f0ea',12);vase(19.62,1.8,.16,.07,'#8a8c8e',7);
  // muret le long du mur est : tablette en bois avec petits vases blancs, radiateur
  const shelf=std({color:'#c9a879',roughness:.6});box(19.835,0,.35,19.85,1.2,2.25,wallWarm,false);box(19.835,0,3.35,19.85,1.2,5.85,wallWarm,false);box(19.62,1.2,.35,19.85,1.235,2.25,shelf);box(19.62,1.2,3.35,19.85,1.235,5.85,shelf);
  box(19.64,1.235,.5,19.82,1.3,.95,std({color:'#9a7a52',roughness:.7}),false);
