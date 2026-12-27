@@ -127,7 +127,7 @@ function wallsFor(cam){const dx=cam.position.x-(mnx+mxx)/2,dz=cam.position.z-(mn
  noraWalls(ux,uz);}
 for(const w of D.low)prism(w,0,.35,capM,std({color:'#8d7a62'}));
 // meubles des pièces texturées (sauf Nora, refaite en détail)
-for(const [room,p,h,c] of D.furn){if(room==='Chambre Nora')continue;if(room==='Salon'&&(c==='#55595c'||c==='#b49a70'))continue;
+for(const [room,p,h,c] of D.furn){if(room==='Chambre Nora')continue;if(room==='Salon'&&(c==='#55595c'||c==='#b49a70'||c==='#ecebe8'))continue;
  const top=TX[room]?std({map:TX[room].tx,roughness:.8}):std({color:c});const o=prism(p,0,h,top,std({color:c,roughness:.8}));if(TX[room])uvMap(o.geometry,room);}
 // chambre de Nora en détail
 const NG=new THREE.Group();NG.position.set(6.65*K,0,.6*K);NG.scale.setScalar(K);S.add(NG);ROOT=NG;
@@ -545,6 +545,54 @@ sheet(13.12,1.35,.15,.36,lines);sheet(13.12,1.05,.17,.14,(g,w,h)=>{g.fillStyle='
   const rod=mesh(new THREE.CylinderGeometry(.008,.008,1.75,8),std({color:'#b8bcc0',metalness:.7,roughness:.3}),(fx0+fx1)/2-.12,2.18,.42,false);rod.rotation.z=Math.PI/2;
   const cg=new THREE.PlaneGeometry(.34,2.14,24,8),P=cg.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i);P.setZ(i,Math.sin(x*48)*.025);}cg.computeVertexNormals();
   const cu=mesh(cg,std({color:'#c9c3b8',roughness:.95,side:THREE.DoubleSide,emissive:'#c9c3b8',emissiveIntensity:.12}),fx0-.08,1.1,.42,false);}
+}
+// ---- coin TV du salon : meuble blanc en biais, TV sur pied métal, lampe ronde, muret avec tablette, radiateur, fleurs séchées, plafond en pente, lucarne ----
+{const Wh=std({color:'#f4f3f0',roughness:.35,emissive:'#f4f3f0',emissiveIntensity:.12}),gl=std({color:'#202428',roughness:.05,metalness:.2,transparent:true,opacity:.55}),blk=std({color:'#141416',roughness:.4}),chr=std({color:'#d6d8db',metalness:.85,roughness:.2});
+ // meuble TV
+ const G=new THREE.Group();G.position.set(18.35,0,1.42);G.rotation.y=-.245;ROOT.add(G);const R=ROOT;ROOT=G;
+ box(-.8,.38,-.21,.8,.42,.21,Wh);box(-.4,.03,-.21,.8,.08,.21,Wh);box(.77,.08,-.21,.8,.38,.21,Wh);
+ box(-.4,.2,-.2,.77,.212,.19,gl,false);
+ rbox(-.8,.03,-.21,-.4,.36,.21,.05,Wh);box(-.76,.07,-.215,-.44,.33,.2,std({color:'#d9d7d2',roughness:.6}),false);
+ mesh(new THREE.CylinderGeometry(.03,.025,.08,14),std({color:'#6a6e72'}),-.6,.11,.08);mesh(new THREE.SphereGeometry(.035,14,10),blk,-.5,.105,.05);
+ {const e=new THREE.Group();e.position.set(-.69,.07,.06);G.add(e);const em=std({color:'#2a2a2c',roughness:.6});const b=new THREE.Mesh(new THREE.SphereGeometry(.045,12,8),em);b.scale.set(1.3,.8,.8);b.position.y=.045;e.add(b);const h=new THREE.Mesh(new THREE.SphereGeometry(.028,10,8),em);h.position.set(-.06,.06,0);e.add(h);}
+ box(-.3,.212,-.05,-.12,.25,.12,Wh,false);box(-.05,.212,-.05,.1,.24,.1,Wh,false);box(.3,.212,-.08,.5,.25,.08,blk,false);box(.2,.08,-.1,.36,.2,.08,Wh,false);
+ // TV et pied en V chromé
+ for(const s of [-1,1]){const f=mesh(new THREE.BoxGeometry(.4,.012,.03),chr,s*.42,.43,.02,false);f.rotation.y=s*.5;}
+ box(-.615,.47,-.03,.615,1.18,.0,blk);box(-.6,.485,.0,.6,1.165,.004,std({color:'#050506',roughness:.08,metalness:.3}),false);
+ mesh(new THREE.CylinderGeometry(.05,.04,.1,14),std({color:'#e0a0a8',roughness:.7}),-.7,.47,.08);for(let k=0;k<6;k++){const l=mesh(new THREE.SphereGeometry(.05,8,6),std({color:'#3a5a2a',roughness:.7}),-.7+Math.cos(k)*.04,.56,.08+Math.sin(k)*.04,false);l.scale.set(1,.4,.6);}
+ ROOT=R;
+ // lampe ronde au sol derrière la TV (Iris)
+ mesh(new THREE.SphereGeometry(.09,20,14),std({color:'#fff4e0',emissive:'#ffb860',emissiveIntensity:.6}),19.62,.09,.55,false);
+ // bois flotté avec corde, fleurs séchées dans deux vases
+ {const c=new THREE.CatmullRomCurve3([[19.55,0,.95],[19.6,.4,.9],[19.66,.8,.97],[19.7,1.15,.9]].map(p=>new THREE.Vector3(...p)));mesh(new THREE.TubeGeometry(c,20,.018,6),std({color:'#8a7a62',roughness:.9}),0,0,0);
+  mesh(new THREE.TorusGeometry(.03,.004,5,12),std({color:'#d8cdb0'}),19.63,.75,.94,false);}
+ const vase=(x,z,h,r,c,n)=>{mesh(new THREE.CylinderGeometry(r*.8,r,h,20),std({color:c,roughness:.6}),x,h/2,z);const pm=std({color:'#dcc8a4',roughness:.95,emissive:'#dcc8a4',emissiveIntensity:.15});
+  for(let k=0;k<n;k++){const a=k*2.4,t=.35+(k%3)*.12,c2=new THREE.CatmullRomCurve3([[x,h,z],[x+Math.cos(a)*.06,h+.3*t+.2,z+Math.sin(a)*.06],[x+Math.cos(a)*.16,h+.55+t*.4,z+Math.sin(a)*.16]].map(p=>new THREE.Vector3(...p)));mesh(new THREE.TubeGeometry(c2,10,.004,4),std({color:'#9a8462'}),0,0,0,false);
+   const pl=mesh(new THREE.SphereGeometry(.035,8,6),pm,x+Math.cos(a)*.17,h+.65+t*.4,z+Math.sin(a)*.17,false);pl.scale.set(.9,2.2,.9);pl.rotation.z=Math.cos(a)*.4;pl.rotation.x=-Math.sin(a)*.4;}};
+ vase(19.6,1.22,.42,.08,'#f2f0ea',12);vase(19.62,1.5,.16,.07,'#8a8c8e',7);
+ // muret le long du mur est : tablette en bois avec petits vases blancs, radiateur
+ const shelf=std({color:'#c9a879',roughness:.6});box(19.835,0,.35,19.85,1.2,2.25,wallWarm,false);box(19.835,0,3.35,19.85,1.2,5.85,wallWarm,false);box(19.62,1.2,.35,19.85,1.235,2.25,shelf);box(19.62,1.2,3.35,19.85,1.235,5.85,shelf);
+ box(19.64,1.235,.5,19.82,1.3,.95,std({color:'#9a7a52',roughness:.7}),false);
+ for(let z=1.1;z<2.2;z+=.12){mesh(new THREE.CylinderGeometry(.025,.03,.07,10),Wh,19.74,1.27,z,false);mesh(new THREE.SphereGeometry(.025,6,5),std({color:'#4a6a3a'}),19.74,1.33,z,false);}
+ {const rT=ctex(256,64,(g,w,h)=>{g.fillStyle='#f6f5f2';g.fillRect(0,0,w,h);g.fillStyle='#dcdad5';for(let x=0;x<w;x+=8)g.fillRect(x,0,2,h);},true);rT.repeat.set(4,1);
+  box(19.74,.12,1.9,19.84,.98,3.65,[std({map:rT,roughness:.4,emissive:'#f6f5f2',emissiveIntensity:.1}),std({map:rT,roughness:.4,emissive:'#f6f5f2',emissiveIntensity:.1}),Wh,Wh,Wh,Wh]);}
+ // plafond en lambris blanc en pente (visible de l'intérieur seulement) et lucarne
+ const lT=ctex(512,128,(g,w,h)=>{g.fillStyle='#f3efe8';g.fillRect(0,0,w,h);g.fillStyle='#d8d2c6';for(let y=0;y<h;y+=16)g.fillRect(0,y,w,2);for(let k=0;k<40;k++){g.fillStyle='rgba(200,180,150,.12)';g.fillRect(rnd()*w,rnd()*h,40+rnd()*80,3);}},true);
+ const lam=std({map:lT,roughness:.8,emissive:'#f3efe8',emissiveIntensity:.15,side:THREE.FrontSide});
+ const yb=1.235,yt=2.6/K,xb=19.85,xt=18.6;
+ const slope=(z0,z1)=>{const g=new THREE.BufferGeometry();const p=[xb,yb,z0, xt,yt,z0, xt,yt,z1, xb,yb,z1];g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,0,8,(z1-z0)*2,8,(z1-z0)*2,0],2));g.setIndex([0,2,1,0,3,2]);g.computeVertexNormals();lT.repeat.set(1,1);mesh(g,lam,0,0,0,false);};
+ slope(.35,2.25);slope(3.35,5.85);
+ // lucarne : joues, petit plafond, fenêtre et allège
+ const yw=2.12,xi=xb-(yw-yb)/(yt-yb)*(xb-xt);
+ for(const [z,fl] of [[2.25,1],[3.35,0]]){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([xb,yb,z, xi,yw,z, xb,yw,z],3));g.setIndex(fl?[0,2,1]:[0,1,2]);g.computeVertexNormals();mesh(g,std({color:'#f3efe8',emissive:'#f3efe8',emissiveIntensity:.15,roughness:.8}),0,0,0,false);}
+ {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([xi,yw,2.25, xb,yw,2.25, xb,yw,3.35, xi,yw,3.35],3));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();mesh(g,lam,0,0,0,false);}
+ box(19.85,0,2.25,20.2,yb,3.35,[wallM,wallWarm,capM,capM,wallM,wallM],false);box(19.85,yw,2.25,20.2,2.6/K,3.35,[wallM,wallWarm,capM,capM,wallM,wallM],false);
+ box(19.62,1.2,2.25,19.95,1.235,3.35,shelf);
+ const gw=std({color:'#bcd0e0',roughness:.05,metalness:.1,transparent:true,opacity:.28});
+ box(19.95,yb,2.25,20.05,yb+.07,3.35,kWood);box(19.95,yw-.07,2.25,20.05,yw,3.35,kWood);box(19.95,yb,2.25,20.05,yw,2.32,kWood);box(19.95,yb,3.28,20.05,yw,3.35,kWood);box(19.95,yb,2.765,20.05,yw,2.835,kWood);
+ box(19.99,yb+.07,2.32,20.0,yw-.07,3.28,gw,false);
+ for(let z=2.4;z<3.3;z+=.1){mesh(new THREE.CylinderGeometry(.025,.03,.07,10),Wh,19.75,1.27,z,false);mesh(new THREE.SphereGeometry(.028,6,5),std({color:'#4a6a3a'}),19.75,1.33,z,false);}
 }
 // tableau sur le mur sud (motif doux, sans visage)
 const canT=ctex(512,180,(g,W,H)=>{const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#6b6d70');gr.addColorStop(.5,'#9a9c9e');gr.addColorStop(1,'#5f6164');g.fillStyle=gr;g.fillRect(0,0,W,H);
