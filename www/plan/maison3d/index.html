@@ -498,18 +498,54 @@ sheet(13.12,1.35,.15,.36,lines);sheet(13.12,1.05,.17,.14,(g,w,h)=>{g.fillStyle='
   (g)=>{g.fillRect(70,110,110,50);for(const x of [76,96,150,168])g.fillRect(x,150,10,62);g.fillRect(170,70,16,50);g.beginPath();g.ellipse(194,72,22,14,0,0,7);g.fill();g.fillRect(150,40,80,6);for(const x of [150,170,210,228])g.fillRect(x,22,5,24);},
   (g)=>{g.beginPath();g.moveTo(128,150);g.quadraticCurveTo(60,60,10,90);g.quadraticCurveTo(70,120,110,170);g.lineTo(146,170);g.quadraticCurveTo(186,120,246,90);g.quadraticCurveTo(196,60,128,150);g.fill();g.beginPath();g.arc(128,135,14,0,7);g.fill();g.fillRect(118,165,20,40);}];
  anim.forEach((f,i)=>{const t=ctex(256,256,(g,w,h)=>{g.fillStyle='#c9a16e';g.fillRect(0,0,w,h);for(let k=0;k<12;k++){g.fillStyle=`rgba(${120+rnd()*40|0},80,40,.18)`;g.fillRect(0,rnd()*h,w,3+rnd()*6);}g.fillStyle='#111';f(g);});
-  const x=14.9+i*.33;box(x,1.5,.35,x+.26,1.76,.37,[side0(),side0(),side0(),side0(),std({map:t,roughness:.8}),side0()],false);});
+  const x=15.12+i*.33;box(x,1.5,.35,x+.26,1.76,.37,[side0(),side0(),side0(),side0(),std({map:t,roughness:.8}),side0()],false);});
  function side0(){return std({color:'#a07a4e',roughness:.8});}
- const fT=ctex(256,256,(g,w,h)=>{g.fillStyle='#ccb172';g.fillRect(0,0,w,h);g.strokeStyle='rgba(150,118,60,.55)';g.lineWidth=1.5;for(let i=-256;i<512;i+=18){g.beginPath();g.moveTo(i,0);g.lineTo(i+256,256);g.moveTo(i+256,0);g.lineTo(i,256);g.stroke();}},true);
- const W=std({color:'#6a4426',roughness:.5}),Fb=std({map:fT,roughness:.95});const G=new THREE.Group();G.position.set(15.25,0,.85);G.rotation.y=Math.PI*.15;ROOT.add(G);const R=ROOT;ROOT=G;
- const tube=(pts,r)=>mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),24,r,8),W,0,0,0);
- for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]])tube([[sx*.25,.42,sz*.22],[sx*.27,.3,sz*.25],[sx*.25,.15,sz*.24],[sx*.28,0,sz*.27]],.02);
- rbox(-.28,.4,-.26,.28,.47,.27,.02,W);rbox(-.26,.47,-.24,.26,.55,.26,.04,Fb);
- {const sh=new THREE.Shape();sh.moveTo(-.24,0);sh.lineTo(.24,0);sh.lineTo(.24,.32);sh.quadraticCurveTo(.24,.5,0,.52);sh.quadraticCurveTo(-.24,.5,-.24,.32);sh.closePath();
-  const fg=new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:3});const b=mesh(fg,W,0,.5,-.3);b.rotation.x=-.12;
-  const sh2=new THREE.Shape();sh2.moveTo(-.2,.03);sh2.lineTo(.2,.03);sh2.lineTo(.2,.3);sh2.quadraticCurveTo(.2,.45,0,.47);sh2.quadraticCurveTo(-.2,.45,-.2,.3);sh2.closePath();
-  const pg=new THREE.ExtrudeGeometry(sh2,{depth:.03,bevelEnabled:true,bevelThickness:.012,bevelSize:.01,bevelSegments:3});const p=mesh(pg,Fb,0,.5,-.26);p.rotation.x=-.12;}
- for(const s of [-1,1]){tube([[s*.27,.47,.24],[s*.29,.58,.24],[s*.28,.68,.15],[s*.27,.69,-.05],[s*.26,.72,-.24]],.022);tube([[s*.27,.47,.2],[s*.27,.6,.2],[s*.28,.67,.18]],.016);}ROOT=R;}
+ // fauteuil Voltaire : haut dossier incliné arrondi en haut, accoudoirs rembourrés sur bras courbes, pieds avant galbés, bois noyer foncé, tissu doré-brun à petits losanges
+ const fT=ctex(256,256,(g,w,h)=>{g.fillStyle='#6e5030';g.fillRect(0,0,w,h);g.strokeStyle='rgba(190,160,100,.6)';g.lineWidth=2.2;for(let i=-256;i<512;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+256,256);g.moveTo(i+256,0);g.lineTo(i,256);g.stroke();}
+  g.fillStyle='rgba(60,40,20,.35)';for(let y=8;y<h;y+=16)for(let x=(y/16%2)*8;x<w;x+=16){g.beginPath();g.arc(x,y,2.4,0,7);g.fill();}},true);fT.repeat.set(2,2);
+ const W=std({color:'#4a2c18',roughness:.45}),Fb=std({map:fT,roughness:.95,emissive:'#ffffff',emissiveMap:fT,emissiveIntensity:.05});
+ const G=new THREE.Group();G.position.set(15.72,0,.78);G.rotation.y=-.55;ROOT.add(G);const R=ROOT;ROOT=G;
+ const tube=(pts,r,m=W)=>mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),28,r,10),m,0,0,0);
+ for(const s of [-1,1]){tube([[s*.25,.4,.22],[s*.26,.28,.27],[s*.24,.14,.25],[s*.25,.05,.27],[s*.27,0,.31]],.022);
+  tube([[s*.23,.4,-.2],[s*.24,.25,-.26],[s*.25,.1,-.31],[s*.26,0,-.35]],.02);
+  tube([[s*.26,.44,.21],[s*.28,.55,.23],[s*.285,.63,.16],[s*.28,.65,0],[s*.27,.68,-.2]],.02);
+  rbox(s*.285-.04,.635,-.14,s*.285+.04,.69,.17,.02,Fb);}
+ {const sh=new THREE.Shape();sh.moveTo(-.27,-.2);sh.lineTo(.27,-.2);sh.lineTo(.28,.18);sh.quadraticCurveTo(.2,.29,0,.27);sh.quadraticCurveTo(-.2,.29,-.28,.18);sh.closePath();
+  const sg=new THREE.ExtrudeGeometry(sh,{depth:.07,bevelEnabled:true,bevelThickness:.025,bevelSize:.02,bevelSegments:4,curveSegments:20});sg.rotateX(Math.PI/2);sg.computeVertexNormals();const P=sg.attributes.position,uv=sg.attributes.uv,N=sg.attributes.normal;for(let i=0;i<P.count;i++){if(Math.abs(N.getY(i))>.5)uv.setXY(i,P.getX(i)*1.6,P.getZ(i)*1.6);else uv.setXY(i,(P.getX(i)+P.getZ(i))*1.6,P.getY(i)*1.6);}
+  mesh(sg,Fb,0,.5,0);
+  const rg=new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:false,curveSegments:20});rg.rotateX(Math.PI/2);mesh(rg,W,0,.41,0);}
+ {const out=new THREE.Shape();out.moveTo(-.25,0);out.lineTo(.25,0);out.lineTo(.235,.62);out.quadraticCurveTo(.22,.86,0,.88);out.quadraticCurveTo(-.22,.86,-.235,.62);out.closePath();
+  const inn=new THREE.Shape();inn.moveTo(-.215,.04);inn.lineTo(.215,.04);inn.lineTo(.2,.62);inn.quadraticCurveTo(.19,.82,0,.84);inn.quadraticCurveTo(-.19,.82,-.2,.62);inn.closePath();
+  const bk=new THREE.Group();bk.position.set(0,.5,-.24);bk.rotation.x=-.24;G.add(bk);
+  const fg=new THREE.ExtrudeGeometry(out,{depth:.04,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:3,curveSegments:24});const f=new THREE.Mesh(fg,W);f.castShadow=true;bk.add(f);
+  const pg=new THREE.ExtrudeGeometry(inn,{depth:.03,bevelEnabled:true,bevelThickness:.02,bevelSize:.015,bevelSegments:4,curveSegments:24});const P=pg.attributes.position,uv=pg.attributes.uv;for(let i=0;i<P.count;i++)uv.setXY(i,P.getX(i)*1.6,P.getY(i)*1.6);
+  const p=new THREE.Mesh(pg,Fb);p.position.z=.04;bk.add(p);}
+ ROOT=R;
+ // porte-plantes en bois clair à trois plateaux blancs, orchidées
+ {const lw=std({color:'#d9b98a',roughness:.6}),tw=std({color:'#f2f0ea',roughness:.5}),lf=std({color:'#2f4a2a',roughness:.6,side:THREE.DoubleSide});
+  const stand=(x,z,h,r)=>{for(let k=0;k<3;k++){const a=k*2.094+.3,l=mesh(new THREE.CylinderGeometry(.012,.014,h,8),lw,x+Math.cos(a)*r*.7,h/2,z+Math.sin(a)*r*.7);l.rotation.z=-Math.cos(a)*.06;l.rotation.x=Math.sin(a)*.06;}
+   for(let k=0;k<3;k++){const a=k*2.094+.3,b=a+2.094,ax=x+Math.cos(a)*r*.75,az=z+Math.sin(a)*r*.75,bx=x+Math.cos(b)*r*.75,bz=z+Math.sin(b)*r*.75;const L=Math.hypot(bx-ax,bz-az);const c=mesh(new THREE.BoxGeometry(L,.02,.02),lw,(ax+bx)/2,h*.35,(az+bz)/2,false);c.rotation.y=-Math.atan2(bz-az,bx-ax);}
+   mesh(new THREE.CylinderGeometry(r,r*.96,.035,28),tw,x,h,z);};
+  const orchid=(x,y,z,pc,br)=>{mesh(new THREE.CylinderGeometry(.065,.05,.12,20),std({color:pc,roughness:.7}),x,y+.06,z);
+   for(let k=0;k<5;k++){const a=k*1.25+rnd()*.4,l=mesh(new THREE.SphereGeometry(.1,12,6),lf,x+Math.cos(a)*.08,y+.14+k*.01,z+Math.sin(a)*.08);l.scale.set(1,.12,.38);l.rotation.y=-a;l.rotation.z=.25;}
+   if(br){const c=new THREE.CatmullRomCurve3(br.map(p=>new THREE.Vector3(...p)));mesh(new THREE.TubeGeometry(c,30,.005,5),std({color:'#2a1e16'}),0,0,0,false);}};
+  stand(16.24,.55,.78,.13);stand(16.04,.72,.52,.12);stand(16.3,.8,.52,.12);
+  orchid(16.24,.8,.55,'#9a9c9e',[[16.24,.95,.55],[16.2,1.15,.52],[16.05,1.27,.5],[15.85,1.26,.48],[15.7,1.2,.46]]);
+  orchid(16.04,.54,.72,'#c9c08a',null);orchid(16.3,.54,.8,'#f4f2ee',null);}
+ // porte-fenêtre à deux battants et petits carreaux, cadre bois clair, rideau gris à gauche, garde-corps noir dehors
+ {const fx0=16.45,fx1=17.85,fh=2.12,z0=.12,z1=.24,gm=std({color:'#bcd0e0',roughness:.05,metalness:.1,transparent:true,opacity:.28});
+  box(fx0,fh,0,fx1,2.6/K,.35,[wallM,wallM,capM,capM,wallWarm,wallM],false);
+  box(fx0,0,z0,fx0+.08,fh,z1,kWood);box(fx1-.08,0,z0,fx1,fh,z1,kWood);box(fx0,fh-.08,z0,fx1,fh,z1,kWood);box(fx0,0,z0,fx1,.05,z1,kWood);
+  const lx=[fx0+.08,(fx0+fx1)/2,fx1-.08];
+  for(let l=0;l<2;l++){const a=lx[l],b=lx[l+1];box(a,.05,z0+.02,a+.06,fh-.08,z1-.02,kWood);box(b-.06,.05,z0+.02,b,fh-.08,z1-.02,kWood);box(a,.05,z0+.02,b,.2,z1-.02,kWood);box(a,fh-.14,z0+.02,b,fh-.08,z1-.02,kWood);
+   box(a+.06,.2,.175,b-.06,fh-.14,.185,gm,false);const m=(a+b)/2;box(m-.012,.2,.16,m+.012,fh-.14,.2,kWood,false);
+   for(let k=1;k<4;k++){const y=.2+k*(fh-.34)/4;box(a+.06,y-.012,.16,b-.06,y+.012,.2,kWood,false);}}
+  box(lx[1]+.07,1.02,.24,lx[1]+.09,1.2,.26,std({color:'#c9ccd0',metalness:.7,roughness:.3}),false);
+  const bl=std({color:'#1a1a1a',roughness:.5});box(fx0,.95,-.32,fx1,.98,-.29,bl,false);box(fx0,.08,-.32,fx1,.1,-.29,bl,false);for(let x=fx0+.05;x<fx1;x+=.11)box(x,.1,-.315,x+.012,.95,-.3,bl,false);
+  const rod=mesh(new THREE.CylinderGeometry(.008,.008,1.75,8),std({color:'#b8bcc0',metalness:.7,roughness:.3}),(fx0+fx1)/2-.12,2.18,.42,false);rod.rotation.z=Math.PI/2;
+  const cg=new THREE.PlaneGeometry(.34,2.14,24,8),P=cg.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i);P.setZ(i,Math.sin(x*48)*.025);}cg.computeVertexNormals();
+  const cu=mesh(cg,std({color:'#c9c3b8',roughness:.95,side:THREE.DoubleSide,emissive:'#c9c3b8',emissiveIntensity:.12}),fx0-.08,1.1,.42,false);}
+}
 // tableau sur le mur sud (motif doux, sans visage)
 const canT=ctex(512,180,(g,W,H)=>{const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#6b6d70');gr.addColorStop(.5,'#9a9c9e');gr.addColorStop(1,'#5f6164');g.fillStyle=gr;g.fillRect(0,0,W,H);
  g.fillStyle='rgba(30,30,32,.45)';g.beginPath();g.ellipse(W/2,H/2,46,62,0,0,7);g.fill();g.fillStyle='rgba(220,220,220,.25)';for(let k=0;k<60;k++){g.beginPath();g.arc(rnd()*W,rnd()*H,2+rnd()*10,0,7);g.fill();}});
