@@ -444,8 +444,8 @@ const spotM=std({color:'#fff4d8',emissive:'#ffd89a',emissiveIntensity:.9});
 box(10.45,2.05,.35,12.45,2.6/K,1.0,kWhite);for(const x of [11.0,11.9]){mesh(new THREE.CylinderGeometry(.05,.05,.01,24),spotM,x,2.044,.7,false);const r=mesh(new THREE.TorusGeometry(.056,.006,6,24),std({color:'#e8e8e8',metalness:.5,roughness:.3}),x,2.046,.7,false);r.rotation.x=Math.PI/2;}
 // frigo double porte avec feuilles et dessins (sans texte)
 // armoires hautes : colonne large et colonne étroite, grande porte en haut, poignée au niveau du plan, porte en bas
-box(12.45,0,.35,13.55,.08,1.14,kPlinth,false);box(12.45,.08,.35,13.55,2.25,1.17,kWhite);
-for(const [x0,x1] of [[12.45,13.05],[13.05,13.55]]){box(x0+.004,.09,1.17,x1-.004,.9,1.195,kWhite);box(x0+.004,.91,1.17,x1-.004,2.245,1.195,kWhite);box(x0+.07,.87,1.194,x1-.07,.88,1.204,kGrip,false);}
+box(12.45,0,.35,13.55,.08,1.14,kPlinth,false);box(12.45,.08,.35,13.55,2.6/K,1.17,kWhite);
+for(const [x0,x1] of [[12.45,13.05],[13.05,13.55]]){box(x0+.004,.09,1.17,x1-.004,.9,1.195,kWhite);box(x0+.004,.91,1.17,x1-.004,2.6/K-.005,1.195,kWhite);box(x0+.07,.87,1.194,x1-.07,.88,1.204,kGrip,false);}
 // feuilles sans texte, calendrier, chat noir en papier
 const paperM=std({color:'#fbfbf8',roughness:.9});
 const sheet=(x,y,w,h,f)=>box(x,y,1.196,x+w,y+h,1.198,f?[paperM,paperM,paperM,paperM,std({map:ctex(128,Math.round(128*h/w),f),roughness:.9}),paperM]:paperM,false);
