@@ -467,9 +467,8 @@ sheet(13.12,1.35,.15,.36,lines);sheet(13.12,1.05,.17,.14,(g,w,h)=>{g.fillStyle='
  box(12.444,1.42,.82,12.449,1.62,.94,[W,std({map:gbT,transparent:true,roughness:.8,emissive:'#ffffff',emissiveMap:gbT,emissiveIntensity:.3}),W,W,W,W],false);}
 // poubelle inox
 {const W=std({color:'#f6f4ef',roughness:.3,emissive:'#f6f4ef',emissiveIntensity:.2}),bx=13.38,bz=1.36;mesh(new THREE.CylinderGeometry(.148,.15,.04,40),kSteel,bx,.02,bz);mesh(new THREE.CylinderGeometry(.14,.14,.56,40),W,bx,.32,bz);mesh(new THREE.CylinderGeometry(.143,.141,.022,40),std({color:'#111',roughness:.6}),bx,.594,bz);mesh(new THREE.LatheGeometry([[.149,.603],[.151,.616],[.146,.632],[.125,.658],[.08,.678],[.03,.685],[0,.686]].map(([r,y])=>new THREE.Vector2(r,y)),40),kSteel,bx,0,bz);box(bx-.06,.012,bz+.12,bx+.06,.04,bz+.18,kSteel,false);}
-// pilier : plinthe grise, deux torchons (gris et taupe) côté armoires, panneau « The Lady Rules » côté table
-{const pl=std({color:'#8a8a8c',roughness:.7});box(13.545,0,.95,13.55,.07,1.45,pl,false);box(13.55,0,1.45,14.1,.07,1.455,pl,false);box(14.1,0,.95,14.105,.07,1.45,pl,false);
- for(const [z,c] of [[1.04,'#7d7f82'],[1.16,'#8f8274']]){box(13.525,.93,z-.006,13.55,.945,z+.006,kSteel,false);box(13.518,.5,z-.05,13.532,.94,z+.05,std({color:c,roughness:.95}));}}
+// pilier : plinthe grise, panneau « The Lady Rules » côté table
+{const pl=std({color:'#8a8a8c',roughness:.7});box(13.545,0,.95,13.55,.07,1.45,pl,false);box(13.55,0,1.45,14.1,.07,1.455,pl,false);box(14.1,0,.95,14.105,.07,1.45,pl,false);}
 {const ldT=ctex(256,640,(g,w,h)=>{g.fillStyle='#141414';g.fillRect(0,0,w,h);g.strokeStyle='#eee';g.lineWidth=6;g.strokeRect(10,10,w-20,h-20);g.fillStyle='#f2f2f2';g.textAlign='center';
   g.font='italic 34px Georgia,serif';g.fillText('The',w/2,70);g.font='bold 92px Georgia,serif';g.fillText('LADY',w/2,160);g.font='bold 30px Georgia,serif';g.fillText('RULES',w/2,200);
   g.fillStyle='#cfcfcf';for(let y=240;y<h-90;y+=26){const ww=120+rnd()*90;g.fillRect(w/2-ww/2,y,ww,8);}g.fillStyle='#f2f2f2';g.font='bold 30px Georgia,serif';g.fillText('BE YOURSELF',w/2,h-40);});
