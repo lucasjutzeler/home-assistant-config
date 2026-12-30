@@ -332,7 +332,16 @@ box(9.64,.93,2.3,10.15,.934,2.66,std({color:'#f6f3ec',roughness:.95,emissive:'#f
 mesh(new THREE.CylinderGeometry(.06,.06,.26,16),std({color:'#ffffff',roughness:.95,emissive:'#ffffff',emissiveIntensity:.18}),9.74,1.085,1.36);mesh(new THREE.CylinderGeometry(.065,.065,.012,20),kSteel,9.74,.936,1.36);mesh(new THREE.CylinderGeometry(.005,.005,.32,8),kSteel,9.74,1.1,1.36,false);
 {box(9.67,.93,1.23,9.77,1.08,1.29,std({color:'#d9b98c',roughness:.7,emissive:'#d9b98c',emissiveIntensity:.08}));for(let i=0;i<4;i++)box(9.685+i*.022,1.08,1.245,9.698+i*.022,1.15,1.275,std({color:'#6b4528',roughness:.6}),false);}
 // prise blanche et bouilloire inox et noire, à droite
-KCUR='W';box(9.62,1.08,1.08,9.632,1.16,1.16,std({color:'#ffffff',roughness:.5,emissive:'#ffffff',emissiveIntensity:.25}),false);for(const dz of [-.012,.012])mesh(new THREE.CircleGeometry(.004,8),std({color:'#333'}),9.633,1.12,1.12+dz,false).rotation.y=Math.PI/2;KCUR=null;
+// triple prise suisse (T13) : cadre gris clair, trois empreintes hexagonales à 3 trous autour d'une vis
+{const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');
+ g.fillStyle='#e6e7e8';g.fillRect(0,0,256,256);g.strokeStyle='#c4c6c8';g.lineWidth=3;g.strokeRect(6,6,244,244);g.lineWidth=2;g.strokeRect(46,46,164,164);
+ const sock=(ang)=>{g.save();g.translate(128+Math.cos(ang)*46,128+Math.sin(ang)*46);g.rotate(ang+Math.PI/2);const w=40,h=23;g.beginPath();g.moveTo(-w,0);g.quadraticCurveTo(-w*.8,-h*.8,-w*.45,-h);g.lineTo(w*.45,-h);g.quadraticCurveTo(w*.8,-h*.8,w,0);g.quadraticCurveTo(w*.8,h*.8,w*.45,h);g.lineTo(-w*.45,h);g.quadraticCurveTo(-w*.8,h*.8,-w,0);g.closePath();
+  const gr=g.createLinearGradient(0,-h,0,h);gr.addColorStop(0,'#eeefef');gr.addColorStop(1,'#cdd0d2');g.fillStyle=gr;g.fill();g.strokeStyle='#b5b8ba';g.lineWidth=1.5;g.stroke();
+  g.fillStyle='#1c1c1e';for(const [x,y] of [[-24,0],[24,0],[0,12]]){g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fill();}g.restore();};
+ sock(0);sock(Math.PI*.75);sock(-Math.PI*.75);
+ g.fillStyle='#b8babc';g.beginPath();g.arc(128,128,8,0,Math.PI*2);g.fill();g.strokeStyle='#8a8c8e';g.lineWidth=2;g.beginPath();g.moveTo(128,121);g.lineTo(128,135);g.stroke();
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const fr=std({color:'#e6e7e8',roughness:.5,emissive:'#ffffff',emissiveIntensity:.12});
+ KCUR='W';box(9.62,1.075,1.075,9.634,1.165,1.165,[std({map:t,roughness:.5,emissive:'#ffffff',emissiveMap:t,emissiveIntensity:.12}),fr,fr,fr,fr,fr],false);KCUR=null;}
 {const kIx=std({color:'#d2d5d9',roughness:.3,metalness:.85});kEnvM.push(kIx);const kB=std({color:'#2a2a2e',roughness:.3});const kx=9.76,kz=1.0;
  mesh(new THREE.CylinderGeometry(.085,.085,.02,24),kB,kx,.94,kz);
  mesh(new THREE.CylinderGeometry(.06,.075,.2,24),kIx,kx,1.05,kz);mesh(new THREE.CylinderGeometry(.0745,.0775,.05,24),kB,kx,.975,kz,false);mesh(new THREE.CylinderGeometry(.0605,.063,.03,24),kB,kx,1.135,kz,false);mesh(new THREE.CylinderGeometry(.06,.06,.012,24),kB,kx,1.156,kz,false);
