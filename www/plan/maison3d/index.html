@@ -268,7 +268,9 @@ const betonDraw=(joints)=>(g,W,H)=>{g.fillStyle='#bdb8b0';g.fillRect(0,0,W,H);fo
 const betonT=ctex(256,256,betonDraw((g,W,H)=>{g.beginPath();g.moveTo(W-1,0);g.lineTo(W-1,H);g.stroke();}),true);betonT.repeat.set(3,1);
 const betonM=std({map:betonT,roughness:.9,emissive:'#ffffff',emissiveMap:betonT,emissiveIntensity:.1});box(9.6,.93,1.2,9.62,1.45,2.7,betonM,false);box(9.6,.93,.6,9.62,1.5,1.2,betonM,false);
 const betonT2=ctex(256,256,betonDraw((g,W,H)=>{for(const y of [H*.33,H*.66]){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}}),true);betonT2.repeat.set(1.5,1);
-const betonM2=std({map:betonT2,color:'#e9e6e1',roughness:.9,emissive:'#ffffff',emissiveMap:betonT2,emissiveIntensity:.08});box(9.6,1.45,1.45,9.62,2.1,2.42,betonM2,false);
+// au-dessus de la crédence : mêmes carreaux, même sens et même couleur, joints dans le prolongement
+const betonT3=betonT.clone();betonT3.needsUpdate=true;betonT3.repeat.set(.97/.5,.65/.52);betonT3.offset.set((2.7-2.42)/.5,0);
+const betonM2=std({map:betonT3,roughness:.9,emissive:'#ffffff',emissiveMap:betonT3,emissiveIntensity:.1});box(9.6,1.45,1.45,9.62,2.1,2.42,betonM2,false);
 // caisson blanc au-dessus de la hotte, entre les meubles hauts
 box(9.6,2.1,1.45,10.01,2.3,2.42,kWhite);
 // hotte : fine lame de verre fumé en arc (pointes sous les meubles), zone noire en trapèze, bandeau inox à 4 boutons
