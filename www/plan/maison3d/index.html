@@ -34,6 +34,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const BASEURL=document.currentScript?.dataset.base||new URL('.',location.href).href;
 const D=await (await fetch('maison.json')).json();
 for(const w of D.walls){const xs=w.map(p=>p[0]/D.K),zs=w.map(p=>p[1]/D.K);if(Math.min(...xs)>13.4&&Math.max(...xs)<14.05&&Math.min(...zs)>.3&&Math.max(...zs)<1.5)w.forEach(p=>p[0]+=.1*D.K);}
+// murs extérieurs : même épaisseur partout (60 cm), épaissis vers l'extérieur sauf le long de Nora et de l'angle cuisine (déjà 60 cm). WOUT=0 pour revenir à 35 cm.
+const WOUT=.25;for(const w of D.walls){const wx=w.map(p=>p[0]/D.K);const deja=Math.min(...wx)>6.6&&Math.max(...wx)<10.5;for(const p of w){const x=p[0]/D.K,z=p[1]/D.K;if(Math.abs(z)<.01){if(!deja)p[1]=-WOUT*D.K;}else if(Math.abs(z-6.2)<.01)p[1]=(6.2+WOUT)*D.K;if(Math.abs(x)<.01)p[0]=-WOUT*D.K;else if(Math.abs(x-20.2)<.01)p[0]=(20.2+WOUT)*D.K;}}
 const K=D.K;
 const cv=document.getElementById('c');
 const r=new THREE.WebGLRenderer({canvas:cv,antialias:true});
@@ -189,8 +191,8 @@ const NORA_G={N:[],E:[],W:[]};let GRP=null;
 const H=2.6,T=.14,WM=[wallM,wallM,capM,capM,wallM,wallM];
 const wx0=.25,wx1=1.05,wy0=.9,wy1=2.15;
 // bout de mur nord autour de la fenêtre (le reste est le mur de la maison)
-GRP='N';box(-T,0,-T,wx0,H,0,WM);box(wx0,0,-T,wx1,wy0,0,WM);box(wx0,wy1,-T,wx1,H,0,WM);box(wx1,0,-T,1.0,H,0,WM);GRP=null;
-const NORA_NLOW=box(-T,0,-T,1.0,.45,0,WM);NORA_NLOW.visible=false;
+{const ZO=-.6;GRP='N';box(-T,0,ZO,wx0,H,0,WM);box(wx0,0,ZO,wx1,wy0,0,WM);box(wx0,wy1,ZO,wx1,H,0,WM);box(wx1,0,ZO,1.0,H,0,WM);GRP=null;}
+const NORA_NLOW=box(-T,0,-.6,1.0,.45,0,WM);NORA_NLOW.visible=false;
 // fenêtre
 GRP='N';
 const glassM=std({color:'#1c2a44',roughness:.1,metalness:.2,emissive:'#0c1830',emissiveIntensity:.6});
@@ -426,7 +428,7 @@ mesh(new THREE.CylinderGeometry(.015,.02,.3,10),kSteel,11.2,1.08,.48);{const s=m
 KCUR='N';
 const kGlass=std({color:'#1c2a44',roughness:.1,metalness:.2,emissive:'#0c1830',emissiveIntensity:.6});
 const cwx0=10.454,cwx1=12.40,cwy0=1.0,cwy1=2.05,WMK=[wallM,wallM,capM,capM,wallM,wallM];
-box(cwx0,0,0,cwx1,cwy0,.35,WMK);box(cwx0,cwy1,0,cwx1,2.6/K,.35,WMK);
+box(cwx0,0,-WOUT,cwx1,cwy0,.35,WMK);box(cwx0,cwy1,-WOUT,cwx1,2.6/K,.35,WMK);
 box(cwx0,cwy0,.12,cwx1,cwy1,.14,kGlass,false);
 for(const x of [cwx0,cwx0+.65,cwx0+1.3,cwx1-.07])box(Math.min(x,cwx1-.07),cwy0,.08,Math.min(x,cwx1-.07)+.07,cwy1,.2,kWood);
 box(cwx0,cwy0,.08,cwx1,cwy0+.07,.2,kWood);box(cwx0,cwy1-.07,.08,cwx1,cwy1,.2,kWood);
@@ -438,7 +440,7 @@ for(let i=0;i<3;i++){const a=cwx0+.07+i*.65,b=a+.58;box(a,1.45,.13,b,1.47,.15,kW
 KCUR=null;
 // mur nord de l'angle (ne s'abaisse pas) : crédence et meuble haut
 box(9.62,.93,.6,10.45,1.5,.62,betonM,false);box(9.6,1.5,.6,10.45,2.6/K,1.0,kWhite);box(10.05,1.52,1.0,10.41,1.53,1.01,kGrip,false);box(10.43,1.5,.6,10.47,2.6/K,1.0,kWhite);
-const KNLOW=box(cwx0,0,0,cwx1,.45/K,.35,WMK);KNLOW.visible=false;
+const KNLOW=box(cwx0,0,-WOUT,cwx1,.45/K,.35,WMK);KNLOW.visible=false;
 // spots au plafond au-dessus de la fenêtre
 const spotM=std({color:'#fff4d8',emissive:'#ffd89a',emissiveIntensity:.9});
 box(10.45,2.05,.35,12.45,2.6/K,1.0,kWhite);for(const x of [11.0,11.9]){mesh(new THREE.CylinderGeometry(.05,.05,.01,24),spotM,x,2.044,.7,false);const r=mesh(new THREE.TorusGeometry(.056,.006,6,24),std({color:'#e8e8e8',metalness:.5,roughness:.3}),x,2.046,.7,false);r.rotation.x=Math.PI/2;}
@@ -548,7 +550,7 @@ sheet(13.12,1.35,.15,.36,lines);sheet(13.12,1.05,.17,.14,(g,w,h)=>{g.fillStyle='
   orchid(16.04,.54,.72,'#c9c08a',null);orchid(16.3,.54,.8,'#f4f2ee',null);}
  // porte-fenêtre à deux battants et petits carreaux, cadre bois clair, rideau gris à gauche, garde-corps noir dehors
  {const fx0=16.45,fx1=17.85,fh=2.12,z0=.12,z1=.24,gm=std({color:'#bcd0e0',roughness:.05,metalness:.1,transparent:true,opacity:.28});
-  box(fx0,fh,0,fx1,2.6/K,.35,[wallM,wallM,capM,capM,wallWarm,wallM],false);
+  box(fx0,fh,-WOUT,fx1,2.6/K,.35,[wallM,wallM,capM,capM,wallWarm,wallM],false);
   box(fx0,0,z0,fx0+.08,fh,z1,kWood);box(fx1-.08,0,z0,fx1,fh,z1,kWood);box(fx0,fh-.08,z0,fx1,fh,z1,kWood);box(fx0,0,z0,fx1,.05,z1,kWood);
   const lx=[fx0+.08,(fx0+fx1)/2,fx1-.08];
   for(let l=0;l<2;l++){const a=lx[l],b=lx[l+1];box(a,.05,z0+.02,a+.06,fh-.08,z1-.02,kWood);box(b-.06,.05,z0+.02,b,fh-.08,z1-.02,kWood);box(a,.05,z0+.02,b,.2,z1-.02,kWood);box(a,fh-.14,z0+.02,b,fh-.08,z1-.02,kWood);
@@ -613,7 +615,7 @@ const irisTvM=std({color:'#fff4e0',emissive:'#ffb860',emissiveIntensity:.6});
  const yw=2.12,xi=xb-(yw-yb)/(yt-yb)*(xb-xt);
  for(const [z,fl] of [[2.25,1],[3.35,0]]){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([xb,yb,z, xi,yw,z, xb,yw,z],3));g.setIndex(fl?[0,2,1]:[0,1,2]);g.computeVertexNormals();mesh(g,std({color:'#f3efe8',emissive:'#f3efe8',emissiveIntensity:.15,roughness:.8}),0,0,0,false);}
  {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([xi,yw,2.25, xb,yw,2.25, xb,yw,3.35, xi,yw,3.35],3));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();mesh(g,lam,0,0,0,false);}
- box(19.85,0,2.25,20.2,yb,3.35,[wallM,wallWarm,capM,capM,wallM,wallM],false);box(19.85,yw,2.25,20.2,2.6/K,3.35,[wallM,wallWarm,capM,capM,wallM,wallM],false);
+ box(19.85,0,2.25,20.2+WOUT,yb,3.35,[wallM,wallWarm,capM,capM,wallM,wallM],false);box(19.85,yw,2.25,20.2+WOUT,2.6/K,3.35,[wallM,wallWarm,capM,capM,wallM,wallM],false);
  box(19.62,1.2,2.25,19.95,1.235,3.35,shelf);
  const gw=std({color:'#bcd0e0',roughness:.05,metalness:.1,transparent:true,opacity:.28});
  box(19.95,yb,2.25,20.05,yb+.07,3.35,kWood);box(19.95,yw-.07,2.25,20.05,yw,3.35,kWood);box(19.95,yb,2.25,20.05,yw,2.32,kWood);box(19.95,yb,3.28,20.05,yw,3.35,kWood);box(19.95,yb,2.765,20.05,yw,2.835,kWood);
