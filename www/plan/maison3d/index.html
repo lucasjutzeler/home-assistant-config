@@ -631,11 +631,11 @@ const lampShadeM=std({color:'#f3e9d6',roughness:.8,emissive:'#ffc98a',emissiveIn
  // socle
  box(cx0,.1,zf,cx1,.3,zb,FD);box(cx1,.1,mz0,mx1,.3,zb,FD);
  // accoudoir gauche (large) et accoudoir droit au fond de la méridienne
- rbox(cx0,.1,zf,cx0+.15,.6,zb,.04,F);rbox(mx1-.15,.1,mz0,mx1,.6,zb,.04,F);
+ rbox(cx0,.1,zf,cx0+.15,.6,zb,.04,F);rbox(mx1-.15,.1,5.1,mx1,.6,zb,.04,F);
  // dossier
  rbox(cx0+.15,.3,zb-.24,cx1,.82,zb,.06,F);rbox(cx1,.3,zb-.24,mx1-.15,.82,zb,.06,F);
  // assises : deux places (sous le jeté), méridienne longue
- rbox(cx0+.15,.3,zf+.02,cx1,.46,zb-.24,.05,F);rbox(cx1+.01,.3,mz0+.02,mx1-.15,.46,zb-.24,.05,F);
+ rbox(cx0+.15,.3,zf+.02,cx1,.46,zb-.24,.05,F);rbox(cx1+.01,.3,mz0+.02,mx1-.01,.46,zb-.24,.05,F);
  // jeté violet sur l'assise et le dossier des deux places
  rbox(cx0+.16,.455,zf+.0,cx1-.01,.475,zb-.25,.01,V);rbox(cx0+.16,.46,zf-.01,cx1-.01,.48,zf+.03,.01,V);box(cx0+.16,.2,zf-.012,cx1-.01,.47,zf+.002,V);
  rbox(cx0+.16,.47,zb-.28,cx1-.01,.84,zb-.02,.03,V);
