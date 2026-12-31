@@ -778,9 +778,13 @@ KCUR='S';box(11.525,1.45,4.27,13.225,2.0,4.3,std({map:canT,roughness:.8}));KCUR=
  box(10.85,0,4.288,13.9,.07,4.3,std({map:slateT,color:'#9a8c82',roughness:.6}),false);
  const dT=ctex(128,224,(g,W,H)=>{g.fillStyle='#f4f3f0';g.fillRect(0,0,W,H);g.strokeStyle='#cfcdc8';g.lineWidth=3;g.strokeRect(2,2,W-4,H-4);for(const y of [24,118]){g.fillStyle='#f9f8f6';g.fillRect(22,y,W-44,84);g.strokeRect(22,y,W-44,84);}});
  box(13.71,1.0,4.288,13.79,1.14,4.3,[wf,wf,wf,wf,wf,std({map:dT,roughness:.4})],false);
- const cT=ctex(128,256,(g,W,H)=>{g.fillStyle='#f4f3f0';g.fillRect(0,0,W,H);g.strokeStyle='#cfcdc8';g.lineWidth=3;g.strokeRect(2,2,W-4,H-4);g.fillStyle='#f9f8f6';g.fillRect(22,18,W-44,80);g.strokeRect(22,18,W-44,80);g.fillRect(40,112,W-80,26);g.strokeRect(40,112,W-80,26);
-  g.beginPath();g.arc(W/2,196,40,0,7);g.stroke();g.fillStyle='#3a3a3a';for(const [x,y] of [[W/2-18,184],[W/2+18,184],[W/2,206]]){g.beginPath();g.arc(x,y,6,0,7);g.fill();}});
- box(10.97,1.0,4.288,11.05,1.16,4.3,[wf,wf,wf,wf,wf,std({map:cT,roughness:.4})],false);
+ const cT=ctex(176,288,(g,W,H)=>{g.fillStyle='#eceef0';g.fillRect(0,0,W,H);const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#f7f8f9');gr.addColorStop(1,'#dfe2e5');g.fillStyle=gr;g.fillRect(8,8,W-16,H-16);g.fillStyle='#f3f4f6';g.fillRect(16,16,W-32,H-32);
+  g.strokeStyle='#c4c8cc';g.lineWidth=2;g.strokeRect(24,24,W-48,(H-48)/2-2);g.strokeRect(24,H/2+2,W-48,(H-48)/2-2);
+  const key=(x,y,w,h)=>{g.fillStyle='#fafbfc';g.fillRect(x,y,w,h);g.strokeStyle='#b8bcc1';g.lineWidth=2;g.strokeRect(x,y,w,h);g.fillStyle='rgba(0,0,0,.06)';g.fillRect(x+2,y+h-6,w-4,4);};
+  key(40,40,W-80,(H-48)/2-34);key(40,H/2+16,W-80,36);
+  const cx=W/2,cy=H/2+92;g.fillStyle='#e4e6e9';g.beginPath();g.moveTo(cx-38,cy-8);g.lineTo(cx-22,cy-24);g.lineTo(cx+22,cy-24);g.lineTo(cx+38,cy-8);g.lineTo(cx+30,cy+18);g.lineTo(cx-30,cy+18);g.closePath();g.fill();g.strokeStyle='#a9adb2';g.stroke();
+  g.fillStyle='#2b2d30';for(const [x,y] of [[cx-17,cy-8],[cx+17,cy-8],[cx,cy+6]]){g.beginPath();g.arc(x,y,5,0,7);g.fill();}g.fillStyle='#9a9ea3';g.beginPath();g.arc(cx,cy-18,2.5,0,7);g.fill();});
+ box(10.965,.99,4.288,11.055,1.17,4.3,[wf,wf,wf,wf,wf,std({map:cT,roughness:.4})],false);
  KCUR=null;}
 // table en chêne, chaises coque et chaise haute
 const TX0=11.1,TX1=13.1,TZ0=2.25,TZ1=3.25,TH=.76;
