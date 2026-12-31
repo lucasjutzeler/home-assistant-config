@@ -776,8 +776,10 @@ KCUR='S';box(11.525,1.45,4.27,13.225,2.0,4.3,std({map:canT,roughness:.8}));KCUR=
 // mur du couloir : plinthe en carrelage foncé, double interrupteur côté salon, combiné interrupteur + prise côté porte
 {const wf=std({color:'#f2f1ee',roughness:.4});KCUR='S';
  box(10.85,0,4.288,13.9,.07,4.3,std({map:slateT,color:'#9a8c82',roughness:.6}),false);
- const dT=ctex(128,224,(g,W,H)=>{g.fillStyle='#f4f3f0';g.fillRect(0,0,W,H);g.strokeStyle='#cfcdc8';g.lineWidth=3;g.strokeRect(2,2,W-4,H-4);for(const y of [24,118]){g.fillStyle='#f9f8f6';g.fillRect(22,y,W-44,84);g.strokeRect(22,y,W-44,84);}});
- box(13.71,1.0,4.288,13.79,1.14,4.3,[wf,wf,wf,wf,wf,std({map:dT,roughness:.4})],false);
+ const dT=ctex(176,288,(g,W,H)=>{g.fillStyle='#eceef0';g.fillRect(0,0,W,H);const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#f7f8f9');gr.addColorStop(1,'#dfe2e5');g.fillStyle=gr;g.fillRect(8,8,W-16,H-16);g.fillStyle='#f3f4f6';g.fillRect(16,16,W-32,H-32);
+  g.strokeStyle='#c4c8cc';g.lineWidth=2;g.strokeRect(24,24,W-48,(H-48)/2-2);g.strokeRect(24,H/2+2,W-48,(H-48)/2-2);
+  for(const y of [40,H/2+18]){g.fillStyle='#fafbfc';g.fillRect(40,y,W-80,(H-48)/2-34);g.strokeStyle='#b8bcc1';g.lineWidth=2;g.strokeRect(40,y,W-80,(H-48)/2-34);g.fillStyle='rgba(0,0,0,.06)';g.fillRect(42,y+(H-48)/2-40,W-84,4);}});
+ box(13.705,.99,4.288,13.795,1.17,4.3,[wf,wf,wf,wf,wf,std({map:dT,roughness:.4})],false);
  const cT=ctex(176,288,(g,W,H)=>{g.fillStyle='#eceef0';g.fillRect(0,0,W,H);const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#f7f8f9');gr.addColorStop(1,'#dfe2e5');g.fillStyle=gr;g.fillRect(8,8,W-16,H-16);g.fillStyle='#f3f4f6';g.fillRect(16,16,W-32,H-32);
   g.strokeStyle='#c4c8cc';g.lineWidth=2;g.strokeRect(24,24,W-48,(H-48)/2-2);g.strokeRect(24,H/2+2,W-48,(H-48)/2-2);
   const key=(x,y,w,h)=>{g.fillStyle='#fafbfc';g.fillRect(x,y,w,h);g.strokeStyle='#b8bcc1';g.lineWidth=2;g.strokeRect(x,y,w,h);g.fillStyle='rgba(0,0,0,.06)';g.fillRect(x+2,y+h-6,w-4,4);};
