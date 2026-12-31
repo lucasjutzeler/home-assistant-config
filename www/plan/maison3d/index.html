@@ -696,16 +696,40 @@ let roombaLed=null;const roombaLedM=std({color:'#222',emissive:'#30d060',emissiv
   mesh(new THREE.CylinderGeometry(.15,.15,.012,36),std({color:'#8c8a86',roughness:.35,metalness:.3}),rx,.086,rz);
   mesh(new THREE.CylinderGeometry(.06,.06,.008,24),std({color:'#1d1e20',roughness:.4}),rx,.095,rz+.03);
   roombaLed=mesh(new THREE.SphereGeometry(.008,10,8),roombaLedM,rx,.1,rz+.03,false);}
- // cuisine d'enfant bleu-gris contre le mur au lion
- {const bl=std({color:'#7f9ca2',roughness:.55}),blD=std({color:'#647e84',roughness:.6}),wd=std({color:'#d8b88a',roughness:.6}),tq=std({color:'#4fb8b8',roughness:.4});
-  const x0=13.9,x1=14.22,z0=4.45,z1=5.2;
-  for(const z of [z0,z1-.03])box(x0,.04,z,x1,.5,z+.03,bl);
-  box(x0,.04,z0,x1,.07,z1,bl);box(x0,.27,z0,x1,.3,z1,bl);box(x0,.04,z0,x0+.02,.5,z1,blD);box(x0,.04,(z0+z1)/2-.015,x1,.5,(z0+z1)/2+.015,bl);
-  for(const z of [z0+.02,z1-.04])for(const x of [x0+.02,x1-.04])box(x,0,z,x+.02,.04,z+.02,bl);
-  box(x0,.5,z0-.01,x1+.01,.53,z1+.01,wd);box(x0,.53,z0,x0+.02,.9,z1,wd);box(x0,.76,z0+.05,x0+.1,.78,z1-.05,wd);
-  rbox(x0+.06,.53,z0+.08,x0+.2,.63,z0+.24,.015,tq);rbox(x0+.04,.53,z0+.32,x0+.18,.7,z0+.44,.015,tq);
-  mesh(new THREE.CylinderGeometry(.05,.05,.01,20),std({color:'#333',roughness:.6}),x0+.15,.535,z1-.2);mesh(new THREE.CylinderGeometry(.04,.04,.01,20),std({color:'#333',roughness:.6}),x0+.15,.535,z1-.08);
-  box(x0+.04,.78,z0+.1,x0+.09,.84,z0+.18,tq);box(x0+.04,.78,z1-.2,x0+.09,.86,z1-.12,std({color:'#e7e4dc',roughness:.5}));}
+ // cuisine d'enfant bleu-gris contre le mur au lion (vue de face : la gauche est vers le mur du canapé)
+ {const bl=std({color:'#8aa3a6',roughness:.55}),blD=std({color:'#4d5c5f',roughness:.6}),wd=std({color:'#dcc4a0',roughness:.6}),tq=std({color:'#6fb9b9',roughness:.4}),wh=std({color:'#f2f0ea',roughness:.4}),gr=std({color:'#8f9294',roughness:.5});
+  const x0=13.9,x1=14.22,z0=4.42,z1=5.25,zm=4.79,F=x1;
+  // socle et pieds en bois clair
+  for(const z of [z0+.01,z1-.04])box(x0+.01,0,z,x1-.01,.05,z+.03,wd);box(x0+.01,.03,z0+.01,x1-.01,.05,z1-.01,wd);
+  // caisson
+  box(x0,.05,z0,x1,.5,z0+.02,bl);box(x0,.05,z1-.02,x1,.5,z1,bl);box(x0,.05,z0,x0+.015,.5,z1,bl);box(x0,.05,z0,x1,.07,z1,bl);box(x0,.05,zm-.01,x1,.5,zm+.01,bl);
+  // côté gauche : trois boutons en bois puis porte de four avec vitre foncée et poignée en bois
+  box(x0,.07,zm+.01,F,.5,z1-.02,bl);box(F,.42,zm+.01,F+.003,.425,z1-.02,blD,false);
+  for(let k=0;k<3;k++){const m=mesh(new THREE.CylinderGeometry(.018,.018,.015,16),wd,F+.008,.46,z1-.07-k*.11,false);m.rotation.z=Math.PI/2;}
+  {const s=new THREE.Shape(),w=.24,h=.16,r=.03;s.moveTo(-w/2+r,-h/2);s.lineTo(w/2-r,-h/2);s.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);s.lineTo(w/2,h/2-r);s.quadraticCurveTo(w/2,h/2,w/2-r,h/2);s.lineTo(-w/2+r,h/2);s.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);s.lineTo(-w/2,-h/2+r);s.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);
+   const v=mesh(new THREE.ShapeGeometry(s),std({color:'#2a2f33',roughness:.15,metalness:.2}),F+.003,.2,(zm+z1)/2,false);v.rotation.y=Math.PI/2;}
+  rbox(F,.335,zm+.08,F+.025,.36,z1-.08,.008,wd);
+  // côté droit : bandeau plein en haut, deux niveaux ouverts avec tablette en bois
+  box(x0,.42,z0+.02,F,.5,zm-.01,bl);box(x0+.015,.245,z0+.02,F-.01,.26,zm-.01,wd);
+  mesh(new THREE.CylinderGeometry(.04,.035,.07,16),std({color:'#e8c050',roughness:.45}),x0+.12,.295,zm-.08);rbox(x0+.05,.26,z0+.13,x0+.17,.28,z0+.24,.01,wh);
+  for(let k=0;k<4;k++)mesh(new THREE.SphereGeometry(.017,10,8),std({color:'#efe2c8',roughness:.6}),x0+.1+(k%2)*.04,.28,z0+.05+(k>>1)*.04,false);
+  rbox(x0+.04,.07,zm-.2,x0+.24,.1,zm-.02,.01,std({color:'#c9a66e',roughness:.8}));rbox(x0+.05,.07,z0+.04,x0+.2,.13,z0+.17,.012,tq);
+  // plan de travail qui déborde un peu
+  box(x0,.5,z0-.02,x1+.025,.525,z1+.02,wd);
+  // deux grilles de cuisson carrées avec une croix, à gauche
+  const grT=ctex(128,128,(g,W,H)=>{g.fillStyle='#d8bd95';g.fillRect(0,0,W,H);g.strokeStyle='#8f9294';g.lineWidth=16;g.strokeRect(10,10,W-20,H-20);g.lineWidth=12;g.beginPath();g.moveTo(14,14);g.lineTo(W-14,H-14);g.moveTo(W-14,14);g.lineTo(14,H-14);g.stroke();});
+  for(const z of [z1-.13,z1-.3])box(x1-.2,.525,z-.075,x1-.05,.535,z+.075,[gr,gr,std({map:grT,roughness:.6}),gr,gr,gr],false);
+  // évier blanc encastré à droite, robinet carré gris entre deux boutons
+  box(x0+.13,.5255,z0+.03,x1-.02,.527,zm-.03,std({color:'#e9e7e2',roughness:.35}),false);box(x0+.15,.5258,z0+.05,x1-.04,.5275,zm-.05,std({color:'#cfcdc8',roughness:.4}),false);
+  box(x0+.05,.525,(z0+zm)/2-.015,x0+.08,.6,(z0+zm)/2+.015,gr);box(x0+.05,.585,(z0+zm)/2-.015,x0+.12,.6,(z0+zm)/2+.015,gr);
+  for(const d of [-.07,.07]){mesh(new THREE.CylinderGeometry(.016,.016,.02,14),gr,x0+.065,.535,(z0+zm)/2+d);}
+  // contre le mur, de gauche à droite : grille-pain avec deux tranches, robot pâtissier, cafetière avec carafe
+  {rbox(x0+.02,.525,z1-.16,x0+.12,.62,z1-.03,.015,tq);for(const x of [x0+.05,x0+.08])box(x,.58,z1-.13,x+.012,.68,z1-.06,std({color:'#e7b878',roughness:.8}),false);}
+  {const zc=z1-.25;rbox(x0+.03,.525,zc-.06,x0+.13,.56,zc+.06,.012,tq);rbox(x0+.02,.56,zc-.08,x0+.06,.7,zc+.06,.012,tq);rbox(x0+.02,.66,zc-.1,x0+.15,.72,zc+.06,.015,tq);
+   mesh(new THREE.CylinderGeometry(.045,.03,.06,18),wh,x0+.1,.59,zc-.01);}
+  {const zk=zm+.0;rbox(x0+.02,.525,zk-.06,x0+.13,.545,zk+.06,.01,wh);rbox(x0+.02,.545,zk-.06,x0+.05,.74,zk+.06,.012,tq);rbox(x0+.02,.7,zk-.06,x0+.13,.76,zk+.06,.015,tq);mesh(new THREE.CylinderGeometry(.03,.03,.012,16),wh,x0+.085,.766,zk);
+   mesh(new THREE.CylinderGeometry(.04,.045,.09,18),std({color:'#cfe3e6',roughness:.05,transparent:true,opacity:.45}),x0+.095,.59,zk);}
+ }
  // tête de lion en feuilles au mur (déco, sans visage) et interrupteur
  {const lT=ctex(256,256,(g,W,H)=>{g.clearRect(0,0,W,H);const c=W/2;for(let r=0;r<3;r++)for(let k=0;k<26;k++){const a=k/26*Math.PI*2+r*.12,R=[112,92,70][r];g.save();g.translate(c+Math.cos(a)*R*.55,c+Math.sin(a)*R*.55);g.rotate(a);g.fillStyle=['#8a5a2c','#b0773a','#c99550'][r];g.beginPath();g.ellipse(0,0,R*.45,R*.13,0,0,7);g.fill();g.restore();}
    g.fillStyle='#d8b070';g.beginPath();g.arc(c,c,44,0,7);g.fill();g.fillStyle='#c19052';g.beginPath();g.arc(c,c+8,26,0,7);g.fill();});
