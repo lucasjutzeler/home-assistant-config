@@ -1088,14 +1088,14 @@ function stairFade(cam){if(!STAIRM.length)return;const d=new THREE.Vector3();cam
  // mur sud : tableau électrique encastré, double interrupteur au pied de l'escalier, radiateur vertical près de l'entrée
  const wh=std({color:'#f6f6f3',roughness:.3});
  KCUR='Q';box(9.95,.95,ZS-.012,10.35,1.65,ZS,wh);box(9.97,.97,ZS-.016,10.33,1.63,ZS-.012,std({color:'#efefec',roughness:.4}));
- box(5.02,.96,ZS-.012,5.1,1.12,ZS,wh);box(5.03,1.04,ZS-.016,5.09,1.11,ZS-.012,wh);box(5.03,.97,ZS-.016,5.09,1.035,ZS-.012,wh);
- box(4.8,.12,ZS-.09,5.06,1.75,ZS-.04,wh);for(let i=0;i<8;i++)box(4.81+i*.031,.14,ZS-.095,4.835+i*.031,1.73,ZS-.09,std({color:'#e9e9e6'}),false);
+ box(5.46,.96,ZS-.012,5.54,1.12,ZS,wh);box(5.47,1.04,ZS-.016,5.53,1.11,ZS-.012,wh);box(5.47,.97,ZS-.016,5.53,1.035,ZS-.012,wh);box(4.93,2.02,ZS-.008,4.99,2.08,ZS,wh);mesh(new THREE.SphereGeometry(.006,8,6),std({color:'#9a9a98'}),4.96,2.05,ZS-.008);
+ box(4.78,.12,ZS-.055,5.2,1.6,ZS-.025,wh);box(4.8,.1,ZS-.04,4.82,.12,ZS-.02,wh);mesh(new THREE.CylinderGeometry(.018,.018,.06,14),wh,4.81,.07,ZS-.06);
  // mur de l'entrée : porte en bois clair à bande vitrée foncée, chambranle, couronne, combiné interrupteur-prise
  KCUR='Z';const dw=std({color:'#c9a882',roughness:.55});
- box(4.5,0,4.75,4.55,1.8,5.6,dw);box(4.548,.45,5.08,4.552,1.45,5.2,std({color:'#1a1d22',roughness:.1,metalness:.3}));
- box(4.555,.9,4.86,4.57,.92,4.98,kSteel);box(4.75,0,4.69,4.79,1.86,4.75,dw);box(4.75,0,5.6,4.79,1.86,5.66,dw);box(4.75,1.8,4.69,4.79,1.86,5.66,dw);
- {const r=mesh(new THREE.TorusGeometry(.07,.006,8,30),std({color:'#b88a6a',roughness:.6}),4.755,1.35,4.45);r.rotation.y=Math.PI/2;mesh(new THREE.CylinderGeometry(.002,.002,.2,4),std({color:'#b88a6a'}),4.755,1.52,4.45);}
- box(4.75,.95,4.53,4.762,1.15,4.62,wh);
+ box(4.70,0,4.75,4.745,1.8,5.6,dw);box(4.744,.34,5.2,4.749,1.47,5.27,std({color:'#1a1d22',roughness:.1,metalness:.3}));rbox(4.741,.32,5.185,4.752,1.49,5.285,.01,std({color:'#b8956e',roughness:.5}));box(4.742,.34,5.2,4.753,1.47,5.27,std({color:'#1a1d22',roughness:.1,metalness:.3}));{const t=ctex(64,64,(g,w,h)=>{g.fillStyle='#f6f3ee';g.beginPath();g.arc(32,32,30,0,7);g.fill();g.fillStyle='#c8302a';g.beginPath();g.ellipse(32,38,10,12,0,0,7);g.fill();for(let k=0;k<5;k++){g.save();g.translate(32,30);g.rotate(-1+k*.5);g.fillRect(-3,-22,6,14);g.restore();}});mesh(new THREE.CircleGeometry(.04,24),std({map:t,roughness:.6}),4.753,1.55,5.12,false).rotation.y=Math.PI/2;}
+ box(4.745,.9,4.86,4.762,.92,4.98,kSteel);box(4.75,0,4.69,4.79,1.86,4.75,dw);box(4.75,0,5.6,4.79,1.86,5.66,dw);box(4.75,1.8,4.69,4.79,1.86,5.66,dw);
+ {const r=mesh(new THREE.TorusGeometry(.06,.007,8,30),std({color:'#b07a6a',roughness:.6}),4.758,1.4,4.32);r.rotation.y=Math.PI/2;mesh(new THREE.CylinderGeometry(.002,.002,.16,4),std({color:'#b07a6a'}),4.756,1.54,4.32);mesh(new THREE.SphereGeometry(.012,8,6),std({color:'#8a5a4a'}),4.762,1.35,4.33);}
+ box(4.75,.98,4.5,4.762,1.18,4.58,wh);
  // porte de la douche / WC côté couloir : chambranle + porte fermée avec quatre peintures d'enfant
  box(10.81,0,4.64,10.85,1.86,4.7,dw);box(10.81,0,5.5,10.85,1.86,5.56,dw);box(10.81,1.8,4.64,10.85,1.86,5.56,dw);
  box(10.86,0,4.7,10.9,1.8,5.5,dw);mesh(new THREE.CylinderGeometry(.01,.01,.12,10),kSteel,10.83,.95,4.8).rotation.z=Math.PI/2;
@@ -1115,7 +1115,7 @@ function stairFade(cam){if(!STAIRM.length)return;const d=new THREE.Vector3();cam
  KCUR=null;
  // guirlande de boules en papier plissé près de l'entrée
  {const pm=std({color:'#f6f1e6',roughness:.9,emissive:'#fff0d0',emissiveIntensity:.15});const pts=[];
-  for(let i=0;i<9;i++){const t=i/8,x=4.85+t*.9,z=4.35+t*.55,y=2.0-Math.sin(t*Math.PI)*.25-(i%2)*.06;pts.push(new THREE.Vector3(x,y+.06,z));const b=mesh(new THREE.SphereGeometry(.045,10,8),pm,x,y,z,false);b.scale.set(1,1.15,1);}
+  const gm=std({color:'#d9b46a',roughness:.5,metalness:.3});for(let i=0;i<9;i++){const t=i/8,x=5.15+t*.8,z=4.95+t*.1,y=2.05-Math.sin(t*Math.PI)*.3-(i%2)*.06;pts.push(new THREE.Vector3(x,y+.06,z));const b=mesh(new THREE.SphereGeometry(.04,10,8),i%3===1?gm:pm,x,y,z,false);b.scale.set(1,1.15,1);}
   mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),40,.0015,4),std({color:'#cfcac0'}),0,0,0,false);}
  ROOT=R0;}
 // reflets doux sur l'inox et le blanc brillant de la cuisine (le jour surtout)
