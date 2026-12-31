@@ -115,7 +115,7 @@ for(const w of D.walls){const xs=w.map(p=>p[0]),zs=w.map(p=>p[1]);const x0=Math.
  let nora=null;if(x1-x0<.4&&near(x1,nx0)&&z0<nz1&&z1>nz0)nora='W';else if(x1-x0<.4&&near(x0,nx1)&&z0<nz1&&z1>nz0)nora='E';
  else if(z1-z0<.4&&near(z1,nz0)&&x0<nx1&&x1>nx0)nora='N';else if(x0>nx0-.2&&x1<nx1+.4&&near(z1,nz1+.12)||(x0>nx0&&x1<nx1+.4&&z1>nz1&&z0>nz1-1&&z0<nz1))nora='S';
  if(!nora&&x0>9.62*K){full.material=[capM,wallWarm];low.material=[capM,wallWarm];}
- WALLS.push({full,low,nora,pil:x0>13.3*K&&x1<14.3*K&&z1<1.5*K&&(x1-x0)<.7*K&&(z1-z0)<.7*K,ax:(x1-x0)>=(z1-z0)?'x':'z',N:z0<mnz+.3,S:z1>mxz-.3,W:x0<mnx+.3,E:x1>mxx-.3});}
+ WALLS.push({full,low,nora,pil:x0>13.3*K&&x1<14.3*K&&z1<1.5*K&&(x1-x0)<.7*K&&(z1-z0)<.7*K,lion:x0>13.7*K&&x1<14.0*K&&z0>4.3*K&&z1<5.95*K&&(x1-x0)<.3*K,ax:(x1-x0)>=(z1-z0)?'x':'z',N:z0<mnz+.3,S:z1>mxz-.3,W:x0<mnx+.3,E:x1>mxx-.3});}
 function kitchenFocus(){if(typeof ctl==='undefined')return false;const t=ctl.target;return t.x>10.95&&t.x<15.4&&t.z<4.9&&cam.position.distanceTo(t)<9;}
 function noraWalls(ux,uz){if(typeof KGRP!=='undefined'){const n=!(uz<-.35),w=!(ux>.35)||kitchenFocus();KGRP.N.forEach(o=>o.visible=n);KNLOW.visible=!n;KGRP.W.forEach(o=>o.visible=w);const s=!(uz>.35);KGRP.S.forEach(o=>o.visible=s);}const nS=!(uz<-.35);if(typeof NORA_G==='undefined')return;NORA_G.N.forEach(o=>o.visible=nS);NORA_NLOW.visible=!nS;NORA_G.E.forEach(o=>o.visible=!(ux>.35)||kitchenFocus());NORA_G.W.forEach(o=>o.visible=!(ux<-.35));}
 function wallsFor(cam){const dx=cam.position.x-(mnx+mxx)/2,dz=cam.position.z-(mnz+mxz)/2,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l;
@@ -124,7 +124,7 @@ function wallsFor(cam){const dx=cam.position.x-(mnx+mxx)/2,dz=cam.position.z-(mn
   else{if(ux>.35)show=w.W;else if(ux<-.35)show=w.E;}
   if(w.nora)show=w.nora==='W'?!(ux<-.35):w.nora==='E'?!(ux>.35):w.nora==='N'?!(uz<-.35):!(uz>.35);
   if(w.nora==='E'&&kitchenFocus())show=true;
-  if(w.pil)show=true;
+  if(w.pil||w.lion)show=true;
   w.full.visible=show;w.low.visible=!show;}
  noraWalls(ux,uz);}
 for(const w of D.low)prism(w,0,.35,capM,std({color:'#8d7a62'}));
@@ -655,6 +655,53 @@ const lampShadeM=std({color:'#f3e9d6',roughness:.8,emissive:'#ffc98a',emissiveIn
  const lx=(x0+x1)/2,lz=(z0+z1)/2;{const sm=std({color:'#d9dcdf',roughness:.18,metalness:.85});kEnvM.push(sm);mesh(new THREE.SphereGeometry(.1,24,16),sm,lx,.55,lz);}
  mesh(new THREE.CylinderGeometry(.012,.012,.1,8),std({color:'#cfd2d5',metalness:.9,roughness:.2}),lx,.68,lz);
  mesh(new THREE.CylinderGeometry(.11,.17,.22,32,1,true),lampShadeM,lx,.82,lz,false);}
+const irisCoinM=std({color:'#fff4e0',emissive:'#ff9a40',emissiveIntensity:.6});
+// ---- coin jeu de Nora (à droite du canapé) : tapis à petits cœurs, étagère blanche, panier, blocs en bois, cuisine d'enfant, lion en feuilles
+{const tapT=ctex(512,370,(g,W,H)=>{g.fillStyle='#efe8de';g.fillRect(0,0,W,H);g.fillStyle='#e6ddd0';for(let k=0;k<1400;k++)g.fillRect(rnd()*W,rnd()*H,2,2);
+  const heart=(x,y,s,a)=>{g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);g.beginPath();g.moveTo(0,3);g.bezierCurveTo(-6,-2,-3,-7,0,-3);g.bezierCurveTo(3,-7,6,-2,0,3);g.fill();g.restore();};
+  for(let k=0;k<150;k++){g.fillStyle=rnd()<.3?'#e0989c':'#c8414c';heart(10+rnd()*(W-20),10+rnd()*(H-20),.55+rnd()*.4,(rnd()-.5)*1.2);}
+  g.strokeStyle='#e2d8ca';g.lineWidth=6;g.strokeRect(3,3,W-6,H-6);});
+ const tap=std({map:tapT,roughness:.95});const tapE=std({color:'#e7dfd3',roughness:.95});
+ box(14.35,0,4.2,16.3,.012,5.65,[tapE,tapE,tap,tapE,tapE,tapE],false);
+ const wh=std({color:'#f4f3f0',roughness:.45});kEnvM.push(wh);
+ // petite étagère blanche contre l'accoudoir, bac rouge dedans
+ box(15.95,0,5.47,15.975,.5,5.83,wh);box(16.275,0,5.47,16.3,.5,5.83,wh);box(15.95,.475,5.47,16.3,.5,5.83,wh);box(15.95,.03,5.47,16.3,.05,5.83,wh);box(15.95,.24,5.47,16.3,.26,5.83,wh);box(15.95,0,5.81,16.3,.5,5.83,wh);
+ rbox(15.99,.26,5.5,16.26,.44,5.8,.015,std({color:'#c42a2a',roughness:.5}));
+ // grand panier blanc tressé
+ {const bT=ctex(256,128,(g,W,H)=>{g.fillStyle='#ece9e2';g.fillRect(0,0,W,H);g.strokeStyle='#d3cec4';g.lineWidth=2;for(let y=4;y<H;y+=8){g.beginPath();for(let x=0;x<=W;x+=8)g.lineTo(x,y+((x/8)%2?2:-2));g.stroke();}});
+  const bm=std({map:bT,roughness:.9,side:THREE.DoubleSide});
+  mesh(new THREE.CylinderGeometry(.2,.17,.44,28,1,true),bm,15.45,.22,5.6);mesh(new THREE.CylinderGeometry(.17,.17,.01,28),bm,15.45,.005,5.6);
+  const r=mesh(new THREE.TorusGeometry(.2,.014,8,32),std({color:'#e4e0d8',roughness:.8}),15.45,.44,5.6);r.rotation.x=Math.PI/2;}
+ // deux blocs en bois brun dans l'angle
+ const bois=std({color:'#6e4a30',roughness:.7});
+ box(14.36,0,5.4,14.8,.56,5.84,bois);box(13.92,0,5.44,14.28,.5,5.84,bois);
+ // vase vert et fleurs séchées sur le bloc de gauche
+ {const v=std({color:'#6f8a5a',roughness:.35});mesh(new THREE.CylinderGeometry(.045,.06,.2,18),v,14.48,.66,5.55);
+  const st=std({color:'#8a6a48',roughness:.9}),fl=std({color:'#c9a77c',roughness:.9});
+  for(let k=0;k<9;k++){const a=k*.7,l=.28+rnd()*.12,dx=Math.cos(a)*.08,dz=Math.sin(a)*.06;const c=new THREE.CatmullRomCurve3([new THREE.Vector3(14.48,.74,5.55),new THREE.Vector3(14.48+dx*.5,.74+l*.6,5.55+dz*.5),new THREE.Vector3(14.48+dx,.74+l,5.55+dz)]);mesh(new THREE.TubeGeometry(c,6,.004,4),st,0,0,0,false);
+   const e=mesh(new THREE.SphereGeometry(.028,8,6),fl,14.48+dx,.74+l,5.55+dz,false);e.scale.set(.7,1.3,.7);}}
+ // cadre violet posé sur le bloc de droite (sans photo)
+ {const f=box(14.02,.5,5.77,14.22,.74,5.8,std({color:'#7c4f9a',roughness:.5}));f.rotation.x=-.12;box(14.05,.53,5.765,14.19,.71,5.772,std({color:'#efe9f2',roughness:.8}),false);}
+ // Hue Iris du coin, au sol entre les deux blocs
+ {const g=new THREE.Group();g.position.set(14.32,0,5.62);g.rotation.y=-Math.PI/2;ROOT.add(g);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.02,24),std({color:'#e8e6e2',roughness:.4}));base.position.y=.01;g.add(base);
+  const d=new THREE.Mesh(new THREE.SphereGeometry(.08,24,12,0,Math.PI*2,0,Math.PI/2),irisCoinM);d.position.set(0,.075,0);d.rotation.x=-1.05;g.add(d);}
+ // cuisine d'enfant bleu-gris contre le mur au lion
+ {const bl=std({color:'#7f9ca2',roughness:.55}),blD=std({color:'#647e84',roughness:.6}),wd=std({color:'#d8b88a',roughness:.6}),tq=std({color:'#4fb8b8',roughness:.4});
+  const x0=13.9,x1=14.22,z0=4.5,z1=5.36;
+  for(const z of [z0,z1-.03])box(x0,.04,z,x1,.5,z+.03,bl);
+  box(x0,.04,z0,x1,.07,z1,bl);box(x0,.27,z0,x1,.3,z1,bl);box(x0,.04,z0,x0+.02,.5,z1,blD);box(x0,.04,(z0+z1)/2-.015,x1,.5,(z0+z1)/2+.015,bl);
+  for(const z of [z0+.02,z1-.04])for(const x of [x0+.02,x1-.04])box(x,0,z,x+.02,.04,z+.02,bl);
+  box(x0,.5,z0-.01,x1+.01,.53,z1+.01,wd);box(x0,.53,z0,x0+.02,.9,z1,wd);box(x0,.76,z0+.05,x0+.1,.78,z1-.05,wd);
+  rbox(x0+.06,.53,z0+.08,x0+.2,.63,z0+.24,.015,tq);rbox(x0+.04,.53,z0+.32,x0+.18,.7,z0+.44,.015,tq);
+  mesh(new THREE.CylinderGeometry(.05,.05,.01,20),std({color:'#333',roughness:.6}),x0+.15,.535,z1-.2);mesh(new THREE.CylinderGeometry(.04,.04,.01,20),std({color:'#333',roughness:.6}),x0+.15,.535,z1-.08);
+  box(x0+.04,.78,z0+.1,x0+.09,.84,z0+.18,tq);box(x0+.04,.78,z1-.2,x0+.09,.86,z1-.12,std({color:'#e7e4dc',roughness:.5}));}
+ // tête de lion en feuilles au mur (déco, sans visage) et interrupteur
+ {const lT=ctex(256,256,(g,W,H)=>{g.clearRect(0,0,W,H);const c=W/2;for(let r=0;r<3;r++)for(let k=0;k<26;k++){const a=k/26*Math.PI*2+r*.12,R=[112,92,70][r];g.save();g.translate(c+Math.cos(a)*R*.55,c+Math.sin(a)*R*.55);g.rotate(a);g.fillStyle=['#8a5a2c','#b0773a','#c99550'][r];g.beginPath();g.ellipse(0,0,R*.45,R*.13,0,0,7);g.fill();g.restore();}
+   g.fillStyle='#d8b070';g.beginPath();g.arc(c,c,44,0,7);g.fill();g.fillStyle='#c19052';g.beginPath();g.arc(c,c+8,26,0,7);g.fill();});
+  const p=mesh(new THREE.PlaneGeometry(.38,.38),std({map:lT,transparent:true,alphaTest:.1,roughness:.8}),13.908,1.95,5.12,false);p.rotation.y=Math.PI/2;
+  box(13.9,1.06,4.52,13.912,1.14,4.6,std({color:'#f2f1ee',roughness:.4}),false);}
+}
 // tableau sur le mur sud (motif doux, sans visage)
 const canT=ctex(512,180,(g,W,H)=>{const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#6b6d70');gr.addColorStop(.5,'#9a9c9e');gr.addColorStop(1,'#5f6164');g.fillStyle=gr;g.fillRect(0,0,W,H);
  g.fillStyle='rgba(30,30,32,.45)';g.beginPath();g.ellipse(W/2,H/2,46,62,0,0,7);g.fill();g.fillStyle='rgba(220,220,220,.25)';for(let k=0;k<60;k++){g.beginPath();g.arc(rnd()*W,rnd()*H,2+rnd()*10,0,7);g.fill();}});
@@ -774,6 +821,7 @@ addK('switch.lustre',12.1,PBELL-.2,2.76,2.6,9,[0,1,2,3,4].flatMap(i=>[[12.85-i*.
 addK('switch.spots',11.45,1.9,.8,1.8,6,[[11.0,2.03,.7,.5,.6],[11.9,2.03,.7,.5,.6]],[spotM],[.3,.9]);
 for(const [id,ent,name,[x,z]] of D.dev){if(ent.startsWith('cover'))continue;if(id==='lustre'||id==='spots')continue;const ceil=id==='lustre'||id==='spots';addLight(ent,x,ceil?1.15:.7,z,ceil?3.2:2.0,ceil?10:8,false);}
 {const L=LIGHTS.find(l=>l.ent==='light.sejour_iris_tv');if(L){L.mats.push(irisTvM);L.em=[.15,.9];}}
+{const L=LIGHTS.find(l=>l.ent==='light.sejour_iris_coin');if(L){L.mats.push(irisCoinM);L.em=[.15,.9];L.objs[0].position.set(14.32*K,.35*K,5.55*K);}}
 {const L=LIGHTS.find(l=>l.ent==='light.sejour_abat_jour');if(L){L.mats.push(lampShadeM);L.em=[.2,1.0];L.objs[0].position.set(19.615*K,.85*K,5.63*K);}}
 // TV Samsung : l'écran s'allume avec la vraie TV, lueur bleutée la nuit
 {const TVE='media_player.tv_samsung_led65_ue60h7000';const p=new THREE.PointLight(0x8fb0ff,.6*K2,3.5*K,2);p.position.set(18.79*K,.95*K,1.15*K);S.add(p);LIGHTS.push({ent:TVE,on:false,objs:[p],mats:[tvScrM],em:[.35,.4]});}
@@ -806,10 +854,11 @@ function apply(){const day=st.D;r.toneMappingExposure=day?1.15:1.45;kSetEnv(day)
  icons();ctl.autoRotate=st.T;need=true;}
 function bri(e){const h=hass(),x=h&&h.states[e];if(!x)return LS(e).on?1:0;if(x.state!=='on')return 0;return typeof x.attributes?.brightness==='number'?x.attributes.brightness/255:1;}
 function icons(){}
-let irisKey='';
+let irisKey='',irisCoinKey='';
 function sync(){const h=hass();if(!h)return;let ch=false;
  for(const L of LIGHTS){const s=h.states[L.ent]?.state;const v=L.ent.startsWith('media_player.')?!!s&&!['off','standby','unavailable','unknown'].includes(s):s==='on';if(L.on!==v){L.on=v;ch=true;}}
  {const x=h.states['light.sejour_iris_tv'],rgb=x?.attributes?.rgb_color,k=rgb?rgb.join(','):'';if(k!==irisKey){irisKey=k;const col=rgb?new THREE.Color(`rgb(${rgb[0]},${rgb[1]},${rgb[2]})`):new THREE.Color('#ffb860');irisTvM.emissive.copy(col);const L=LIGHTS.find(l=>l.ent==='light.sejour_iris_tv');if(L)L.objs.forEach(o=>{if(o.color)o.color.copy(col);});ch=true;}}
+ {const x=h.states['light.sejour_iris_coin'],rgb=x?.attributes?.rgb_color,k=rgb?rgb.join(','):'';if(k!==irisCoinKey){irisCoinKey=k;const col=rgb?new THREE.Color(`rgb(${rgb[0]},${rgb[1]},${rgb[2]})`):new THREE.Color('#ff9a40');irisCoinM.emissive.copy(col);const L=LIGHTS.find(l=>l.ent==='light.sejour_iris_coin');if(L)L.objs.forEach(o=>{if(o.color)o.color.copy(col);});ch=true;}}
  const d=dayManual??(h.states['sun.sun']?.state==='above_horizon');if(st.D!==d){st.D=d;ch=true;}
  netLeds();ipLeds();if(ch)apply();else icons();}
 // icônes du tableau (plafonnier rotin, lampe tressée) avec anneau de luminosité
