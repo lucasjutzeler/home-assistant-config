@@ -655,7 +655,7 @@ const lampShadeM=std({color:'#f3e9d6',roughness:.8,emissive:'#ffc98a',emissiveIn
  const lx=(x0+x1)/2,lz=(z0+z1)/2;{const sm=std({color:'#d9dcdf',roughness:.18,metalness:.85});kEnvM.push(sm);mesh(new THREE.SphereGeometry(.1,24,16),sm,lx,.55,lz);}
  mesh(new THREE.CylinderGeometry(.012,.012,.1,8),std({color:'#cfd2d5',metalness:.9,roughness:.2}),lx,.68,lz);
  mesh(new THREE.CylinderGeometry(.11,.17,.22,32,1,true),lampShadeM,lx,.82,lz,false);}
-const irisCoinM=std({color:'#fff4e0',emissive:'#ff9a40',emissiveIntensity:.6});
+let roombaLed=null;const roombaLedM=std({color:'#222',emissive:'#30d060',emissiveIntensity:0});const irisCoinM=std({color:'#fff4e0',emissive:'#ff9a40',emissiveIntensity:.6});
 // ---- coin jeu de Nora (à droite du canapé) : tapis à petits cœurs, étagère blanche, panier, blocs en bois, cuisine d'enfant, lion en feuilles
 {const tapT=ctex(512,370,(g,W,H)=>{g.fillStyle='#efe8de';g.fillRect(0,0,W,H);g.fillStyle='#e6ddd0';for(let k=0;k<1400;k++)g.fillRect(rnd()*W,rnd()*H,2,2);
   const heart=(x,y,s,a)=>{g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);g.beginPath();g.moveTo(0,3);g.bezierCurveTo(-6,-2,-3,-7,0,-3);g.bezierCurveTo(3,-7,6,-2,0,3);g.fill();g.restore();};
@@ -672,23 +672,33 @@ const irisCoinM=std({color:'#fff4e0',emissive:'#ff9a40',emissiveIntensity:.6});
   const bm=std({map:bT,roughness:.9,side:THREE.DoubleSide});
   mesh(new THREE.CylinderGeometry(.2,.17,.44,28,1,true),bm,15.45,.22,5.6);mesh(new THREE.CylinderGeometry(.17,.17,.01,28),bm,15.45,.005,5.6);
   const r=mesh(new THREE.TorusGeometry(.2,.014,8,32),std({color:'#e4e0d8',roughness:.8}),15.45,.44,5.6);r.rotation.x=Math.PI/2;}
- // deux blocs en bois brun dans l'angle
- const bois=std({color:'#6e4a30',roughness:.7});
- box(14.36,0,5.4,14.8,.56,5.84,bois);box(13.92,0,5.44,14.28,.5,5.84,bois);
- // vase vert et fleurs séchées sur le bloc de gauche
- {const v=std({color:'#6f8a5a',roughness:.35});mesh(new THREE.CylinderGeometry(.045,.06,.2,18),v,14.48,.66,5.55);
-  const st=std({color:'#8a6a48',roughness:.9}),fl=std({color:'#c9a77c',roughness:.9});
-  for(let k=0;k<9;k++){const a=k*.7,l=.28+rnd()*.12,dx=Math.cos(a)*.08,dz=Math.sin(a)*.06;const c=new THREE.CatmullRomCurve3([new THREE.Vector3(14.48,.74,5.55),new THREE.Vector3(14.48+dx*.5,.74+l*.6,5.55+dz*.5),new THREE.Vector3(14.48+dx,.74+l,5.55+dz)]);mesh(new THREE.TubeGeometry(c,6,.004,4),st,0,0,0,false);
-   const e=mesh(new THREE.SphereGeometry(.028,8,6),fl,14.48+dx,.74+l,5.55+dz,false);e.scale.set(.7,1.3,.7);}}
- // cadre violet posé sur le bloc de droite (sans photo)
- {const f=box(14.02,.5,5.77,14.22,.74,5.8,std({color:'#7c4f9a',roughness:.5}));f.rotation.x=-.12;box(14.05,.53,5.765,14.19,.71,5.772,std({color:'#efe9f2',roughness:.8}),false);}
- // Hue Iris du coin, au sol entre les deux blocs
- {const g=new THREE.Group();g.position.set(14.32,0,5.62);g.rotation.y=-Math.PI/2;ROOT.add(g);
+ // deux blocs en bois hauts et étroits, de biais de part et d'autre de l'angle ; la lampe au fond entre les deux
+ const bois=std({color:'#8e6142',roughness:.65});
+ for(const [x,z] of [[14.34,5.69],[14.06,5.41]]){const b=mesh(new THREE.BoxGeometry(.27,.62,.13),bois,x,.31,z);b.rotation.y=-Math.PI/4;}
+ // Hue Iris du coin, au fond dans l'angle
+ {const g=new THREE.Group();g.position.set(14.03,0,5.72);g.rotation.y=Math.PI*.75;ROOT.add(g);
   const base=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.02,24),std({color:'#e8e6e2',roughness:.4}));base.position.y=.01;g.add(base);
   const d=new THREE.Mesh(new THREE.SphereGeometry(.08,24,12,0,Math.PI*2,0,Math.PI/2),irisCoinM);d.position.set(0,.075,0);d.rotation.x=-1.05;g.add(d);}
+ // vase vert foncé sur socle octogonal en bois, gros bouquet de fleurs séchées
+ {const vx=14.3,vz=5.47;mesh(new THREE.CylinderGeometry(.09,.09,.05,8),std({color:'#9a6a42',roughness:.6}),vx,.025,vz);
+  mesh(new THREE.CylinderGeometry(.045,.065,.2,18),std({color:'#34483c',roughness:.3}),vx,.15,vz);
+  const st=std({color:'#7d6a4a',roughness:.9}),fl=[std({color:'#c9a77c',roughness:.9}),std({color:'#b9b0a0',roughness:.9}),std({color:'#8f8a6a',roughness:.9})];
+  for(let k=0;k<40;k++){const a=k*2.4,r=.05+rnd()*.15,l=.25+rnd()*.2,dx=Math.cos(a)*r,dz=Math.sin(a)*r;const c=new THREE.CatmullRomCurve3([new THREE.Vector3(vx,.25,vz),new THREE.Vector3(vx+dx*.4,.25+l*.6,vz+dz*.4),new THREE.Vector3(vx+dx,.25+l,vz+dz)]);mesh(new THREE.TubeGeometry(c,6,.003,4),st,0,0,0,false);
+   const e=mesh(new THREE.SphereGeometry(.011+rnd()*.01,6,4),fl[k%3],vx+dx,.25+l,vz+dz,false);e.scale.set(1,.7,1);}}
+ // cadre violet au bord ondulé avec une empreinte de main, posé sur le bloc de droite
+ {const fT=ctex(200,220,(g,W,H)=>{g.fillStyle='#7a4a9a';g.beginPath();for(let k=0;k<=72;k++){const a=k/72*Math.PI*2,r=1+.05*Math.sin(a*14);const x=W/2+Math.cos(a)*W*.5*r*.94,y=H/2+Math.sin(a)*H*.5*r*.94;k?g.lineTo(x,y):g.moveTo(x,y);}g.fill();
+   g.fillStyle='#f1ebe3';g.fillRect(36,40,W-72,H-80);g.fillStyle='#c0504a';g.beginPath();g.ellipse(W/2,H/2+22,30,34,0,0,7);g.fill();
+   for(const [dx,h,a] of [[-30,46,-.5],[-12,56,-.15],[6,58,.05],[23,50,.25],[38,30,.9]]){g.save();g.translate(W/2+dx*.9,H/2+2);g.rotate(a);g.beginPath();g.ellipse(0,-h/2,7,h/2,0,0,7);g.fill();g.restore();}});
+  const f=mesh(new THREE.BoxGeometry(.2,.22,.015),[std({color:'#6a3f88'}),std({color:'#6a3f88'}),std({color:'#6a3f88'}),std({color:'#6a3f88'}),std({map:fT,transparent:true,alphaTest:.3,roughness:.7}),std({color:'#6a3f88'})],14.03,.73,5.44);f.rotation.set(.12,Math.PI*.75,0,'YXZ');}
+ // Roomba sur sa base contre le mur, à gauche du bloc de gauche
+ {const rx=14.78,rz=5.56;box(rx-.09,0,5.78,rx+.09,.1,5.84,std({color:'#26282b',roughness:.5}));
+  mesh(new THREE.CylinderGeometry(.17,.17,.07,36),std({color:'#2b2d30',roughness:.45}),rx,.045,rz);
+  mesh(new THREE.CylinderGeometry(.15,.15,.012,36),std({color:'#8c8a86',roughness:.35,metalness:.3}),rx,.086,rz);
+  mesh(new THREE.CylinderGeometry(.06,.06,.008,24),std({color:'#1d1e20',roughness:.4}),rx,.095,rz+.03);
+  roombaLed=mesh(new THREE.SphereGeometry(.008,10,8),roombaLedM,rx,.1,rz+.03,false);}
  // cuisine d'enfant bleu-gris contre le mur au lion
  {const bl=std({color:'#7f9ca2',roughness:.55}),blD=std({color:'#647e84',roughness:.6}),wd=std({color:'#d8b88a',roughness:.6}),tq=std({color:'#4fb8b8',roughness:.4});
-  const x0=13.9,x1=14.22,z0=4.5,z1=5.36;
+  const x0=13.9,x1=14.22,z0=4.45,z1=5.2;
   for(const z of [z0,z1-.03])box(x0,.04,z,x1,.5,z+.03,bl);
   box(x0,.04,z0,x1,.07,z1,bl);box(x0,.27,z0,x1,.3,z1,bl);box(x0,.04,z0,x0+.02,.5,z1,blD);box(x0,.04,(z0+z1)/2-.015,x1,.5,(z0+z1)/2+.015,bl);
   for(const z of [z0+.02,z1-.04])for(const x of [x0+.02,x1-.04])box(x,0,z,x+.02,.04,z+.02,bl);
@@ -821,7 +831,7 @@ addK('switch.lustre',12.1,PBELL-.2,2.76,2.6,9,[0,1,2,3,4].flatMap(i=>[[12.85-i*.
 addK('switch.spots',11.45,1.9,.8,1.8,6,[[11.0,2.03,.7,.5,.6],[11.9,2.03,.7,.5,.6]],[spotM],[.3,.9]);
 for(const [id,ent,name,[x,z]] of D.dev){if(ent.startsWith('cover'))continue;if(id==='lustre'||id==='spots')continue;const ceil=id==='lustre'||id==='spots';addLight(ent,x,ceil?1.15:.7,z,ceil?3.2:2.0,ceil?10:8,false);}
 {const L=LIGHTS.find(l=>l.ent==='light.sejour_iris_tv');if(L){L.mats.push(irisTvM);L.em=[.15,.9];}}
-{const L=LIGHTS.find(l=>l.ent==='light.sejour_iris_coin');if(L){L.mats.push(irisCoinM);L.em=[.15,.9];L.objs[0].position.set(14.32*K,.35*K,5.55*K);}}
+{const L=LIGHTS.find(l=>l.ent==='light.sejour_iris_coin');if(L){L.mats.push(irisCoinM);L.em=[.15,.9];{const P=L.objs[0];P.position.set(14.04*K,.13*K,5.71*K);P.castShadow=true;P.shadow.mapSize.set(512,512);P.shadow.bias=-.003;P.shadow.radius=2;P.shadow.camera.near=.05;}}}
 {const L=LIGHTS.find(l=>l.ent==='light.sejour_abat_jour');if(L){L.mats.push(lampShadeM);L.em=[.2,1.0];L.objs[0].position.set(19.615*K,.85*K,5.63*K);}}
 // TV Samsung : l'écran s'allume avec la vraie TV, lueur bleutée la nuit
 {const TVE='media_player.tv_samsung_led65_ue60h7000';const p=new THREE.PointLight(0x8fb0ff,.6*K2,3.5*K,2);p.position.set(18.79*K,.95*K,1.15*K);S.add(p);LIGHTS.push({ent:TVE,on:false,objs:[p],mats:[tvScrM],em:[.35,.4]});}
@@ -860,7 +870,7 @@ function sync(){const h=hass();if(!h)return;let ch=false;
  {const x=h.states['light.sejour_iris_tv'],rgb=x?.attributes?.rgb_color,k=rgb?rgb.join(','):'';if(k!==irisKey){irisKey=k;const col=rgb?new THREE.Color(`rgb(${rgb[0]},${rgb[1]},${rgb[2]})`):new THREE.Color('#ffb860');irisTvM.emissive.copy(col);const L=LIGHTS.find(l=>l.ent==='light.sejour_iris_tv');if(L)L.objs.forEach(o=>{if(o.color)o.color.copy(col);});ch=true;}}
  {const x=h.states['light.sejour_iris_coin'],rgb=x?.attributes?.rgb_color,k=rgb?rgb.join(','):'';if(k!==irisCoinKey){irisCoinKey=k;const col=rgb?new THREE.Color(`rgb(${rgb[0]},${rgb[1]},${rgb[2]})`):new THREE.Color('#ff9a40');irisCoinM.emissive.copy(col);const L=LIGHTS.find(l=>l.ent==='light.sejour_iris_coin');if(L)L.objs.forEach(o=>{if(o.color)o.color.copy(col);});ch=true;}}
  const d=dayManual??(h.states['sun.sun']?.state==='above_horizon');if(st.D!==d){st.D=d;ch=true;}
- netLeds();ipLeds();if(ch)apply();else icons();}
+ netLeds();ipLeds();roLeds();if(ch)apply();else icons();}
 // icônes du tableau (plafonnier rotin, lampe tressée) avec anneau de luminosité
 const RING=(on,b)=>{const c=2*Math.PI*23;return `<svg class="ring" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="23" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/><circle cx="25" cy="25" r="23" fill="none" stroke="#ffc95c" stroke-width="2" stroke-linecap="round" stroke-dasharray="${c*b} ${c}" stroke-opacity="${on?1:0}" transform="rotate(-90 25 25)"/></svg>`;};
 function plafSVG(on){const bois=on?'#d9a970':'#8a96a3',abat=on?'#ffd980':'#8a96a3';return `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><mask id="rotin-3d" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><path d="M22 16Q25 30 38 45M17 17Q18.5 31 30.5 45M12.5 19Q12.5 33 23 45M8 23Q7 35 15.5 45M27 16Q32 28 45 41M32 17.5Q37 26 46 34" stroke="#000" stroke-width="1.5" stroke-opacity=".75" fill="none"/></mask></defs><path d="M18 1.5H30L25.5 8.5H22.5Z" fill="${bois}" stroke="${bois}" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 8V16" stroke="${bois}" stroke-width="1.8" fill="none"/><path mask="url(#rotin-3d)" d="M3 43Q3 15 24 15Q45 15 45 43Z" fill="${abat}"/><path d="M9 25Q24 28 39 25M4.5 34.5Q24 38 43.5 34.5" stroke="${abat}" stroke-width="1.8" fill="none"/><path d="M3 43.5H45" stroke="${bois}" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>`;}
@@ -927,7 +937,10 @@ function ipBulle(cx,cy){const h=hass(),x=h?.states[IPTV];if(!x){bulle(cx,cy,['Ch
  const a=x.attributes||{},E={off:'Éteint',standby:'En veille',idle:'Allumé',on:'Allumé',playing:'En lecture',paused:'En pause',buffering:'Chargement',unavailable:'Indisponible',unknown:'Inconnu'};
  const quoi=[a.media_title,a.media_series_title,a.app_name||a.source].filter(Boolean);bulle(cx,cy,['Chromecast',E[x.state]||x.state,...quoi.slice(0,2).map(String)]);}
 const wp=o=>{o.updateWorldMatrix(true,false);return o.getWorldPosition(new THREE.Vector3());};
-function TAPS(){return [...LIGHTS.map(L=>[L.objs[0].position,()=>toggle([L.ent])]),...(gwLed?[[wp(gwLed),(x,y)=>gwBulle(x,y)],[wp(mdLed),(x,y)=>mdBulle(x,y)],[wp(ipLed),(x,y)=>ipBulle(x,y)]]:[])];}
+const ROOMBA='vacuum.roomba';
+function roLeds(){const x=hass()?.states[ROOMBA];if(!x){roombaLedM.emissiveIntensity=0;return;}const s=x.state;roombaLedM.emissive.set(s==='error'?'#ff3030':s==='cleaning'||s==='returning'?'#40b0ff':'#30d060');roombaLedM.emissiveIntensity=['unavailable','unknown'].includes(s)?0:1.4;need=true;}
+function roBulle(cx,cy){const x=hass()?.states[ROOMBA];if(!x){bulle(cx,cy,['Roomba','Pas relié à Home Assistant ici']);return;}const E={docked:'Sur sa base',cleaning:'En nettoyage',returning:'Retour à la base',paused:'En pause',idle:'À l\'arrêt',error:'Erreur',unavailable:'Indisponible',unknown:'Inconnu'};const a=x.attributes||{};bulle(cx,cy,['Roomba',E[x.state]||x.state,...(a.battery_level!=null?['Batterie '+a.battery_level+' %']:[])]);}
+function TAPS(){return [...LIGHTS.map(L=>[L.objs[0].position,()=>toggle([L.ent])]),...(gwLed?[[wp(gwLed),(x,y)=>gwBulle(x,y)],[wp(mdLed),(x,y)=>mdBulle(x,y)],[wp(ipLed),(x,y)=>ipBulle(x,y)]]:[]),...(roombaLed?[[wp(roombaLed),(x,y)=>roBulle(x,y)]]:[])];}
 setInterval(()=>{if(drawClock())need=true;},1000);
 setInterval(sync,1000);apply();sync();document.getElementById('load').remove();
 (function loop(){requestAnimationFrame(loop);const moved=ctl.update();if(moved||need||st.T){wallsFor(cam);r.render(S,cam);need=false;}})();
