@@ -772,7 +772,7 @@ let roombaLed=null;const roombaLedM=std({color:'#222',emissive:'#30d060',emissiv
 // tableau sur le mur sud (motif doux, sans visage)
 const canT=ctex(512,180,(g,W,H)=>{const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#6b6d70');gr.addColorStop(.5,'#9a9c9e');gr.addColorStop(1,'#5f6164');g.fillStyle=gr;g.fillRect(0,0,W,H);
  g.fillStyle='rgba(30,30,32,.45)';g.beginPath();g.ellipse(W/2,H/2,46,62,0,0,7);g.fill();g.fillStyle='rgba(220,220,220,.25)';for(let k=0;k<60;k++){g.beginPath();g.arc(rnd()*W,rnd()*H,2+rnd()*10,0,7);g.fill();}});
-KCUR='S';box(11.0,1.45,4.27,12.7,2.0,4.3,std({map:canT,roughness:.8}));KCUR=null;
+KCUR='S';box(11.525,1.45,4.27,13.225,2.0,4.3,std({map:canT,roughness:.8}));KCUR=null;
 // table en chêne, chaises coque et chaise haute
 const TX0=11.1,TX1=13.1,TZ0=2.25,TZ1=3.25,TH=.76;
 {const top=box(TX0,TH-.05,TZ0,TX1,TH,TZ1,std({map:oakT,roughness:.45}));
