@@ -998,7 +998,7 @@ ROOT=S;
  box(Wd-.08,.12,L-1.75,Wd-.02,.72,L-1.05,wht);for(let i=0;i<14;i++)box(Wd-.085,.14,L-1.74+i*.05,Wd-.08,.7,L-1.72+i*.05,std({color:'#e4e3df'}),false);
  // porte ouverte contre le mur est, chambranle
  const dw=std({color:'#b99a7c',roughness:.55});
- box(Wd-.06,0,L-.98,Wd-.02,2.02,L-.02,dw);mesh(new THREE.CylinderGeometry(.01,.01,.12,10),kSteel,Wd-.1,1.02,L-.88).rotation.z=Math.PI/2;
+ {const P=new THREE.Group();P.position.set(Wd-.03,0,L-.02);P.rotation.y=-65*Math.PI/180;G.add(P);const RR=ROOT;ROOT=P;box(-.96,0,-.02,0,2.02,.02,dw);mesh(new THREE.CylinderGeometry(.01,.01,.12,10),kSteel,-.86,1.02,-.06).rotation.x=Math.PI/2;mesh(new THREE.CylinderGeometry(.01,.01,.12,10),kSteel,-.86,1.02,.06).rotation.x=Math.PI/2;ROOT=RR;}
  KCUR='X';const dx0=.97;box(dx0-.06,0,L-.01,dx0,2.08,L+.03,dw);box(dx0-.06,2.02,L-.01,Wd,2.08,L+.03,dw);
  KCUR=null;
  // colonne de livres
@@ -1107,12 +1107,13 @@ function stairFade(cam){if(!STAIRM.length)return;const d=new THREE.Vector3();cam
  {const t=ctex(200,160,(g,w,h)=>{g.fillStyle='#f6efe4';g.fillRect(0,0,w,h);g.strokeStyle='#d8743a';g.lineCap='round';for(let k=0;k<14;k++){g.lineWidth=2+rnd()*5;g.globalAlpha=.6;g.beginPath();const x=30+rnd()*140,y=20+rnd()*120;g.moveTo(x,y);g.bezierCurveTo(x+rnd()*60-30,y+rnd()*40-20,x+rnd()*60-30,y+rnd()*40-20,x+rnd()*80-40,y+rnd()*50-25);g.stroke();}g.globalAlpha=1;});
   box(4.95,1.25,3.9,5.45,1.67,3.915,[0,0,0,0,std({map:t,roughness:.8}),0].map(m=>m||std({color:'#5a3e2a'})));}
  for(const [a,b] of [[5.6,6.45],[6.65,7.55]]){box(a-.06,0,3.87,a,1.86,3.92,dw);box(b,0,3.87,b+.06,1.86,3.92,dw);box(a-.06,1.8,3.87,b+.06,1.86,3.92,dw);}
- box(6.67,0,3.84,7.53,1.8,3.88,dw);mesh(new THREE.CylinderGeometry(.01,.01,.12,10),kSteel,6.78,.95,3.9).rotation.x=Math.PI/2;
- box(7.0,1.25,3.88,7.2,1.42,3.89,std({color:'#e9e2d4'}));
+ 
  box(6.52,.96,3.9,6.58,1.06,3.912,wh);box(6.525,.97,3.912,6.575,1.05,3.915,wh);
  {const ap=std({color:'#f4f4f2',roughness:.4,emissive:'#fff1d8',emissiveIntensity:.15});box(7.02,1.92,3.9,7.18,1.99,3.97,ap);
   for(const [y,s] of [[2.0,1],[1.91,-1]]){const c=mesh(new THREE.ConeGeometry(.12,.35,20,1,true),new THREE.MeshBasicMaterial({color:'#fff1d0',transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide}),7.1,y+s*.17,3.93,false);if(s<0)c.rotation.x=Math.PI;}}
  KCUR=null;
+ // murs au-dessus des portes (linteaux)
+ KCUR='X';box(5.6,1.86,3.8,6.45,HC,3.9,wallM);box(6.65,1.86,3.8,7.55,HC,3.9,wallM);KCUR='Z';box(4.4,1.86,4.75,4.75,HC,5.6,wallM);box(10.85,1.86,4.7,10.95,HC,5.5,wallM);KCUR=null;
  // guirlande de boules en papier plissé près de l'entrée
  {const pm=std({color:'#f6f1e6',roughness:.9,emissive:'#fff0d0',emissiveIntensity:.15});const pts=[];
   const gm=std({color:'#d9b46a',roughness:.5,metalness:.3});for(let i=0;i<9;i++){const t=i/8,x=5.15+t*.8,z=4.95+t*.1,y=2.05-Math.sin(t*Math.PI)*.3-(i%2)*.06;pts.push(new THREE.Vector3(x,y+.06,z));const b=mesh(new THREE.SphereGeometry(.04,10,8),i%3===1?gm:pm,x,y,z,false);b.scale.set(1,1.15,1);}
