@@ -545,9 +545,9 @@ sheet(13.12,1.35,.15,.36,lines);sheet(13.12,1.05,.17,.14,(g,w,h)=>{g.fillStyle='
   const orchid=(x,y,z,pc,br)=>{mesh(new THREE.CylinderGeometry(.065,.05,.12,20),std({color:pc,roughness:.7}),x,y+.06,z);
    for(let k=0;k<5;k++){const a=k*1.25+rnd()*.4,l=mesh(new THREE.SphereGeometry(.1,12,6),lf,x+Math.cos(a)*.08,y+.14+k*.01,z+Math.sin(a)*.08);l.scale.set(1,.12,.38);l.rotation.y=-a;l.rotation.z=.25;}
    if(br){const c=new THREE.CatmullRomCurve3(br.map(p=>new THREE.Vector3(...p)));mesh(new THREE.TubeGeometry(c,30,.005,5),std({color:'#2a1e16'}),0,0,0,false);}};
-  stand(16.24,.55,.78,.13);stand(16.04,.72,.52,.12);stand(16.3,.8,.52,.12);
+  stand(16.24,.55,.78,.13);stand(16.04,.72,.36,.12);stand(16.3,.8,.52,.12);
   orchid(16.24,.8,.55,'#9a9c9e',[[16.24,.95,.55],[16.2,1.15,.52],[16.05,1.27,.5],[15.85,1.26,.48],[15.7,1.2,.46]]);
-  orchid(16.04,.54,.72,'#c9c08a',null);orchid(16.3,.54,.8,'#f4f2ee',null);}
+  orchid(16.04,.38,.72,'#c9c08a',null);orchid(16.3,.54,.8,'#f4f2ee',null);}
  // porte-fenêtre à deux battants et petits carreaux, cadre bois clair, rideau gris à gauche, garde-corps noir dehors
  {const fx0=16.45,fx1=17.85,fh=2.12,z0=.12,z1=.24,gm=std({color:'#bcd0e0',roughness:.05,metalness:.1,transparent:true,opacity:.28});
   box(fx0,fh,-WOUT,fx1,2.6/K,.35,[wallM,wallM,capM,capM,wallWarm,wallM],false);
