@@ -641,9 +641,9 @@ const lampShadeM=std({color:'#f3e9d6',roughness:.8,emissive:'#ffc98a',emissiveIn
  rbox(cx0+.16,.47,zb-.28,cx1-.01,.84,zb-.02,.03,V);
  // coussins crème et bleu canard
  const cu=(x,z,c,ry)=>{const m=mesh(new RoundedBoxGeometry(.38,.34,.12,3,.05),std({color:c,roughness:.95}),x,.64,z);m.rotation.set(.25,ry,0);};
- cu(18.3+SX,zb-.34,'#efe6d4',.1);cu(18.62+SX,zb-.36,'#ece3d1',-.12);cu(18.0+SX,zb-.34,'#2a8f98',.15);cu(16.5+SX,zb-.36,'#2a8f98',-.1);}
+ cu(18.3+SX,zb-.34,'#efe6d4',.1);cu(18.0+SX,zb-.34,'#2a8f98',.15);cu(16.5+SX,zb-.36,'#2a8f98',-.1);cu(16.84+SX,zb-.34,'#ece3d1',.1);}
 // table basse : plateau bois épais, coins métal, cadre fin noir
-{const W=std({color:'#b07a45',roughness:.6}),MT=std({color:'#2a2b2d',roughness:.4,metalness:.7});const x0=16.81,x1=18.09,z0=3.9,z1=4.74;
+{const W=std({color:'#b07a45',roughness:.6}),MT=std({color:'#2a2b2d',roughness:.4,metalness:.7});const x0=16.81,x1=18.09,z0=3.6,z1=4.44;
  box(x0,.38,z0,x1,.45,z1,W);for(let i=1;i<6;i++)box(x0+.01,.449,z0+i*(z1-z0)/6-.002,x1-.01,.4505,z0+i*(z1-z0)/6+.002,std({color:'#a4743e'}),false);
  for(const [x,z] of [[x0,z0],[x1,z0],[x0,z1],[x1,z1]]){box(x-.025*Math.sign(x-16.95)-.0,.375,z-.025*Math.sign(z-4.3),x+.0,.455,z,MT,false);}
  for(const [x,z] of [[x0+.02,z0+.02],[x1-.02,z0+.02],[x0+.02,z1-.02],[x1-.02,z1-.02]])box(x-.015,0,z-.015,x+.015,.38,z+.015,MT);
