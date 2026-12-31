@@ -476,7 +476,7 @@ sheet(13.12,1.35,.15,.36,lines);sheet(13.12,1.05,.17,.14,(g,w,h)=>{g.fillStyle='
   g.fillStyle='#cfcfcf';for(let y=240;y<h-90;y+=26){const ww=120+rnd()*90;g.fillRect(w/2-ww/2,y,ww,8);}g.fillStyle='#f2f2f2';g.font='bold 30px Georgia,serif';g.fillText('BE YOURSELF',w/2,h-40);});
  box(13.72,1.4,1.45,13.92,1.9,1.457,[kWhite,kWhite,kWhite,kWhite,std({map:ldT,roughness:.7}),kWhite],false);}
 // carrelage ardoise sous le poêle et les bûches, limite en biais avec le parquet du salon
-{const pts=[[13.55,.35],[15.35,.35],[15.35,2.0],[13.55,2.0]];const sh=new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,z)));const g=new THREE.ExtrudeGeometry(sh,{depth:.004,bevelEnabled:false});g.rotateX(Math.PI/2);g.translate(0,.008,0);
+{const pts=[[13.55,.35],[15.15,.35],[15.15,2.0],[13.55,2.0]];const sh=new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,z)));const g=new THREE.ExtrudeGeometry(sh,{depth:.004,bevelEnabled:false});g.rotateX(Math.PI/2);g.translate(0,.008,0);
  const P=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<P.count;i++)uv.setXY(i,P.getX(i)/1.2,P.getZ(i)/1.2);mesh(g,std({map:slateT,color:'#fff0e0',roughness:.6,emissive:'#ffffff',emissiveMap:slateT,emissiveIntensity:.06}),0,0,0,false);}
 // poêle à bois à pans coupés, tourné vers le salon (décor) : dessus et côtés en pierre grise marbrée à joints clairs, façade anthracite, porte vitrée à trois pans
 {const x0=14.15,x1=14.59,z0=1.0,z1=1.42,ch=.07;
