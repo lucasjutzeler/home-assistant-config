@@ -698,7 +698,7 @@ let roombaLed=null;const roombaLedM=std({color:'#222',emissive:'#30d060',emissiv
   roombaLed=mesh(new THREE.SphereGeometry(.008,10,8),roombaLedM,rx,.1,rz+.03,false);}
  // cuisine d'enfant bleu-gris contre le mur au lion (vue de face : la gauche est vers le mur du canapé)
  {const bl=std({color:'#8aa3a6',roughness:.55}),blD=std({color:'#4d5c5f',roughness:.6}),wd=std({color:'#dcc4a0',roughness:.6}),tq=std({color:'#6fb9b9',roughness:.4}),wh=std({color:'#f2f0ea',roughness:.4}),gr=std({color:'#8f9294',roughness:.5});
-  const x0=13.9,x1=14.22,z0=4.42,z1=5.25,zm=4.79,F=x1;
+  const x0=13.9,x1=14.22,z0=4.32,z1=5.15,zm=4.69,F=x1;
   // socle et pieds en bois clair
   for(const z of [z0+.01,z1-.04])box(x0+.01,0,z,x1-.01,.05,z+.03,wd);box(x0+.01,.03,z0+.01,x1-.01,.05,z1-.01,wd);
   // caisson
@@ -733,8 +733,7 @@ let roombaLed=null;const roombaLedM=std({color:'#222',emissive:'#30d060',emissiv
  // tête de lion en feuilles au mur (déco, sans visage) et interrupteur
  {const lT=ctex(256,256,(g,W,H)=>{g.clearRect(0,0,W,H);const c=W/2;for(let r=0;r<3;r++)for(let k=0;k<26;k++){const a=k/26*Math.PI*2+r*.12,R=[112,92,70][r];g.save();g.translate(c+Math.cos(a)*R*.55,c+Math.sin(a)*R*.55);g.rotate(a);g.fillStyle=['#8a5a2c','#b0773a','#c99550'][r];g.beginPath();g.ellipse(0,0,R*.45,R*.13,0,0,7);g.fill();g.restore();}
    g.fillStyle='#d8b070';g.beginPath();g.arc(c,c,44,0,7);g.fill();g.fillStyle='#c19052';g.beginPath();g.arc(c,c+8,26,0,7);g.fill();});
-  const p=mesh(new THREE.PlaneGeometry(.38,.38),std({map:lT,transparent:true,alphaTest:.1,roughness:.8}),13.908,1.95,5.12,false);p.rotation.y=Math.PI/2;
-  box(13.9,1.06,4.52,13.912,1.14,4.6,std({color:'#f2f1ee',roughness:.4}),false);}
+  const p=mesh(new THREE.PlaneGeometry(.38,.38),std({map:lT,transparent:true,alphaTest:.1,roughness:.8}),13.908,1.95,5.12,false);p.rotation.y=Math.PI/2;}
 }
 // tableau sur le mur sud (motif doux, sans visage)
 const canT=ctex(512,180,(g,W,H)=>{const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#6b6d70');gr.addColorStop(.5,'#9a9c9e');gr.addColorStop(1,'#5f6164');g.fillStyle=gr;g.fillRect(0,0,W,H);
