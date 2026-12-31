@@ -688,11 +688,22 @@ let roombaLed=null;const roombaLedM=std({color:'#222',emissive:'#30d060',emissiv
    const kf=box(cx0+.01,y0+.1,cz0+.03,cx1-.06,y0+.101,cz1-.06,[wh,wh,std({map:kt,roughness:.5}),wh,wh,wh],false);
    mesh(new THREE.CylinderGeometry(.012,.012,.03,12),std({color:'#d9d6cf'}),cx1-.035,y0+.11,cz0+.08,false);}
  }
- // grand panier blanc tressé
- {const bT=ctex(256,128,(g,W,H)=>{g.fillStyle='#ece9e2';g.fillRect(0,0,W,H);g.strokeStyle='#d3cec4';g.lineWidth=2;for(let y=4;y<H;y+=8){g.beginPath();for(let x=0;x<=W;x+=8)g.lineTo(x,y+((x/8)%2?2:-2));g.stroke();}});
-  const bm=std({map:bT,roughness:.9,side:THREE.DoubleSide});
-  mesh(new THREE.CylinderGeometry(.2,.17,.44,28,1,true),bm,15.45,.22,5.6);mesh(new THREE.CylinderGeometry(.17,.17,.01,28),bm,15.45,.005,5.6);
-  const r=mesh(new THREE.TorusGeometry(.2,.014,8,32),std({color:'#e4e0d8',roughness:.8}),15.45,.44,5.6);r.rotation.x=Math.PI/2;}
+ // corbeille à jouets en corde, ventrue, deux anses en corde et pompons sous le bord
+ {const bx=15.2,bz=5.6,bT=ctex(256,256,(g,W,H)=>{g.fillStyle='#ece6da';g.fillRect(0,0,W,H);for(let y=3;y<H;y+=7){g.strokeStyle='#d8d0c2';g.lineWidth=3;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();g.strokeStyle='#f6f2ea';g.lineWidth=1;g.beginPath();g.moveTo(0,y-2);g.lineTo(W,y-2);g.stroke();}});
+  bT.wrapS=bT.wrapT=THREE.RepeatWrapping;bT.repeat.set(4,1);
+  const bm=std({map:bT,roughness:.95,side:THREE.DoubleSide});
+  const pr=[[0,0],[.15,0],[.19,.06],[.215,.16],[.21,.26],[.19,.34],[.17,.4],[.175,.42]].map(p=>new THREE.Vector2(p[0],p[1]));
+  mesh(new THREE.LatheGeometry(pr,36),bm,bx,0,bz);
+  const rope=std({color:'#e4ddcf',roughness:.95});
+  const rim=mesh(new THREE.TorusGeometry(.172,.012,8,36),rope,bx,.42,bz);rim.rotation.x=Math.PI/2;
+  for(const s of [-1,1]){const h=mesh(new THREE.TorusGeometry(.055,.011,8,18,Math.PI),rope,bx+s*.17,.42,bz);h.rotation.y=Math.PI/2;}
+  const pm=std({color:'#b9ad98',roughness:1});
+  for(let k=0;k<22;k++){const a=k/22*Math.PI*2;mesh(new THREE.SphereGeometry(.016,8,6),pm,bx+Math.cos(a)*.185,.375,bz+Math.sin(a)*.185,false);}}
+ // caisse rouge à jouets, couvercle relevé contre le mur, quelques jouets qui dépassent
+ {const rd=std({color:'#d42a26',roughness:.45}),x0=15.45,x1=15.9,z0=5.48,z1=5.8,h=.24;
+  box(x0,0,z0,x1,.02,z1,rd);box(x0,0,z0,x1,h,z0+.015,rd);box(x0,0,z1-.015,x1,h,z1,rd);box(x0,0,z0,x0+.015,h,z1,rd);box(x1-.015,0,z0,x1,h,z1,rd);
+  box(x0-.01,h-.015,z0-.01,x1+.01,h,z0+.01,rd);box(x0-.01,h-.015,z1-.01,x1+.01,h,z1+.005,rd);box(x0-.01,h-.015,z0,x0+.01,h,z1,rd);box(x1-.01,h-.015,z0,x1+.01,h,z1,rd);box(x0,h,z1+.005,x1,h+.32,z1+.03,rd);
+  for(const [x,y,z,c] of [[15.55,.22,5.58,'#f2c230'],[15.68,.24,5.64,'#5aa84a'],[15.8,.2,5.56,'#ee8a2a'],[15.62,.18,5.7,'#4a8ed8']])rbox(x-.04,y-.05,z-.04,x+.04,y+.03,z+.04,.015,std({color:c,roughness:.5}));}
  // deux blocs en bois hauts et étroits, de biais de part et d'autre de l'angle ; la lampe au fond entre les deux
  const bois=std({color:'#8e6142',roughness:.65});
  rbox(14.09,0,5.63,14.39,.62,5.83,.012,bois);rbox(13.92,0,5.29,14.12,.62,5.58,.012,bois);box(14.0,.617,5.43,14.1,.6205,5.435,std({color:'#3a2616'}),false);
