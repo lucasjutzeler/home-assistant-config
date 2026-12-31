@@ -1076,7 +1076,7 @@ function stairFade(cam){if(!STAIRM.length)return;const d=new THREE.Vector3();cam
    box(sx+.015,y1+.025,sz-.002,s1-.015,y1+.14,sz,[0,0,0,0,0,std({map:gr,roughness:.8})].map(m=>m||B),false);box(sx+.015,y1+.012,sz-.003,s1-.015,y1+.022,sz,gold,false);
    const cz=(sz+ZW)/2;rbox(sx+.04,y1+.168,cz-.022,s1-.04,y1+.174,cz+.022,.02,std({color:'#d8c79a',roughness:.4,metalness:.4}));
    const kx=[.06,.09,.12,.15,.18,.21,.235];kx.forEach((k,i)=>{const big=i>=2&&i<=4;mesh(new THREE.CylinderGeometry(big?.009:.005,big?.009:.005,big?.016:.008,12),i===6?gold:B,sx+k,y1+.18,cz);});
-   {const cb=new THREE.CatmullRomCurve3([[sx+.03,y1+.05,ZW-.01],[sx-.02,y1+.01,ZW-.005],[sx-.05,.3,ZW-.01]].map(p=>new THREE.Vector3(...p)));mesh(new THREE.TubeGeometry(cb,10,.003,5),B,0,0,0,false);}}
+   }
   // lanterne presque collée à l'enceinte
   {const lx=x0+.34,lz=ZW-.07,L=std({color:'#3a2a22',roughness:.6});box(lx-.045,y1,lz-.045,lx+.045,y1+.012,lz+.045,L);for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])box(lx+a*.04-.004,y1+.012,lz+b*.04-.004,lx+a*.04+.004,y1+.17,lz+b*.04+.004,L);
    box(lx-.046,y1+.17,lz-.046,lx+.046,y1+.24,lz+.046,L);box(lx-.03,y1+.2,lz-.047,lx+.0,y1+.215,lz-.046,std({color:'#d0452e',roughness:.6}),false);
@@ -1097,14 +1097,23 @@ function stairFade(cam){if(!STAIRM.length)return;const d=new THREE.Vector3();cam
   // tablette contre le mur, inclinée, planche bambou derrière + plateau devant
   {const tx=x0+.71,tz=ZW-.06;box(tx-.12,y1,ZW-.03,tx+.12,y1+.02,ZW,bam);const pl=box(tx-.1,y1+.01,ZW-.02,tx+.1,y1+.32,ZW-.008,bam);
    const t=new THREE.Group();t.position.set(tx,y1+.02,tz);t.rotation.x=.25;MG.add(t);box(tx-.13,y1,tz-.03,tx+.13,y1+.025,tz-.01,bam);
-   const sc=ctex(320,200,(g,w,h)=>{g.fillStyle='#141b24';g.fillRect(0,0,w,h);g.fillStyle='#e8ecf0';g.font='bold 22px sans-serif';g.fillText('08:56',12,30);
-    const pal=['#2c3a4a','#33465a','#2a4050'];for(let r=0;r<3;r++)for(let c=0;c<4;c++){g.fillStyle=pal[(r+c)%3];g.fillRect(12+c*76,46+r*50,68,42);}g.fillStyle='#6ab0e8';g.fillRect(170,52,140,80);g.fillStyle='#e8e2d4';g.fillRect(190,64,100,56);g.fillStyle='#c8a26a';g.fillRect(200,74,40,36);g.fillStyle='#5aa06a';for(let i=0;i<6;i++)g.fillRect(24+i*30,150,18,18);});
-   sc.wrapS=THREE.RepeatWrapping;sc.repeat.x=-1;const ms=new THREE.Mesh(new THREE.BoxGeometry(.25,.16,.012),[B,B,B,B,B,std({map:sc,emissive:'#ffffff',emissiveMap:sc,emissiveIntensity:.55,roughness:.2})]);ms.position.set(0,.085,0);ms.castShadow=true;t.add(ms);
+   const tcv=document.createElement('canvas');tcv.width=320;tcv.height=200;const sc=new THREE.CanvasTexture(tcv);sc.colorSpace=THREE.SRGBColorSpace;
+   window.tabDraw=(on,txt)=>{const g=tcv.getContext('2d'),w=320,h=200;g.fillStyle=on?'#141b24':'#030405';g.fillRect(0,0,w,h);if(on){g.fillStyle='#e8ecf0';g.font='bold 22px sans-serif';g.fillText(txt,12,30);
+    const pal=['#2c3a4a','#33465a','#2a4050'];for(let r=0;r<3;r++)for(let c=0;c<4;c++){g.fillStyle=pal[(r+c)%3];g.fillRect(12+c*76,46+r*50,68,42);}g.fillStyle='#6ab0e8';g.fillRect(170,52,140,80);g.fillStyle='#e8e2d4';g.fillRect(190,64,100,56);g.fillStyle='#c8a26a';g.fillRect(200,74,40,36);g.fillStyle='#5aa06a';for(let i=0;i<6;i++)g.fillRect(24+i*30,150,18,18);}sc.needsUpdate=true;};
+   tabDraw(true,'08:56');
+   sc.wrapS=THREE.RepeatWrapping;sc.repeat.x=-1;const ms=new THREE.Mesh(new THREE.BoxGeometry(.25,.16,.012),[B,B,B,B,B,std({map:sc,emissive:'#ffffff',emissiveMap:sc,emissiveIntensity:.55,roughness:.2})]);ms.position.set(0,.085,0);ms.castShadow=true;t.add(ms);window.tabObj=ms;window.tabScrM=ms.material[5];
    {const cb=new THREE.CatmullRomCurve3([[tx-.125,y1+.04,tz],[tx-.15,y1+.01,tz+.01],[tx-.16,y1+.004,tz-.05]].map(p=>new THREE.Vector3(...p)));mesh(new THREE.TubeGeometry(cb,12,.003,5),B,0,0,0,false);}
    const r0=z0+.13,r1=tz-.05;rbox(tx-.13,y1,r0,tx+.13,y1+.025,r1,.008,bam);box(tx-.12,y1+.02,r1-.03,tx-.04,y1+.026,r1-.012,std({color:'#a8804e'}),false);box(tx+.02,y1+.02,r1-.03,tx+.11,y1+.026,r1-.012,std({color:'#a8804e'}),false);
    rbox(tx-.12,y1+.015,r0+.015,tx-.02,y1+.03,r1-.04,.006,B);rbox(tx+.0,y1+.015,r0+.015,tx+.12,y1+.035,r1-.04,.006,B);}
   // petit appareil blanc isolé
-  {const dx=x0+.94,dz=ZW-.12;const d=mesh(new THREE.SphereGeometry(.03,18,10),std({color:'#f3f2ee',roughness:.4}),dx,y1+.015,dz);d.scale.set(1,.6,1);mesh(new THREE.CylinderGeometry(.031,.031,.004,18),std({color:'#2a3a5a'}),dx,y1+.014,dz,false);}
+  {const dx=x0+.94,dz=ZW-.12,wm=std({color:'#f3f2ee',roughness:.4}),bm=std({color:'#23345a',roughness:.5});
+   mesh(new THREE.SphereGeometry(.032,24,14,0,Math.PI*2,0,Math.PI/2),wm,dx,y1+.034,dz);const lo=mesh(new THREE.SphereGeometry(.032,24,14,0,Math.PI*2,Math.PI/2,Math.PI/2),wm,dx,y1+.03,dz);lo.scale.set(1,.95,1);
+   mesh(new THREE.CylinderGeometry(.0325,.0325,.006,24),bm,dx,y1+.032,dz,false);window.shellyObj=mesh(new THREE.SphereGeometry(.001,4,2),bm,dx,y1+.032,dz,false);
+   // étiquette au-dessus (dans KG, hors du groupe miroir, pour que le texte se lise à l'endroit)
+   const lc=document.createElement('canvas');lc.width=256;lc.height=96;const lt=new THREE.CanvasTexture(lc);lt.colorSpace=THREE.SRGBColorSpace;
+   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:lt,transparent:true,depthTest:false}));sp.renderOrder=20;sp.position.set(8.05+9.55-dx,y1+.16,dz);sp.scale.set(.2,.075,1);KG.add(sp);
+   window.shellyLabel=(a,b,ex)=>{const g=lc.getContext('2d');g.clearRect(0,0,256,96);g.fillStyle='rgba(20,22,28,.85)';g.beginPath();g.roundRect(4,4,248,88,22);g.fill();g.fillStyle='#fff';g.textAlign='center';g.font='600 40px system-ui,sans-serif';g.fillText(a+'  '+b,128,ex?50:60);if(ex){g.fillStyle='#f2c46a';g.font='22px system-ui,sans-serif';g.fillText('exemple',128,80);}lt.needsUpdate=true;};
+   shellyLabel('19,4 °C','47 %',true);}
   // cruche près du mur, bec à gauche, anse à droite vers l'avant
   {const jx=x0+1.1,jz=ZW-.09;const pr=[[0,0],[.045,0],[.06,.04],[.062,.08],[.052,.13],[.032,.18],[.03,.22],[.042,.24]].map(p=>new THREE.Vector2(p[0],p[1]));
    const jt=ctex(64,128,(g,w,h)=>{g.fillStyle='#f4f2ee';g.fillRect(0,0,w,h);const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#2f8a86');gr.addColorStop(.6,'#4fb0a6');gr.addColorStop(.78,'#cfe8e2');gr.addColorStop(.8,'#f4f2ee');g.fillStyle=gr;g.fillRect(0,0,w,h*.8);g.fillStyle='rgba(240,240,230,.5)';for(let i=0;i<60;i++)g.fillRect(rnd()*w,rnd()*h*.25,2,2);});
@@ -1152,10 +1161,16 @@ function stairFade(cam){if(!STAIRM.length)return;const d=new THREE.Vector3();cam
  KCUR=null;
  // murs au-dessus des portes (linteaux)
  KCUR='X';box(5.6,1.86,3.8,6.45,HC,3.9,wallM);box(6.65,1.86,3.8,7.55,HC,3.9,wallM);KCUR='Z';box(4.4,1.86,4.75,4.75,HC,5.6,wallM);box(10.85,1.86,4.7,10.95,HC,5.5,wallM);KCUR=null;
- // guirlande de boules en papier plissé près de l'entrée
- {const pm=std({color:'#f6f1e6',roughness:.9,emissive:'#fff0d0',emissiveIntensity:.15});const pts=[];
-  const gm=std({color:'#d9b46a',roughness:.5,metalness:.3});for(let i=0;i<9;i++){const t=i/8,x=5.85+t*.8,z=4.95+t*.1,y=2.05-Math.sin(t*Math.PI)*.3-(i%2)*.06;pts.push(new THREE.Vector3(x,y+.06,z));const b=mesh(new THREE.SphereGeometry(.04,10,8),i%3===1?gm:pm,x,y,z,false);b.scale.set(1,1.15,1);}
-  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),40,.0015,4),std({color:'#cfcac0'}),0,0,0,false);}
+ // détecteur de fumée Shelly Plus Smoke : sous la 2e poutre depuis le fond du couloir, au milieu du passage
+ {const bm=std({color:'#d6ad78',roughness:.75});STAIRM.push(bm);box(8.43,HC-.2,3.9,8.57,HC,5.0,bm,false);
+  const fx=8.5,fz=4.4,fy=HC-.2,wm=std({color:'#f4f3ef',roughness:.45});
+  mesh(new THREE.CylinderGeometry(.065,.07,.035,32),wm,fx,fy-.018,fz,false);mesh(new THREE.CylinderGeometry(.05,.065,.012,32),wm,fx,fy-.041,fz,false);
+  for(let i=0;i<12;i++){const a=i/12*Math.PI*2;box(fx+Math.cos(a)*.062-.004,fy-.03,fz+Math.sin(a)*.062-.004,fx+Math.cos(a)*.062+.004,fy-.012,fz+Math.sin(a)*.062+.004,std({color:'#cfcdc6'}),false);}
+  window.smokeLedM=std({color:'#202020',emissive:'#30d060',emissiveIntensity:1.2});window.smokeObj=mesh(new THREE.CylinderGeometry(.008,.008,.004,12),smokeLedM,fx+.025,fy-.048,fz,false);
+  const lc=document.createElement('canvas');lc.width=256;lc.height=96;const lt=new THREE.CanvasTexture(lc);lt.colorSpace=THREE.SRGBColorSpace;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:lt,transparent:true,depthTest:false}));sp.renderOrder=20;sp.position.set(fx,fy-.2,fz);sp.scale.set(.32,.12,1);KG.add(sp);window.smokeSprite=sp;
+  window.smokeLabel=(alarm,txt,ex)=>{const g=lc.getContext('2d');g.clearRect(0,0,256,96);g.fillStyle=alarm?'rgba(200,30,30,.95)':'rgba(20,22,28,.85)';g.beginPath();g.roundRect(4,4,248,88,22);g.fill();g.fillStyle='#fff';g.textAlign='center';g.font=(alarm?'700 40px':'600 32px')+' system-ui,sans-serif';g.fillText(txt,128,ex?48:60);if(ex){g.fillStyle='#f2c46a';g.font='22px system-ui,sans-serif';g.fillText('exemple',128,80);}lt.needsUpdate=true;};
+  smokeLabel(false,'Aucune fumée',true);}
  ROOT=R0;}
 // reflets doux sur l'inox et le blanc brillant de la cuisine (le jour surtout)
 const KREF=[kWhite,kSteel,kGrip,...kEnvM];KREF.forEach(m=>{m.envMap=KENV;m.needsUpdate=true;});
@@ -1295,9 +1310,28 @@ const wp=o=>{o.updateWorldMatrix(true,false);return o.getWorldPosition(new THREE
 const ROOMBA='vacuum.roomba';
 function roLeds(){const x=hass()?.states[ROOMBA];if(!x){roombaLedM.emissiveIntensity=0;return;}const s=x.state;roombaLedM.emissive.set(s==='error'?'#ff3030':s==='cleaning'||s==='returning'?'#40b0ff':'#30d060');roombaLedM.emissiveIntensity=['unavailable','unknown'].includes(s)?0:1.4;need=true;}
 function roBulle(cx,cy){const x=hass()?.states[ROOMBA];if(!x){bulle(cx,cy,['Roomba','Pas relié à Home Assistant ici']);return;}const E={docked:'Sur sa base',cleaning:'En nettoyage',returning:'Retour à la base',paused:'En pause',idle:'À l\'arrêt',error:'Erreur',unavailable:'Indisponible',unknown:'Inconnu'};const a=x.attributes||{};bulle(cx,cy,['Roomba',E[x.state]||x.state,...(a.battery_level!=null?['Batterie '+a.battery_level+' %']:[])]);}
-function TAPS(){return [...LIGHTS.map(L=>[L.objs[0].position,()=>toggle([L.ent])]),...(gwLed?[[wp(gwLed),(x,y)=>gwBulle(x,y)],[wp(mdLed),(x,y)=>mdBulle(x,y)],[wp(ipLed),(x,y)=>ipBulle(x,y)]]:[]),...(roombaLed?[[wp(roombaLed),(x,y)=>roBulle(x,y)]]:[])];}
+// sonde Shelly H&T (meuble du couloir) et tablette Lenovo : vraies valeurs si Home Assistant est là, sinon exemple
+const SH='sensor.shellyht_799efa_',TAB='lenovo_tab_m10_hd_';
+const frc=v=>String(v).replace('.',',');
+function shVals(){const h=hass(),g=k=>h?.states[SH+k]?.state,T=g('temperature'),H=g('humidite'),ok=v=>v!==undefined&&!['unavailable','unknown'].includes(v);
+ return ok(T)?{t:frc((+T).toFixed(1))+' °C',hu:ok(H)?Math.round(+H)+' %':'—',b:g('batterie'),ex:false}:{t:'19,4 °C',hu:'47 %',b:null,ex:true};}
+let shLast='';function shSync(){if(typeof shellyLabel!=='function')return;const v=shVals(),k=v.t+v.hu+v.ex;if(k!==shLast){shLast=k;shellyLabel(v.t,v.hu,v.ex);need=true;}}
+function shBulle(cx,cy){const v=shVals();bulle(cx,cy,['Sonde Shelly (couloir)',`Température ${v.t}`,`Humidité ${v.hu}`,...(v.b&&!isNaN(+v.b)?[`Batterie ${Math.round(+v.b)} %`]:[]),...(v.ex?['Valeurs d\'exemple : pas reliée à Home Assistant ici']:[])]);}
+let tabLast='';function tabSync(){if(typeof tabDraw!=='function')return;const h=hass(),e=h?.states['switch.'+TAB+'ecran'],on=!e||e.state!=='off',d=new Date(),txt=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'),k=on+txt;
+ if(k!==tabLast){tabLast=k;tabDraw(on,txt);tabScrM.emissiveIntensity=on?.55:0;need=true;}}
+function tabBulle(cx,cy){const h=hass(),g=k=>h?.states[k];if(!h||!g('sensor.'+TAB+'batterie')){bulle(cx,cy,['Tablette Lenovo','Batterie 80 % · branchée · écran allumé','Valeurs d\'exemple : pas reliée à Home Assistant ici']);return;}
+ const b=g('sensor.'+TAB+'batterie')?.state,p=g('binary_sensor.'+TAB+'branche')?.state,e=g('switch.'+TAB+'ecran')?.state,tb=g('sensor.'+TAB+'temperature_de_la_batterie')?.state;
+ bulle(cx,cy,['Tablette Lenovo',`Batterie ${isNaN(+b)?b:Math.round(+b)+' %'}`,p==='on'?'Branchée':p==='off'?'Débranchée':'Charge inconnue',e==='on'?'Écran allumé':e==='off'?'Écran éteint':'Écran inconnu',...(tb&&!isNaN(+tb)?[`Batterie à ${frc((+tb).toFixed(0))} °C`]:[])]);}
+// détecteur de fumée du couloir : vert si rien, rouge clignotant et étiquette rouge s'il y a de la fumée
+const SMK='binary_sensor.shellyplussmoke_d48afc43eb94_fumee',SMB=['sensor.shellyplussmoke_d48afc43eb94_batterie','sensor.shellyplussmoke_d48afc43eb94_battery'];
+function smVals(){const h=hass(),e=h?.states[SMK];if(!e)return{s:'off',b:'90',ex:true};const b=SMB.map(k=>h.states[k]?.state).find(v=>v!==undefined&&!isNaN(+v));return{s:e.state,b,ex:false};}
+let smLast='';function smSync(){if(typeof smokeLabel!=='function')return;const v=smVals(),al=v.s==='on',bad=['unavailable','unknown'].includes(v.s),blink=al&&(Date.now()/500|0)%2;
+ smokeLedM.emissive.set(al?'#ff2020':bad?'#e0a040':'#30d060');smokeLedM.emissiveIntensity=al?(blink?3:.4):1.2;smokeSprite.scale.set(al?.5:.32,al?.19:.12,1);
+ const k=v.s+v.ex;if(k!==smLast){smLast=k;smokeLabel(al,al?'FUMÉE !':bad?'Indisponible':'Aucune fumée',v.ex);}need=true;}
+function smBulle(cx,cy){const v=smVals();bulle(cx,cy,['Détecteur de fumée (couloir)',v.s==='on'?'⚠ FUMÉE DÉTECTÉE':v.s==='off'?'Aucune fumée':'Indisponible',...(v.b!==undefined&&!isNaN(+v.b)?[`Batterie ${Math.round(+v.b)} %`]:[]),...(v.ex?['Valeurs d\'exemple : pas relié à Home Assistant ici']:[])]);}
+function TAPS(){return [...(typeof smokeObj!=='undefined'?[[wp(smokeObj),(x,y)=>smBulle(x,y)]]:[]),...(typeof shellyObj!=='undefined'?[[wp(shellyObj),(x,y)=>shBulle(x,y)],[wp(tabObj),(x,y)=>tabBulle(x,y)]]:[]),...LIGHTS.map(L=>[L.objs[0].position,()=>toggle([L.ent])]),...(gwLed?[[wp(gwLed),(x,y)=>gwBulle(x,y)],[wp(mdLed),(x,y)=>mdBulle(x,y)],[wp(ipLed),(x,y)=>ipBulle(x,y)]]:[]),...(roombaLed?[[wp(roombaLed),(x,y)=>roBulle(x,y)]]:[])];}
 setInterval(()=>{if(drawClock())need=true;},1000);
-setInterval(sync,1000);apply();sync();document.getElementById('load').remove();
+setInterval(()=>{sync();shSync();tabSync();},1000);setInterval(smSync,500);shSync();tabSync();smSync();apply();sync();document.getElementById('load').remove();
 (function loop(){requestAnimationFrame(loop);const moved=ctl.update();if(moved||need||st.T){wallsFor(cam);r.render(S,cam);need=false;}})();
 }
 </script></body></html>
