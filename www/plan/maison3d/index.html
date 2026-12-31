@@ -625,9 +625,9 @@ const irisTvM=std({color:'#fff4e0',emissive:'#ffb860',emissiveIntensity:.6});
 // ---- coin canapé : canapé d'angle gris (deux places + méridienne), jeté violet, table basse bois et métal, petite table blanche et lampe ----
 const lampShadeM=std({color:'#f3e9d6',roughness:.8,emissive:'#ffc98a',emissiveIntensity:0,side:THREE.DoubleSide});
 {const F=std({color:'#8f8d8a',roughness:.95}),FD=std({color:'#7f7d7a',roughness:.95}),V=std({color:'#6a2a4c',roughness:.9}),MT=std({color:'#3a3b3d',roughness:.4,metalness:.7});
- const zb=5.84,zf=4.83,cx0=15.9,cx1=18.0,mx1=18.95,mz0=3.58;
+ const SX=.45,zb=5.84,zf=4.83,cx0=15.9+SX,cx1=18.0+SX,mx1=18.95+SX,mz0=3.58;
  // pieds métal fins
- for(const [x,z] of [[cx0+.05,zf+.05],[cx0+.05,zb-.05],[17.0,zf+.05],[17.0,zb-.05],[mx1-.05,zb-.05],[mx1-.05,mz0+.05],[cx1+.05,mz0+.05],[mx1-.05,4.8]])mesh(new THREE.CylinderGeometry(.012,.012,.1,8),MT,x,.05,z);
+ for(const [x,z] of [[cx0+.05,zf+.05],[cx0+.05,zb-.05],[17.0+SX,zf+.05],[17.0+SX,zb-.05],[mx1-.05,zb-.05],[mx1-.05,mz0+.05],[cx1+.05,mz0+.05],[mx1-.05,4.8]])mesh(new THREE.CylinderGeometry(.012,.012,.1,8),MT,x,.05,z);
  // socle
  box(cx0,.1,zf,cx1,.3,zb,FD);box(cx1,.1,mz0,mx1,.3,zb,FD);
  // accoudoir gauche (large) et accoudoir droit au fond de la méridienne
@@ -641,15 +641,15 @@ const lampShadeM=std({color:'#f3e9d6',roughness:.8,emissive:'#ffc98a',emissiveIn
  rbox(cx0+.16,.47,zb-.28,cx1-.01,.84,zb-.02,.03,V);
  // coussins crème et bleu canard
  const cu=(x,z,c,ry)=>{const m=mesh(new RoundedBoxGeometry(.38,.34,.12,3,.05),std({color:c,roughness:.95}),x,.64,z);m.rotation.set(.25,ry,0);};
- cu(18.3,zb-.34,'#efe6d4',.1);cu(18.62,zb-.36,'#ece3d1',-.12);cu(18.0,zb-.34,'#2a8f98',.15);cu(16.5,zb-.36,'#2a8f98',-.1);}
+ cu(18.3+SX,zb-.34,'#efe6d4',.1);cu(18.62+SX,zb-.36,'#ece3d1',-.12);cu(18.0+SX,zb-.34,'#2a8f98',.15);cu(16.5+SX,zb-.36,'#2a8f98',-.1);}
 // table basse : plateau bois épais, coins métal, cadre fin noir
-{const W=std({color:'#b07a45',roughness:.6}),MT=std({color:'#2a2b2d',roughness:.4,metalness:.7});const x0=16.36,x1=17.64,z0=3.9,z1=4.74;
+{const W=std({color:'#b07a45',roughness:.6}),MT=std({color:'#2a2b2d',roughness:.4,metalness:.7});const x0=16.81,x1=18.09,z0=3.9,z1=4.74;
  box(x0,.38,z0,x1,.45,z1,W);for(let i=1;i<6;i++)box(x0+.01,.449,z0+i*(z1-z0)/6-.002,x1-.01,.4505,z0+i*(z1-z0)/6+.002,std({color:'#a4743e'}),false);
- for(const [x,z] of [[x0,z0],[x1,z0],[x0,z1],[x1,z1]]){box(x-.025*Math.sign(x-16.5)-.0,.375,z-.025*Math.sign(z-4.3),x+.0,.455,z,MT,false);}
+ for(const [x,z] of [[x0,z0],[x1,z0],[x0,z1],[x1,z1]]){box(x-.025*Math.sign(x-16.95)-.0,.375,z-.025*Math.sign(z-4.3),x+.0,.455,z,MT,false);}
  for(const [x,z] of [[x0+.02,z0+.02],[x1-.02,z0+.02],[x0+.02,z1-.02],[x1-.02,z1-.02]])box(x-.015,0,z-.015,x+.015,.38,z+.015,MT);
  box(x0+.02,.02,z0+.005,x1-.02,.045,z0+.035,MT);box(x0+.02,.02,z1-.035,x1-.02,.045,z1-.005,MT);box(x0+.005,.02,z0+.02,x0+.035,.045,z1-.02,MT);box(x1-.035,.02,z0+.02,x1-.005,.045,z1-.02,MT);}
 // petite table blanche arrondie (ouverte devant) et lampe : pied boule argentée, abat-jour crème (light.sejour_abat_jour)
-{const Wt=std({color:'#f4f3f0',roughness:.4,emissive:'#ffffff',emissiveIntensity:.08});const x0=19.12,x1=19.55,z0=5.42,z1=5.84;
+{const Wt=std({color:'#f4f3f0',roughness:.4,emissive:'#ffffff',emissiveIntensity:.08});const x0=19.4,x1=19.83,z0=5.42,z1=5.84;
  rbox(x0,0,z0,x1,.03,z1,.015,Wt);rbox(x0,.42,z0,x1,.45,z1,.015,Wt);rbox(x0,0,z1-.03,x1,.45,z1,.015,Wt);rbox(x0,0,z0,x0+.03,.45,z1,.015,Wt);rbox(x1-.03,0,z0,x1,.45,z1,.015,Wt);
  box(x0+.05,.03,z0+.05,x1-.05,.2,z1-.05,std({color:'#d8c8a8',roughness:.9}));
  const lx=(x0+x1)/2,lz=(z0+z1)/2;{const sm=std({color:'#d9dcdf',roughness:.18,metalness:.85});kEnvM.push(sm);mesh(new THREE.SphereGeometry(.1,24,16),sm,lx,.55,lz);}
@@ -774,7 +774,7 @@ addK('switch.lustre',12.1,PBELL-.2,2.76,2.6,9,[0,1,2,3,4].flatMap(i=>[[12.85-i*.
 addK('switch.spots',11.45,1.9,.8,1.8,6,[[11.0,2.03,.7,.5,.6],[11.9,2.03,.7,.5,.6]],[spotM],[.3,.9]);
 for(const [id,ent,name,[x,z]] of D.dev){if(ent.startsWith('cover'))continue;if(id==='lustre'||id==='spots')continue;const ceil=id==='lustre'||id==='spots';addLight(ent,x,ceil?1.15:.7,z,ceil?3.2:2.0,ceil?10:8,false);}
 {const L=LIGHTS.find(l=>l.ent==='light.sejour_iris_tv');if(L){L.mats.push(irisTvM);L.em=[.15,.9];}}
-{const L=LIGHTS.find(l=>l.ent==='light.sejour_abat_jour');if(L){L.mats.push(lampShadeM);L.em=[.2,1.0];}}
+{const L=LIGHTS.find(l=>l.ent==='light.sejour_abat_jour');if(L){L.mats.push(lampShadeM);L.em=[.2,1.0];L.objs[0].position.set(19.615*K,.85*K,5.63*K);}}
 // TV Samsung : l'écran s'allume avec la vraie TV, lueur bleutée la nuit
 {const TVE='media_player.tv_samsung_led65_ue60h7000';const p=new THREE.PointLight(0x8fb0ff,.6*K2,3.5*K,2);p.position.set(18.79*K,.95*K,1.15*K);S.add(p);LIGHTS.push({ent:TVE,on:false,objs:[p],mats:[tvScrM],em:[.35,.4]});}
 // état et lien Home Assistant
