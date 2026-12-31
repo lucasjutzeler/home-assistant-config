@@ -520,7 +520,7 @@ sheet(13.12,1.35,.15,.36,lines);sheet(13.12,1.05,.17,.14,(g,w,h)=>{g.fillStyle='
  const fT=ctex(256,256,(g,w,h)=>{g.fillStyle='#6e5030';g.fillRect(0,0,w,h);g.strokeStyle='rgba(190,160,100,.6)';g.lineWidth=2.2;for(let i=-256;i<512;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+256,256);g.moveTo(i+256,0);g.lineTo(i,256);g.stroke();}
   g.fillStyle='rgba(60,40,20,.35)';for(let y=8;y<h;y+=16)for(let x=(y/16%2)*8;x<w;x+=16){g.beginPath();g.arc(x,y,2.4,0,7);g.fill();}},true);fT.repeat.set(2,2);
  const W=std({color:'#4a2c18',roughness:.45}),Fb=std({map:fT,roughness:.95,emissive:'#ffffff',emissiveMap:fT,emissiveIntensity:.05});
- const G=new THREE.Group();G.position.set(15.5,0,1.4);G.rotation.y=-1.25;ROOT.add(G);const R=ROOT;ROOT=G;
+ const G=new THREE.Group();G.position.set(15.547,0,1.384);G.rotation.y=-1.25;ROOT.add(G);const R=ROOT;ROOT=G;
  const tube=(pts,r,m=W)=>mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),28,r,10),m,0,0,0);
  for(const s of [-1,1]){tube([[s*.25,.4,.22],[s*.26,.28,.27],[s*.24,.14,.25],[s*.25,.05,.27],[s*.27,0,.31]],.022);
   tube([[s*.23,.4,-.2],[s*.24,.25,-.26],[s*.25,.1,-.31],[s*.26,0,-.35]],.02);
