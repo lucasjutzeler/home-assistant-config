@@ -1065,10 +1065,9 @@ function stairFade(cam){if(!STAIRM.length)return;const d=new THREE.Vector3();cam
  // meuble blanc bas sous l'escalier, pieds bois, 2 portes à vague + 3 tiroirs (celui du haut en bois)
  {const MG=new THREE.Group();MG.position.x=8.05+9.55;MG.scale.x=-1;HG.add(MG);ROOT=MG;const W=std({color:'#f4f3ef',roughness:.35}),wd=std({color:'#c99a63',roughness:.55});const x0=8.05,x1=9.55,z0=5.43,z1=ZS-.01,y0=.14,y1=.8;
   box(x0,y0,z0,x1,y1,z1,W);for(const [x,z] of [[x0+.06,z0+.05],[x1-.06,z0+.05],[x0+.06,z1-.05],[x1-.06,z1-.05]]){const l=mesh(new THREE.CylinderGeometry(.015,.01,y0,10),wd,x,y0/2,z);}
-  const xm=x0+(x1-x0)*.66;for(const xa of [x0,x0+(xm-x0)/2]){box(xa+.005,y0+.01,z0-.012,xa+(xm-x0)/2-.005,y1-.01,z0,W);
-   const c=mesh(new THREE.CylinderGeometry(.05,.05,.014,20,1,false,0,Math.PI),std({color:'#2a2a2c'}),xa+(xm-x0)/4,y1-.01,z0-.004);c.rotation.x=Math.PI/2;c.rotation.z=Math.PI;}
+  const xm=x0+(x1-x0)*.66;for(const xa of [x0,x0+(xm-x0)/2]){box(xa+.005,y0+.01,z0-.012,xa+(xm-x0)/2-.005,y1-.01,z0,W);}
   const dh=(y1-y0)/3;for(let k=0;k<3;k++){box(xm+.005,y1-(k+1)*dh+.005,z0-.012,x1-.005,y1-k*dh-.005,z0,k===0?wd:W);
-   const c=mesh(new THREE.CylinderGeometry(.04,.04,.014,20,1,false,0,Math.PI),std({color:'#2a2a2c'}),(xm+x1)/2,y1-k*dh-.012,z0-.004);c.rotation.x=Math.PI/2;c.rotation.z=Math.PI;}
+   if(k>0){const c=mesh(new THREE.CylinderGeometry(.04,.04,.014,20,1,false,0,Math.PI),std({color:'#2a2a2c'}),(xm+x1)/2,y1-k*dh-.012,z0-.004);c.rotation.x=Math.PI/2;c.rotation.z=Math.PI;}}
   // déco (de gauche à droite face au meuble) : enceinte, lanterne, cloche, coupelle plume, tablette sur bambou + plateau, petit appareil blanc, cruche, cadre, coupelle maison
   const B=std({color:'#141416',roughness:.6}),gold=std({color:'#c8a24e',roughness:.3,metalness:.8}),bam=std({color:'#d2a873',roughness:.5});
   {const sx=x0+.06,sz=z0+.1;rbox(sx,y1,sz,sx+.25,y1+.17,sz+.15,.015,B);
