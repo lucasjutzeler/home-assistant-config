@@ -664,9 +664,30 @@ let roombaLed=null;const roombaLedM=std({color:'#222',emissive:'#30d060',emissiv
  const tap=std({map:tapT,roughness:.95});const tapE=std({color:'#e7dfd3',roughness:.95});
  box(14.85,0,3.1,16.35,.012,5.4,[tapE,tapE,tap,tapE,tapE,tapE],false);
  const wh=std({color:'#f4f3f0',roughness:.45});kEnvM.push(wh);
- // petite étagère blanche contre l'accoudoir, bac rouge dedans
- box(15.95,0,5.47,15.975,.5,5.83,wh);box(16.275,0,5.47,16.3,.5,5.83,wh);box(15.95,.475,5.47,16.3,.5,5.83,wh);box(15.95,.03,5.47,16.3,.05,5.83,wh);box(15.95,.24,5.47,16.3,.26,5.83,wh);box(15.95,0,5.81,16.3,.5,5.83,wh);
- rbox(15.99,.26,5.5,16.26,.44,5.8,.015,std({color:'#c42a2a',roughness:.5}));
+ // tour d'apprentissage repliée en petit bureau avec banc, contre l'accoudoir ; caisse enregistreuse jouet dessus
+ {const x0=15.92,x1=16.32,zb=5.83,zf=5.27,yt=.6,ys=.3;
+  for(const xs of [x0,x1-.022]){
+   const s=new THREE.Shape();s.moveTo(0,0);s.lineTo(.07,0);s.lineTo(.07,ys-.02);s.quadraticCurveTo(.07,yt-.08,.14,yt-.04);s.lineTo(zb-zf,yt-.04);s.lineTo(zb-zf,0);s.lineTo(zb-zf-.07,0);s.lineTo(zb-zf-.07,yt-.12);s.quadraticCurveTo(zb-zf-.07,yt-.16,zb-zf-.12,yt-.16);s.lineTo(.22,yt-.16);s.quadraticCurveTo(.14,yt-.16,.13,ys-.06);s.lineTo(.13,0);s.lineTo(.06,0);s.lineTo(0,0);
+   const g=new THREE.ExtrudeGeometry(s,{depth:.022,bevelEnabled:false});const m=mesh(g,wh,xs+.022,0,zf);m.rotation.y=-Math.PI/2;}
+  // assise pleine devant, plus bas
+  box(x0+.02,ys,zf+.01,x1-.02,ys+.022,zf+.27,wh);
+  // traverse arrière sous le plateau
+  box(x0+.02,.38,zb-.05,x1-.02,.44,zb-.03,wh);
+  // plateau en deux parties avec charnières, découpe en U côté pièce
+  {const s=new THREE.Shape(),W=x1-x0,D=zb-(zf+.14),cw=.24,cd=.13,r=.04,L=(W-cw)/2;
+   s.moveTo(0,0);s.lineTo(L,0);s.lineTo(L,cd-r);s.quadraticCurveTo(L,cd,L+r,cd);s.lineTo(L+cw-r,cd);s.quadraticCurveTo(L+cw,cd,L+cw,cd-r);s.lineTo(L+cw,0);s.lineTo(W,0);s.lineTo(W,D);s.quadraticCurveTo(W/2,D-.02,0,D);s.lineTo(0,0);
+   const g=new THREE.ExtrudeGeometry(s,{depth:.02,bevelEnabled:true,bevelThickness:.003,bevelSize:.003,bevelSegments:2});const m=mesh(g,wh,x0,yt,zf+.14);m.rotation.x=Math.PI/2;
+   box(x0+.01,yt+.0205,zf+.14+D*.5-.002,x1-.01,yt+.0215,zf+.14+D*.5+.002,std({color:'#cfcbc4'}),false);
+   for(const x of [x0+.05,x1-.09])box(x,yt+.0205,zf+.14+D*.5-.015,x+.04,yt+.024,zf+.14+D*.5+.015,std({color:'#a8abae',metalness:.6,roughness:.35}),false);}
+  // caisse enregistreuse : corps blanc, côtés bois clair, écran noir, touches, tiroir gris-vert
+  {const cx0=x0+.03,cx1=x0+.2,cz0=zb-.2,cz1=zb-.04,y0=yt+.02,cw=std({color:'#d9bf94',roughness:.6});
+   box(cx0,y0,cz0,cx1,y0+.05,cz1,std({color:'#a9b5a8',roughness:.5}));box(cx0,y0+.05,cz0+.02,cx1,y0+.1,cz1,wh);
+   box(cx0-.008,y0,cz0,cx0,y0+.11,cz1,cw);box(cx1,y0,cz0,cx1+.008,y0+.11,cz1,cw);
+   box(cx0+.03,y0+.1,cz1-.05,cx1-.03,y0+.13,cz1-.02,wh);box(cx0+.045,y0+.112,cz1-.051,cx1-.045,y0+.125,cz1-.049,std({color:'#1b1d1f',roughness:.2}),false);
+   const kt=ctex(128,96,(g,W,H)=>{g.fillStyle='#f2f0ea';g.fillRect(0,0,W,H);g.fillStyle='#8e9a9c';for(let r=0;r<4;r++)for(let k=0;k<4;k++)g.fillRect(14+k*22,10+r*21,16,15);});
+   const kf=box(cx0+.01,y0+.1,cz0+.03,cx1-.06,y0+.101,cz1-.06,[wh,wh,std({map:kt,roughness:.5}),wh,wh,wh],false);
+   mesh(new THREE.CylinderGeometry(.012,.012,.03,12),std({color:'#d9d6cf'}),cx1-.035,y0+.11,cz0+.08,false);}
+ }
  // grand panier blanc tressé
  {const bT=ctex(256,128,(g,W,H)=>{g.fillStyle='#ece9e2';g.fillRect(0,0,W,H);g.strokeStyle='#d3cec4';g.lineWidth=2;for(let y=4;y<H;y+=8){g.beginPath();for(let x=0;x<=W;x+=8)g.lineTo(x,y+((x/8)%2?2:-2));g.stroke();}});
   const bm=std({map:bT,roughness:.9,side:THREE.DoubleSide});
