@@ -657,12 +657,12 @@ const lampShadeM=std({color:'#f3e9d6',roughness:.8,emissive:'#ffc98a',emissiveIn
  mesh(new THREE.CylinderGeometry(.11,.17,.22,32,1,true),lampShadeM,lx,.82,lz,false);}
 let roombaLed=null;const roombaLedM=std({color:'#222',emissive:'#30d060',emissiveIntensity:0});const irisCoinM=std({color:'#fff4e0',emissive:'#ff9a40',emissiveIntensity:.6});
 // ---- coin jeu de Nora (à droite du canapé) : tapis à petits cœurs, étagère blanche, panier, blocs en bois, cuisine d'enfant, lion en feuilles
-{const tapT=ctex(470,512,(g,W,H)=>{g.fillStyle='#efe8de';g.fillRect(0,0,W,H);g.fillStyle='#e6ddd0';for(let k=0;k<1400;k++)g.fillRect(rnd()*W,rnd()*H,2,2);
+{const tapT=ctex(340,512,(g,W,H)=>{g.fillStyle='#efe8de';g.fillRect(0,0,W,H);g.fillStyle='#e6ddd0';for(let k=0;k<1400;k++)g.fillRect(rnd()*W,rnd()*H,2,2);
   const heart=(x,y,s,a)=>{g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);g.beginPath();g.moveTo(0,3);g.bezierCurveTo(-6,-2,-3,-7,0,-3);g.bezierCurveTo(3,-7,6,-2,0,3);g.fill();g.restore();};
   for(let k=0;k<150;k++){g.fillStyle=rnd()<.3?'#e0989c':'#c8414c';heart(10+rnd()*(W-20),10+rnd()*(H-20),.55+rnd()*.4,Math.PI+(rnd()-.5)*.8);}
   g.strokeStyle='#e2d8ca';g.lineWidth=6;g.strokeRect(3,3,W-6,H-6);});
  const tap=std({map:tapT,roughness:.95});const tapE=std({color:'#e7dfd3',roughness:.95});
- box(14.23,0,3.1,16.35,.012,5.4,[tapE,tapE,tap,tapE,tapE,tapE],false);
+ box(14.85,0,3.1,16.35,.012,5.4,[tapE,tapE,tap,tapE,tapE,tapE],false);
  const wh=std({color:'#f4f3f0',roughness:.45});kEnvM.push(wh);
  // petite étagère blanche contre l'accoudoir, bac rouge dedans
  box(15.95,0,5.47,15.975,.5,5.83,wh);box(16.275,0,5.47,16.3,.5,5.83,wh);box(15.95,.475,5.47,16.3,.5,5.83,wh);box(15.95,.03,5.47,16.3,.05,5.83,wh);box(15.95,.24,5.47,16.3,.26,5.83,wh);box(15.95,0,5.81,16.3,.5,5.83,wh);
