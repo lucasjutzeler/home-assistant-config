@@ -162,8 +162,7 @@ const ax0=.9,ax1=2.42,az0=2.6,az1=3.2,AH=2.15;
 box(ax0,0,az0,ax1,AH,az1,white);
 box(ax0+.01,.03,az0-.012,(ax0+ax1)/2+.02,AH-.03,az0,std({color:'#f7f6f3',roughness:.45}));
 box((ax0+ax1)/2-.02,.03,az0-.025,ax1-.01,AH-.03,az0-.012,std({color:'#f7f6f3',roughness:.45}));
-// porte bois ouverte contre le mur ouest
-box(.04,0,2.42,.08,2.02,3.2,std({color:'#7d6046',roughness:.6}));
+// porte fermée : le battant est dessiné dans le couloir
 // commode
 const kx1=.47,kz0=.78,kz1=1.58,KH=.82;
 box(0,.1,kz0,kx1,KH-.03,kz1,white);box(0,KH-.03,kz0-.01,kx1+.02,KH,kz1+.01,white);
@@ -243,7 +242,7 @@ const slateT=ctex(512,512,(g,W,H)=>{const cw=W/4,rh=H/2;g.save();for(let i=0;i<4
  for(let k=0;k<220;k++){const d=rnd()<.5;g.fillStyle=d?'rgba(80,76,72,.09)':'rgba(170,164,156,.09)';g.beginPath();g.ellipse(i*cw+rnd()*cw,y0+rnd()*rh,2+rnd()*8,4+rnd()*22,rnd()*.6-.3,0,7);g.fill();}
  g.strokeStyle='#4e5054';g.lineWidth=4;g.strokeRect(i*cw,y0,cw,rh);g.restore();}}g.restore();},true);
 // sol carrelage ardoise (dalles 60 x 30)
-{const pts=[[9.6,.6],[10.45,.6],[10.45,.35],[13.55,.35],[13.55,1.45],[14.1,1.45],[13.9,4.3],[9.6,4.3]];const sh=new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,z)));const g=new THREE.ExtrudeGeometry(sh,{depth:.004,bevelEnabled:false});g.rotateX(Math.PI/2);g.translate(0,.006,0);
+{const pts=[[9.6,.6],[10.45,.6],[10.45,.35],[13.55,.35],[13.55,1.45],[14.1,1.45],[13.9,4.3],[13.9-.478/K,4.3],[13.9-.478/K,4.3+.41/K],[10.85,4.3+.41/K],[10.85,4.3],[9.6,4.3]];const sh=new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,z)));const g=new THREE.ExtrudeGeometry(sh,{depth:.004,bevelEnabled:false});g.rotateX(Math.PI/2);g.translate(0,.006,0);
  const P=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<P.count;i++)uv.setXY(i,P.getX(i)/1.2,P.getZ(i)/1.2);mesh(g,std({map:slateT,color:'#fff0e0',roughness:.6,emissive:'#ffffff',emissiveMap:slateT,emissiveIntensity:.06}),0,0,0,false);}
 // meuble bas avec tiroirs : face vers +x (f='x') ou vers +z (f='z')
 function base(x0,z0,x1,z1,f,n){if(f==='x')box(x0,0,z0,x1-.06,.08,z1,kPlinth,false);else box(x0,0,z0,x1,.08,z1-.06,kPlinth,false);
@@ -470,7 +469,7 @@ sheet(13.12,1.35,.15,.36,lines);sheet(13.12,1.05,.17,.14,(g,w,h)=>{g.fillStyle='
 // poubelle inox
 {const W=std({color:'#f6f4ef',roughness:.3,emissive:'#f6f4ef',emissiveIntensity:.2}),bx=13.38,bz=1.36;mesh(new THREE.CylinderGeometry(.148,.15,.04,40),kSteel,bx,.02,bz);mesh(new THREE.CylinderGeometry(.14,.14,.56,40),W,bx,.32,bz);mesh(new THREE.CylinderGeometry(.143,.141,.022,40),std({color:'#111',roughness:.6}),bx,.594,bz);mesh(new THREE.LatheGeometry([[.149,.603],[.151,.616],[.146,.632],[.125,.658],[.08,.678],[.03,.685],[0,.686]].map(([r,y])=>new THREE.Vector2(r,y)),40),kSteel,bx,0,bz);box(bx-.06,.012,bz+.12,bx+.06,.04,bz+.18,kSteel,false);}
 // pilier : plinthe grise, panneau « The Lady Rules » côté table
-{const pl=std({color:'#8a8a8c',roughness:.7});box(13.545,0,.95,13.55,.07,1.45,pl,false);box(13.55,0,1.45,14.1,.07,1.455,pl,false);box(14.1,0,.95,14.105,.07,1.45,pl,false);}
+{const pl=std({map:slateT,color:'#fff0e0',roughness:.6,emissive:'#ffffff',emissiveMap:slateT,emissiveIntensity:.06});box(13.545,0,.95,13.55,.07,1.45,pl,false);box(13.55,0,1.45,14.1,.07,1.455,pl,false);box(14.1,0,.95,14.105,.07,1.45,pl,false);}
 {const ldT=ctex(256,640,(g,w,h)=>{g.fillStyle='#141414';g.fillRect(0,0,w,h);g.strokeStyle='#eee';g.lineWidth=6;g.strokeRect(10,10,w-20,h-20);g.fillStyle='#f2f2f2';g.textAlign='center';
   g.font='italic 34px Georgia,serif';g.fillText('The',w/2,70);g.font='bold 92px Georgia,serif';g.fillText('LADY',w/2,160);g.font='bold 30px Georgia,serif';g.fillText('RULES',w/2,200);
   g.fillStyle='#cfcfcf';for(let y=240;y<h-90;y+=26){const ww=120+rnd()*90;g.fillRect(w/2-ww/2,y,ww,8);}g.fillStyle='#f2f2f2';g.font='bold 30px Georgia,serif';g.fillText('BE YOURSELF',w/2,h-40);});
@@ -708,13 +707,13 @@ let roombaLed=null;const roombaLedM=std({color:'#222',emissive:'#30d060',emissiv
   for(const [x,y,z,c] of [[15.55,.22,5.58,'#f2c230'],[15.68,.24,5.64,'#5aa84a'],[15.8,.2,5.56,'#ee8a2a'],[15.62,.18,5.7,'#4a8ed8']])rbox(x-.04,y-.05,z-.04,x+.04,y+.03,z+.04,.015,std({color:c,roughness:.5}));}
  // deux blocs en bois hauts et étroits, de biais de part et d'autre de l'angle ; la lampe au fond entre les deux
  const bois=std({color:'#8e6142',roughness:.65});
- rbox(14.09,0,5.63,14.39,.62,5.83,.012,bois);rbox(13.92,0,5.29,14.12,.62,5.58,.012,bois);box(14.0,.617,5.43,14.1,.6205,5.435,std({color:'#3a2616'}),false);
+ rbox(13.6708,0,5.63,13.9708,.62,5.83,.012,bois);rbox(13.5008,0,5.29,13.7008,.62,5.58,.012,bois);box(13.5808,.617,5.43,13.6808,.6205,5.435,std({color:'#3a2616'}),false);
  // Hue Iris du coin, au fond dans l'angle
- {const g=new THREE.Group();g.position.set(13.99,0,5.74);g.rotation.y=Math.PI*.75;ROOT.add(g);
+ {const g=new THREE.Group();g.position.set(13.5708,0,5.74);g.rotation.y=Math.PI*.75;ROOT.add(g);
   const base=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.02,24),std({color:'#e8e6e2',roughness:.4}));base.position.y=.01;g.add(base);
   const d=new THREE.Mesh(new THREE.SphereGeometry(.08,24,12,0,Math.PI*2,0,Math.PI/2),irisCoinM);d.position.set(0,.075,0);d.rotation.x=-1.05;g.add(d);}
  // vase vert foncé sur socle octogonal en bois, gros bouquet de fleurs séchées
- {const vx=14.24,vz=5.5;mesh(new THREE.CylinderGeometry(.09,.09,.05,8),std({color:'#9a6a42',roughness:.6}),vx,.025,vz);
+ {const vx=13.8208,vz=5.5;mesh(new THREE.CylinderGeometry(.09,.09,.05,8),std({color:'#9a6a42',roughness:.6}),vx,.025,vz);
   mesh(new THREE.CylinderGeometry(.045,.065,.2,18),std({color:'#34483c',roughness:.3}),vx,.15,vz);
   const st=std({color:'#7d6a4a',roughness:.9}),fl=[std({color:'#c9a77c',roughness:.9}),std({color:'#b9b0a0',roughness:.9}),std({color:'#8f8a6a',roughness:.9})];
   for(let k=0;k<40;k++){const a=k*2.4,r=.05+rnd()*.15,l=.25+rnd()*.2,dx=Math.cos(a)*r,dz=Math.sin(a)*r;const c=new THREE.CatmullRomCurve3([new THREE.Vector3(vx,.25,vz),new THREE.Vector3(vx+dx*.4,.25+l*.6,vz+dz*.4),new THREE.Vector3(vx+dx,.25+l,vz+dz)]);mesh(new THREE.TubeGeometry(c,6,.003,4),st,0,0,0,false);
@@ -723,16 +722,16 @@ let roombaLed=null;const roombaLedM=std({color:'#222',emissive:'#30d060',emissiv
  {const fT=ctex(200,220,(g,W,H)=>{g.fillStyle='#7a4a9a';g.beginPath();for(let k=0;k<=72;k++){const a=k/72*Math.PI*2,r=1+.05*Math.sin(a*14);const x=W/2+Math.cos(a)*W*.5*r*.94,y=H/2+Math.sin(a)*H*.5*r*.94;k?g.lineTo(x,y):g.moveTo(x,y);}g.fill();
    g.fillStyle='#f1ebe3';g.fillRect(36,40,W-72,H-80);g.fillStyle='#c0504a';g.beginPath();g.ellipse(W/2,H/2+22,30,34,0,0,7);g.fill();
    for(const [dx,h,a] of [[-30,46,-.5],[-12,56,-.15],[6,58,.05],[23,50,.25],[38,30,.9]]){g.save();g.translate(W/2+dx*.9,H/2+2);g.rotate(a);g.beginPath();g.ellipse(0,-h/2,7,h/2,0,0,7);g.fill();g.restore();}});
-  const f=mesh(new THREE.BoxGeometry(.2,.22,.015),[std({color:'#6a3f88'}),std({color:'#6a3f88'}),std({color:'#6a3f88'}),std({color:'#6a3f88'}),std({map:fT,transparent:true,alphaTest:.3,roughness:.7}),std({color:'#6a3f88'})],14.03,.73,5.44);f.rotation.set(.12,Math.PI/2,0,'YXZ');}
+  const f=mesh(new THREE.BoxGeometry(.2,.22,.015),[std({color:'#6a3f88'}),std({color:'#6a3f88'}),std({color:'#6a3f88'}),std({color:'#6a3f88'}),std({map:fT,transparent:true,alphaTest:.3,roughness:.7}),std({color:'#6a3f88'})],13.6108,.73,5.44);f.rotation.set(.12,Math.PI/2,0,'YXZ');}
  // Roomba sur sa base contre le mur, à gauche du bloc de gauche
- {const rx=14.6,rz=5.58;box(rx-.09,0,5.78,rx+.09,.1,5.84,std({color:'#26282b',roughness:.5}));
+ {const rx=14.1808,rz=5.58;box(rx-.09,0,5.78,rx+.09,.1,5.84,std({color:'#26282b',roughness:.5}));
   mesh(new THREE.CylinderGeometry(.17,.17,.07,36),std({color:'#2b2d30',roughness:.45}),rx,.045,rz);
   mesh(new THREE.CylinderGeometry(.15,.15,.012,36),std({color:'#8c8a86',roughness:.35,metalness:.3}),rx,.086,rz);
   mesh(new THREE.CylinderGeometry(.06,.06,.008,24),std({color:'#1d1e20',roughness:.4}),rx,.095,rz+.03);
   roombaLed=mesh(new THREE.SphereGeometry(.008,10,8),roombaLedM,rx,.1,rz+.03,false);}
  // cuisine d'enfant bleu-gris contre le mur au lion (vue de face : la gauche est vers le mur du canapé)
  {const bl=std({color:'#8aa3a6',roughness:.55}),blD=std({color:'#4d5c5f',roughness:.6}),wd=std({color:'#dcc4a0',roughness:.6}),tq=std({color:'#6fb9b9',roughness:.4}),wh=std({color:'#f2f0ea',roughness:.4}),gr=std({color:'#8f9294',roughness:.5});
-  const x0=13.9,x1=14.22,z0=4.32,z1=5.15,zm=4.69,F=x1;
+  const x0=13.4808,x1=13.8008,z0=4.32+.41/K,z1=5.15+.41/K,zm=4.69+.41/K,F=x1;
   // socle et pieds en bois clair
   for(const z of [z0+.01,z1-.04])box(x0+.01,0,z,x1-.01,.05,z+.03,wd);box(x0+.01,.03,z0+.01,x1-.01,.05,z1-.01,wd);
   // caisson
@@ -767,26 +766,26 @@ let roombaLed=null;const roombaLedM=std({color:'#222',emissive:'#30d060',emissiv
  // tête de lion en feuilles au mur (déco, sans visage) et interrupteur
  {const lT=ctex(256,256,(g,W,H)=>{g.clearRect(0,0,W,H);const c=W/2;for(let r=0;r<3;r++)for(let k=0;k<26;k++){const a=k/26*Math.PI*2+r*.12,R=[112,92,70][r];g.save();g.translate(c+Math.cos(a)*R*.55,c+Math.sin(a)*R*.55);g.rotate(a);g.fillStyle=['#8a5a2c','#b0773a','#c99550'][r];g.beginPath();g.ellipse(0,0,R*.45,R*.13,0,0,7);g.fill();g.restore();}
    g.fillStyle='#d8b070';g.beginPath();g.arc(c,c,44,0,7);g.fill();g.fillStyle='#c19052';g.beginPath();g.arc(c,c+8,26,0,7);g.fill();});
-  const p=mesh(new THREE.PlaneGeometry(.38,.38),std({map:lT,transparent:true,alphaTest:.1,roughness:.8}),13.908,1.95,5.12,false);p.rotation.y=Math.PI/2;}
+  const p=mesh(new THREE.PlaneGeometry(.38,.38),std({map:lT,transparent:true,alphaTest:.1,roughness:.8}),13.4888,1.95,5.12,false);p.rotation.y=Math.PI/2;}
 }
 // tableau sur le mur sud (motif doux, sans visage)
 const canT=ctex(512,180,(g,W,H)=>{const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#6b6d70');gr.addColorStop(.5,'#9a9c9e');gr.addColorStop(1,'#5f6164');g.fillStyle=gr;g.fillRect(0,0,W,H);
  g.fillStyle='rgba(30,30,32,.45)';g.beginPath();g.ellipse(W/2,H/2,46,62,0,0,7);g.fill();g.fillStyle='rgba(220,220,220,.25)';for(let k=0;k<60;k++){g.beginPath();g.arc(rnd()*W,rnd()*H,2+rnd()*10,0,7);g.fill();}});
-KCUR='S';box(11.525,1.45,4.27,13.225,2.0,4.3,std({map:canT,roughness:.8}));KCUR=null;
+KCUR='S';box(11.3154,1.45,4.27+.41/K,13.0154,2.0,4.3+.41/K,std({map:canT,roughness:.8}));KCUR=null;
 // mur du couloir : plinthe en carrelage foncé, double interrupteur côté salon, combiné interrupteur + prise côté porte
 {const wf=std({color:'#f2f1ee',roughness:.4});KCUR='S';
- box(10.85,0,4.288,13.9,.07,4.3,std({map:slateT,color:'#9a8c82',roughness:.6}),false);
+ box(10.85,0,4.288+.41/K,13.9-.478/K,.07,4.3+.41/K,std({map:slateT,color:'#fff0e0',roughness:.6,emissive:'#ffffff',emissiveMap:slateT,emissiveIntensity:.06}),false);
  const dT=ctex(176,288,(g,W,H)=>{g.fillStyle='#eceef0';g.fillRect(0,0,W,H);const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#f7f8f9');gr.addColorStop(1,'#dfe2e5');g.fillStyle=gr;g.fillRect(8,8,W-16,H-16);g.fillStyle='#f3f4f6';g.fillRect(16,16,W-32,H-32);
   g.strokeStyle='#c4c8cc';g.lineWidth=2;g.strokeRect(24,24,W-48,(H-48)/2-2);g.strokeRect(24,H/2+2,W-48,(H-48)/2-2);
   for(const y of [40,H/2+18]){g.fillStyle='#fafbfc';g.fillRect(40,y,W-80,(H-48)/2-34);g.strokeStyle='#b8bcc1';g.lineWidth=2;g.strokeRect(40,y,W-80,(H-48)/2-34);g.fillStyle='rgba(0,0,0,.06)';g.fillRect(42,y+(H-48)/2-40,W-84,4);}});
- box(13.705,.99,4.288,13.795,1.17,4.3,[wf,wf,wf,wf,wf,std({map:dT,roughness:.4})],false);
+ box(13.705-.478/K,.99,4.288+.41/K,13.795-.478/K,1.17,4.3+.41/K,[wf,wf,wf,wf,wf,std({map:dT,roughness:.4})],false);
  const cT=ctex(176,288,(g,W,H)=>{g.fillStyle='#eceef0';g.fillRect(0,0,W,H);const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#f7f8f9');gr.addColorStop(1,'#dfe2e5');g.fillStyle=gr;g.fillRect(8,8,W-16,H-16);g.fillStyle='#f3f4f6';g.fillRect(16,16,W-32,H-32);
   g.strokeStyle='#c4c8cc';g.lineWidth=2;g.strokeRect(24,24,W-48,(H-48)/2-2);g.strokeRect(24,H/2+2,W-48,(H-48)/2-2);
   const key=(x,y,w,h)=>{g.fillStyle='#fafbfc';g.fillRect(x,y,w,h);g.strokeStyle='#b8bcc1';g.lineWidth=2;g.strokeRect(x,y,w,h);g.fillStyle='rgba(0,0,0,.06)';g.fillRect(x+2,y+h-6,w-4,4);};
   key(40,40,W-80,(H-48)/2-34);key(40,H/2+16,W-80,36);
   const cx=W/2,cy=H/2+92;g.fillStyle='#e4e6e9';g.beginPath();g.moveTo(cx-38,cy-8);g.lineTo(cx-22,cy-24);g.lineTo(cx+22,cy-24);g.lineTo(cx+38,cy-8);g.lineTo(cx+30,cy+18);g.lineTo(cx-30,cy+18);g.closePath();g.fill();g.strokeStyle='#a9adb2';g.stroke();
   g.fillStyle='#2b2d30';for(const [x,y] of [[cx-17,cy-8],[cx+17,cy-8],[cx,cy+6]]){g.beginPath();g.arc(x,y,5,0,7);g.fill();}g.fillStyle='#9a9ea3';g.beginPath();g.arc(cx,cy-18,2.5,0,7);g.fill();});
- box(10.965,.99,4.288,11.055,1.17,4.3,[wf,wf,wf,wf,wf,std({map:cT,roughness:.4})],false);
+ box(10.965,.99,4.288+.41/K,11.055,1.17,4.3+.41/K,[wf,wf,wf,wf,wf,std({map:cT,roughness:.4})],false);
  KCUR=null;}
 // table en chêne, chaises coque et chaise haute
 const TX0=11.1,TX1=13.1,TZ0=2.25,TZ1=3.25,TH=.76;
@@ -876,7 +875,7 @@ ROOT=S;
  const A=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<A.count;i++)uv.setXY(i,A.getX(i)/(1.2*K),A.getZ(i)/(1.2*K));mesh(g,std({map:slateT,color:'#fff0e0',roughness:.6,emissive:'#ffffff',emissiveMap:slateT,emissiveIntensity:.06}),0,0,0,false);}
 // ---- douche / WC en 3D : carrelage effet béton, douche, meuble vasque, miroir, WC suspendu, sèche-serviettes, suspension rotin
 {const R0=ROOT;const WG=new THREE.Group();KG.add(WG);ROOT=WG;
- const X0=10.95,X1=13.8,Z0=4.4,Z1=5.85,HC=2.6/K;
+ const DXP=-.449/K,TX=10.95-.029/K+.44/K,X0=10.95-.029/K,X1=13.8-.449/K,Z0=4.4+.446/K,Z1=5.85,HC=2.6/K,DFL=5.85-1.24/K,DFR=5.85-.38/K,DFT=2.07/K;// cloison nord déplacée de 41 cm (mur de la porte = 136 cm)
  const conc=(g,w,h,base,jt,tw,th)=>{g.fillStyle=base;g.fillRect(0,0,w,h);
   for(let i=0;i<2600;i++){const v=rnd();g.fillStyle=`rgba(${v<.5?40:200},${v<.5?36:192},${v<.5?32:184},${.012+rnd()*.022})`;const r=2+rnd()*14;g.beginPath();g.ellipse(rnd()*w,rnd()*h,r*2.2,r,0,0,7);g.fill();}
   for(let i=0;i<500;i++){g.fillStyle=`rgba(30,26,22,${.08+rnd()*.12})`;g.fillRect(rnd()*w,rnd()*h,1+rnd()*2,1+rnd()*2);}
@@ -887,28 +886,28 @@ ROOT=S;
  // sol + parois carrelées (chaque paroi suit son mur quand il s'abaisse)
  box(X0,0,Z0,X1,.006,Z1,tm(floorT,X1-X0,Z1-Z0),false);
  KCUR='X';box(X0,0,Z0,X1,HC,Z0+.006,[0,0,0,0,tm(wallT,X1-X0,HC),0].map(m=>m||kWhite),false);
- KCUR='Q';box(X0,0,Z1-.006,X1,HC,Z1,[0,0,0,0,0,tm(wallT,X1-X0,HC,.3)].map(m=>m||kWhite),false);
+ KCUR='Q';box(X0,0,Z1-.006,X1,HC,Z1,[0,0,0,0,0,tm(wallT,X1-X0,HC,(.5-((X1-TX)/1.2)%.5)%.5)].map(m=>m||kWhite),false);
  KCUR=null;box(X1-.006,0,Z0,X1,HC,Z1,[0,tm(wallT,Z1-Z0,HC,.5),0,0,0,0].map(m=>m||kWhite),false);
- KCUR='Z';for(const [a,b] of [[Z0,4.7],[5.5,Z1]])box(X0,0,a,X0+.006,HC,b,[tm(wallT,b-a,HC),0,0,0,0,0].map(m=>m||kWhite),false);
- box(X0,2.0,4.7,X0+.006,HC,5.5,[tm(wallT,.8,HC-2.0),0,0,0,0,0].map(m=>m||kWhite),false);
+ KCUR='Z';for(const [a,b] of [[Z0,Math.max(Z0+.001,DFL)],[DFR,Z1]])box(X0,0,a,X0+.006,HC,b,[tm(wallT,b-a,HC),0,0,0,0,0].map(m=>m||kWhite),false);
+ box(X0,DFT,DFL,X0+.006,HC,DFR,[tm(wallT,DFR-DFL,HC-DFT),0,0,0,0,0].map(m=>m||kWhite),false);
  // cadre de porte en bois clair
  const fw=std({color:'#c9a27a',roughness:.55});
- box(X0-.005,0,4.64,X0+.03,2.06,4.7,fw);box(X0-.005,0,5.5,X0+.03,2.06,5.56,fw);box(X0-.005,2.0,4.64,X0+.03,2.06,5.56,fw);
+ box(X0-.005,0,DFL,X0+.03,DFT,DFL+.048,fw);box(X0-.005,0,DFR-.048,X0+.03,DFT,DFR,fw);box(X0-.005,DFT-.048,DFL,X0+.03,DFT,DFR,fw);
  KCUR=null;
  const chr=std({color:'#dfe2e6',roughness:.12,metalness:.95});kEnvM.push(chr);
  const wh=std({color:'#f7f7f5',roughness:.18});kEnvM.push(wh);
  // ---- douche : receveur blanc, bonde foncée, paroi coulissante sur rail chromé
- const SX=12.95;
+ const SX=X1-.78/K;// douche 78 cm (mesure)
  box(SX,0,Z0,X1,.05,Z1,wh);box(SX+.05,.05,Z0+.05,X1-.05,.052,Z1-.05,std({color:'#eceae6',roughness:.3}),false);
- mesh(new THREE.CylinderGeometry(.045,.045,.006,24),std({color:'#3a3a3c',roughness:.4,metalness:.5}),13.37,.055,5.12,false);
- mesh(new THREE.CylinderGeometry(.03,.03,.008,20),chr,13.37,.057,5.12,false);
+ mesh(new THREE.CylinderGeometry(.045,.045,.006,24),std({color:'#3a3a3c',roughness:.4,metalness:.5}),13.37+DXP,.055,5.12,false);
+ mesh(new THREE.CylinderGeometry(.03,.03,.008,20),chr,13.37+DXP,.057,5.12,false);
  const gl=new THREE.MeshPhysicalMaterial({color:'#dfeef0',roughness:.05,metalness:0,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false});
  box(SX+.005,.06,Z0+.02,SX+.013,1.98,5.2,gl,false);box(SX-.012,.06,5.08,SX-.004,1.98,Z1-.02,gl,false);
- box(SX-.03,1.98,Z0,SX+.03,2.02,Z1,chr);for(const z of [4.6,5.25])mesh(new THREE.CylinderGeometry(.022,.022,.02,18),chr,SX-.02,1.96,z).rotation.x=Math.PI/2;
+ box(SX-.03,1.98,Z0,SX+.03,2.02,Z1,chr);for(const z of [5.25])mesh(new THREE.CylinderGeometry(.022,.022,.02,18),chr,SX-.02,1.96,z).rotation.x=Math.PI/2;
  box(SX-.02,.6,5.17,SX-.006,1.4,5.19,chr);   // poignée
  // colonne de douche (mur sud) : barre, mitigeur-tablette, douchette, flexible, grande pomme de pluie
  KCUR='Q';
- const cx=13.37;
+ const cx=13.37+DXP;
  mesh(new THREE.CylinderGeometry(.012,.012,1.15,14),chr,cx,1.48,Z1-.04);
  box(cx-.17,1.0,Z1-.11,cx+.17,1.06,Z1-.02,chr);box(cx-.16,1.062,Z1-.1,cx+.16,1.066,Z1-.03,std({color:'#f2f3f4',roughness:.2,metalness:.6}),false);
  for(const s of [-1,1])mesh(new THREE.CylinderGeometry(.025,.025,.04,18),chr,cx+s*.18,1.03,Z1-.065).rotation.z=Math.PI/2;
@@ -920,49 +919,99 @@ ROOT=S;
  // ---- panier à linge brun tressé, couvercle à bouton
  KCUR=null;
  {const bT=ctex(256,256,(g,w,h)=>{g.fillStyle='#6a4226';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=8)for(let x=0;x<w;x+=8){g.fillStyle=((x+y)/8)%2?'#7d5130':'#5a361e';g.fillRect(x+1,y+1,6,6);}},true);bT.repeat.set(4,2);
-  const bm=std({map:bT,roughness:.85});
-  mesh(new THREE.CylinderGeometry(.13,.11,.5,32,1,true),bm,12.79,.25,5.66);
-  mesh(new THREE.CylinderGeometry(.14,.14,.04,32),bm,12.79,.52,5.66);mesh(new THREE.SphereGeometry(.025,12,10),bm,12.79,.55,5.66);}
+  const bm=std({map:bT,roughness:.85}),lT=ctex(256,256,(g,w,h)=>{g.fillStyle='#c9a66e';g.fillRect(0,0,w,h);const c=w/2;for(let r=8;r<c;r+=7){for(let k=0;k<r*.9;k++){const a=k/(r*.9)*Math.PI*2;g.fillStyle=(k+r)%5===0?'#2a2420':'#b89058';g.beginPath();g.ellipse(c+Math.cos(a)*r,c+Math.sin(a)*r,3,2,a+1.57,0,7);g.fill();}}}),lm=std({map:lT,roughness:.85});
+  const BX=SX-.58/K/2,BZ=Z1-.215;mesh(new THREE.CylinderGeometry(.15,.13,.48,32,1,true),bm,BX,.24,BZ);
+  mesh(new THREE.CylinderGeometry(.16,.16,.03,32),[lm,lm,std({color:'#6a4226'})].map((m,i)=>i===0?bm:m),BX,.495,BZ);mesh(new THREE.SphereGeometry(.03,12,10,0,6.3,0,1.6),std({color:'#b89058',roughness:.8}),BX,.51,BZ);}
  // ---- meuble vasque suspendu bois clair, un tiroir, vasque carrée en verre blanc
  KCUR='Q';
  const wd=std({map:ctex(256,128,(g,w,h)=>{g.fillStyle='#c4a382';g.fillRect(0,0,w,h);for(let i=0;i<60;i++){const v=rnd()<.5;g.strokeStyle=v?'rgba(120,88,60,.18)':'rgba(230,205,175,.2)';g.lineWidth=1+rnd()*2;const y=rnd()*h;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(w*.3,y+rnd()*8-4,w*.7,y+rnd()*8-4,w,y+rnd()*6-3);g.stroke();}}),roughness:.6});
- box(11.86,.5,5.43,12.34,.84,Z1,wd);box(11.865,.52,5.425,12.335,.82,5.43,wd);box(12.0,.66,5.418,12.2,.67,5.425,std({color:'#8a6a4c',roughness:.6}));
- {const s=new THREE.Shape();const a=.19,r=.04;s.moveTo(-a+r,-a);s.lineTo(a-r,-a);s.quadraticCurveTo(a,-a,a,-a+r);s.lineTo(a,a-r);s.quadraticCurveTo(a,a,a-r,a);s.lineTo(-a+r,a);s.quadraticCurveTo(-a,a,-a,a-r);s.lineTo(-a,-a+r);s.quadraticCurveTo(-a,-a,-a+r,-a);
-  const g=new THREE.ExtrudeGeometry(s,{depth:.012,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2});
-  const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);const d=Math.max(Math.abs(x),Math.abs(y));const lift=Math.pow(d/a,3)*.09-(1-d/a)*.035+Math.abs(x*y)/(a*a)*.03;p.setZ(i,p.getZ(i)+lift);}g.computeVertexNormals();
-  const v=mesh(g,std({color:'#fafaf9',roughness:.06,metalness:.05}),12.1,.885,5.64);v.rotation.x=-Math.PI/2;kEnvM.push(v.material);
-  mesh(new THREE.CylinderGeometry(.022,.022,.012,20),chr,12.1,.86,5.64);}
- // robinet mural chromé, savon blanc à droite, gobelet rouge et blanc à gauche
- box(12.07,1.02,Z1-.03,12.13,1.06,Z1,chr);mesh(new THREE.CylinderGeometry(.012,.012,.16,12),chr,12.1,1.04,Z1-.1).rotation.x=Math.PI/2;
- mesh(new THREE.CylinderGeometry(.018,.018,.05,14),chr,12.1,1.08,Z1-.04);box(12.09,1.1,Z1-.14,12.11,1.11,Z1-.04,chr);
- mesh(new THREE.CylinderGeometry(.03,.03,.12,18),wh,12.29,1.0,Z1-.04);box(12.28,1.06,Z1-.07,12.3,1.08,Z1-.03,chr);
- mesh(new THREE.CylinderGeometry(.03,.026,.1,18),std({color:'#c8302a',roughness:.4}),11.91,.98,Z1-.04);mesh(new THREE.CylinderGeometry(.031,.031,.03,18),wh,11.91,1.04,Z1-.04);
- // grand miroir : deux bandes lumineuses dépolies + heure bleue
+ // meuble suspendu 60 cm, décalé vers la porte pour laisser la place du panier
+ const VW=.6/K/2,VX=SX-.58/K-VW,VD=.45/K,vz0=Z1-VD;
+ // hauteurs réelles : dessous à 45 cm, dessus du plateau à 77 cm (tout le lavabo et le miroir suivent)
+ const VG=new THREE.Group();VG.position.y=.77/K-.818;ROOT.add(VG);const RV=ROOT;ROOT=VG;
+ const wdH=std({map:ctex(256,128,(g,w,h)=>{g.fillStyle='#b9a68e';g.fillRect(0,0,w,h);for(let i=0;i<140;i++){g.strokeStyle=rnd()<.5?'rgba(110,92,72,.22)':'rgba(235,225,205,.25)';g.lineWidth=.5+rnd()*1.2;const y=rnd()*h;g.beginPath();g.moveTo(0,y);g.lineTo(w,y+rnd()*2-1);g.stroke();}}),roughness:.6});
+ const wdV=std({map:ctex(128,256,(g,w,h)=>{g.fillStyle='#b9a68e';g.fillRect(0,0,w,h);for(let i=0;i<90;i++){g.strokeStyle=rnd()<.5?'rgba(110,92,72,.22)':'rgba(235,225,205,.25)';g.lineWidth=.5+rnd()*1.2;const x=rnd()*w;g.beginPath();g.moveTo(x,0);g.lineTo(x+rnd()*2-1,h);g.stroke();}}),roughness:.6});
+ box(VX-VW,.538,vz0,VX+VW,.8,Z1,[wdV,wdV,wdH,wdH,wdH,wdH]);box(VX-VW+.004,.55,vz0-.014,VX+VW-.004,.765,vz0,[wdV,wdV,wdH,wdH,wdH,wdH]);
+ box(VX-VW+.004,.765,vz0-.006,VX+VW-.004,.785,vz0,std({color:'#5a4c3e',roughness:.7}),false);box(VX-VW,.8,vz0-.004,VX+VW,.818,Z1,[wdV,wdV,wdH,wdH,wdH,wdH]);
+ // vasque en verre posée sur le plateau : coque creuse 48 × 39 cm, fond au centre sur le plateau, coins relevés (~13 cm), bords en arc
+ {const a=.24/K,b=.195/K,vy=.818+.006,vz=Z1-VD/2,hf=(x,y)=>{const u=x/a,v=y/b;const u4=u*u*u*u,v4=v*v*v*v;return .022*(u4+v4)+.013*u4*v4;};
+  const mk=(off,mat)=>{const g=new THREE.PlaneGeometry(2*a,2*b,28,24);const p=g.attributes.position;for(let i=0;i<p.count;i++){p.setZ(i,hf(p.getX(i),p.getY(i))+off);}g.computeVertexNormals();const m=mesh(g,mat,VX,vy,vz);m.rotation.x=-Math.PI/2;return m;};
+  const top=mk(0,std({color:'#fbfbf9',roughness:.08,side:THREE.DoubleSide}));kEnvM.push(top.material);mk(-.009,std({color:'#ecdcd0',roughness:.3,side:THREE.DoubleSide,emissive:'#6a5248',emissiveIntensity:.5}));
+  const pts=[];const N=120;for(let i=0;i<N;i++){const t=i/N*4;let x,y;if(t<1){x=-a+2*a*t;y=-b;}else if(t<2){x=a;y=-b+2*b*(t-1);}else if(t<3){x=a-2*a*(t-2);y=b;}else{x=-a;y=b-2*b*(t-3);}pts.push(new THREE.Vector3(VX+x,vy+hf(x,y)-.0045,vz-y));}
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,true),200,.005,6,true),std({color:'#8fd0bf',roughness:.1}),0,0,0,false);
+  mesh(new THREE.CylinderGeometry(.006,.006,.012,10),std({color:'#e6d2c6'}),VX,.818+.006,vz,false);mesh(new THREE.CylinderGeometry(.018,.018,.004,20),chr,VX,vy+.002,vz,false);}
+ // robinet mural : deux rosaces, corps horizontal, levier courbé dessus, long bec plat vers l'avant
+ for(const dx of [-.065,.065]){const r=mesh(new THREE.CylinderGeometry(.024,.024,.012,20),chr,VX+dx,1.100,Z1-.006);r.rotation.x=Math.PI/2;const t=mesh(new THREE.CylinderGeometry(.009,.009,.03,10),chr,VX+dx,1.100,Z1-.025);t.rotation.x=Math.PI/2;}
+ {const c=mesh(new THREE.CylinderGeometry(.016,.016,.15,14),chr,VX,1.100,Z1-.04);c.rotation.z=Math.PI/2;mesh(new THREE.CylinderGeometry(.015,.018,.035,14),chr,VX,1.126,Z1-.04);
+  const lv=new THREE.CatmullRomCurve3([[VX,1.145,Z1-.04],[VX-.01,1.160,Z1-.06],[VX-.03,1.165,Z1-.1],[VX-.05,1.158,Z1-.12]].map(q=>new THREE.Vector3(...q)));mesh(new THREE.TubeGeometry(lv,10,.007,8),chr,0,0,0);
+  mesh(new THREE.CylinderGeometry(.011,.011,.03,12),chr,VX,1.072,Z1-.04);const sp=mesh(new THREE.BoxGeometry(.022,.012,.15),chr,VX,1.060,Z1-.11);sp.rotation.x=-.18;mesh(new THREE.CylinderGeometry(.01,.009,.02,12),chr,VX,1.040,Z1-.18);}
+ // anneau chromé mural (savon et gobelet)
+ const ring=(x,y)=>{const t=mesh(new THREE.TorusGeometry(.034,.004,8,24),chr,x,y,Z1-.045);t.rotation.x=Math.PI/2;box(x-.006,y-.006,Z1-.012,x+.006,y+.006,Z1,chr);box(x-.003,y-.003,Z1-.014,x+.003,y+.003,Z1-.01,chr);};
+ // distributeur de savon (entre WC et vasque) : gobelet conique blanc, pompe chromée à bec carré vers la gauche
+ {const sx=VX-.24,sy=1.05;mesh(new THREE.CylinderGeometry(.034,.024,.1,20),wh,sx,sy,Z1-.045);ring(sx,sy+.01);mesh(new THREE.CylinderGeometry(.02,.02,.012,16),chr,sx,sy+.056,Z1-.045);mesh(new THREE.CylinderGeometry(.013,.013,.04,14),chr,sx,sy+.08,Z1-.045);box(sx,sy+.09,Z1-.051,sx+.055,sy+.1,Z1-.039,chr);}
+ // gobelet conique (bandes rouges, blanches, une noire avec un lion stylisé) + deux brosses à dents + deux tubes
+ {const gx=VX+.27,gy=1.0;const gT=ctex(256,128,(g,w,h)=>{const st=['#d82a2a','#f4f2ee','#d82a2a','#151515','#151515','#f4f2ee','#d82a2a','#f4f2ee'];st.forEach((c,i)=>{g.fillStyle=c;g.fillRect(0,i*h/8,w,h/8+1);});
+   g.fillStyle='#f4f2ee';g.strokeStyle='#d82a2a';g.lineWidth=2;g.beginPath();const lx=64,ly=h*.5;g.moveTo(lx-14,ly+10);g.quadraticCurveTo(lx-16,ly-12,lx,ly-14);g.lineTo(lx+6,ly-20);g.lineTo(lx+8,ly-12);g.lineTo(lx+16,ly-16);g.lineTo(lx+14,ly-6);g.lineTo(lx+20,ly-2);g.lineTo(lx+12,ly+4);g.lineTo(lx+14,ly+12);g.closePath();g.fill();g.stroke();});
+  gT.flipY=false;const cp=mesh(new THREE.CylinderGeometry(.034,.026,.12,24,1,true),std({map:gT,roughness:.4,side:THREE.DoubleSide}),gx,gy,Z1-.045);cp.rotation.y=Math.PI*.7;ring(gx,gy+.03);
+  const tb=(dx,dz,c1,c2,tilt)=>{const g=new THREE.Group();g.position.set(gx+dx,gy+.02,Z1-.045+dz);g.rotation.z=tilt;ROOT.add(g);const RR=ROOT;ROOT=g;box(-.005,0,-.004,.005,.17,.004,c1);box(-.006,.15,-.002,.006,.19,.012,c2);ROOT=RR;};
+  tb(-.012,0,std({color:'#f2f2f2'}),std({color:'#3a8ad0'}),.12);tb(.008,.008,std({color:'#e8c830'}),std({color:'#3a7ac8'}),-.1);
+  for(const [dx,dz] of [[.012,-.012],[-.004,.014]])mesh(new THREE.CylinderGeometry(.009,.011,.13,12),std({color:'#f4f2ee',roughness:.4}),gx+dx,gy+.05,Z1-.045+dz);}
+ // brosse à dents électrique (rose et blanc, tête turquoise), debout sur le plateau entre la vasque et le gobelet
+ {const ex=VX+.237,ez=Z1-.1;mesh(new THREE.CylinderGeometry(.022,.026,.025,16),std({color:'#f0f0ee'}),ex,.83,ez);
+  const h=mesh(new THREE.CylinderGeometry(.015,.017,.16,16),std({color:'#f6f4f2',roughness:.35}),ex,.92,ez);mesh(new THREE.CylinderGeometry(.0155,.0155,.05,16),std({color:'#f2a8bc',roughness:.4}),ex,.87,ez);
+  mesh(new THREE.CylinderGeometry(.006,.008,.06,10),std({color:'#f4f4f2'}),ex,1.03,ez);box(ex-.008,1.055,ez-.012,ex+.008,1.075,ez,std({color:'#3ac8c0'}));window.soniObj=h;}
+ ROOT=RV;
+ // deux crochets ronds chromés entre le gobelet et la douche ; serviette gris-beige au crochet de gauche
+ for(const hx of [SX-.32,SX-.14]){const hy=.77/K;const r=mesh(new THREE.CylinderGeometry(.018,.018,.01,18),chr,hx,hy,Z1-.005);r.rotation.x=Math.PI/2;const a=mesh(new THREE.CylinderGeometry(.006,.006,.05,10),chr,hx,hy,Z1-.03);a.rotation.x=Math.PI/2;mesh(new THREE.SphereGeometry(.009,10,8),chr,hx,hy+.006,Z1-.055);}
+ // serviette gris-beige au crochet côté douche, plis souples, pend derrière le panier contre le mur
+ {const hx=SX-.14,hy=.77/K,W=.2,H=.42,g=new THREE.PlaneGeometry(W,H,16,20),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),t=(H/2-y)/H;p.setX(i,x*(.55+.45*t));p.setZ(i,Math.sin(x/W*Math.PI*5+y*3)*.008*(0.4+t)+t*.012);}g.computeVertexNormals();
+  const tw=std({color:'#9a9086',roughness:1,side:THREE.DoubleSide});mesh(g,tw,hx,hy-H/2+.01,Z1-.035,false);
+  const g2=new THREE.PlaneGeometry(W*.55,.12,8,6),q=g2.attributes.position;for(let i=0;i<q.count;i++)q.setZ(i,Math.sin(q.getX(i)*40)*.006);g2.computeVertexNormals();mesh(g2,tw,hx,hy-.05,Z1-.058,false);}
+ // marchepied d'enfant blanc (dessus à points verts, deux trous ronds) devant le meuble, côté WC
+ {const sx=VX,sz=Z1-.23,stT=ctex(128,96,(g,w,h)=>{g.fillStyle='#f4f3ef';g.fillRect(0,0,w,h);g.fillStyle='#8fbf7a';for(let y=6;y<h;y+=8)for(let x=6;x<w;x+=8){g.beginPath();g.arc(x,y,2.4,0,7);g.fill();}}),hT=ctex(128,64,(g,w,h)=>{g.fillStyle='#f4f3ef';g.fillRect(0,0,w,h);g.fillStyle='#1a1a1a';for(const x of [52,76]){g.beginPath();g.arc(x,30,7,0,7);g.fill();}});
+  const sW=std({color:'#f4f3ef',roughness:.4});rbox(sx-.17,0,sz-.11,sx+.17,.13,sz+.11,.03,sW);box(sx-.165,.128,sz-.105,sx+.165,.134,sz+.105,[sW,sW,std({map:stT,roughness:.5}),sW,sW,sW],false);box(sx-.172,.03,sz-.06,sx-.169,.1,sz+.06,[sW,std({map:hT}),sW,sW,sW,sW],false);box(sx+.169,.03,sz-.06,sx+.172,.1,sz+.06,[std({map:hT}),sW,sW,sW,sW,sW],false);}
+ // grand miroir au-dessus du meuble : deux bandes lumineuses + heure bleue
+ // miroir 80 × 80 cm dans l'axe du robinet, bas à 120 cm ; bandes lumineuses ; heure réelle en bas au milieu
  const mir=std({color:'#9aa6ac',roughness:.04,metalness:1});kEnvM.push(mir);
- box(11.78,1.15,Z1-.02,12.42,2.0,Z1-.005,mir);
+ const MW=.4/K,MB=1.2/K,MT=2.0/K;box(VX-MW,MB,Z1-.02,VX+MW,MT,Z1-.005,mir);
  const ledM=std({color:'#f4f6f7',roughness:.6,emissive:'#fff7ea',emissiveIntensity:.35});
- for(const x of [11.85,12.35])box(x-.018,1.3,Z1-.022,x+.018,1.9,Z1-.019,ledM,false);
- {const ckT=ctex(128,48,(g,w,h)=>{g.fillStyle='#0a0f18';g.fillRect(0,0,w,h);g.fillStyle='#3a8bff';g.font='bold 34px monospace';g.textAlign='center';g.textBaseline='middle';g.fillText('20:56',w/2,h/2+2);});box(12.22,1.19,Z1-.022,12.3,1.22,Z1-.019,[0,0,0,0,0,std({map:ckT,emissiveMap:ckT,emissive:'#ffffff',emissiveIntensity:.8,roughness:.3})].map(m=>m||mir),false);}
- box(12.06,2.12,Z1-.01,12.18,2.24,Z1-.004,wh,false);for(let i=0;i<5;i++)box(12.07,2.135+i*.02,Z1-.012,12.17,2.142+i*.02,Z1-.01,std({color:'#cfcfcc'}),false);
+ for(const x of [VX-MW+.06,VX+MW-.06])box(x-.018,MB+.12,Z1-.022,x+.018,MT-.1,Z1-.019,ledM,false);
+ {const cv=document.createElement('canvas');cv.width=128;cv.height=48;const ck=new THREE.CanvasTexture(cv);ck.colorSpace=THREE.SRGBColorSpace;let last='';
+  const draw=()=>{const d=new Date(),t=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');if(t===last)return;last=t;const g=cv.getContext('2d');g.fillStyle='#0a0f18';g.fillRect(0,0,128,48);g.fillStyle='#3a8bff';g.font='bold 34px monospace';g.textAlign='center';g.textBaseline='middle';g.fillText(t,64,26);ck.needsUpdate=true;try{need=true;}catch(e){}};
+  draw();setInterval(draw,5000);box(VX-.04,MB+.03,Z1-.022,VX+.04,MB+.06,Z1-.019,[0,0,0,0,0,std({map:ck,emissiveMap:ck,emissive:'#ffffff',emissiveIntensity:.8,roughness:.3})].map(m=>m||mir),false);}
+ ROOT=RV;box(VX-.04,2.12,Z1-.01,VX+.08,2.24,Z1-.004,wh,false);for(let i=0;i<5;i++)box(VX-.03,2.135+i*.02,Z1-.012,VX+.07,2.142+i*.02,Z1-.01,std({color:'#cfcfcc'}),false);
  // ---- WC suspendu, abattant brun-violet avec bonshommes, plaque de chasse
- const seatT=ctex(256,320,(g,w,h)=>{g.fillStyle='#4f4448';g.fillRect(0,0,w,h);g.strokeStyle='#efe9e2';g.lineWidth=7;g.lineCap='round';
+ const seatT=ctex(256,320,(g,w,h)=>{g.fillStyle='#7d6670';g.fillRect(0,0,w,h);g.strokeStyle='#efe9e2';g.lineWidth=7;g.lineCap='round';
   const man=(x,y)=>{g.beginPath();g.arc(x,y,20,0,7);g.stroke();g.beginPath();g.moveTo(x,y+20);g.lineTo(x,y+110);g.moveTo(x-30,y+75);g.lineTo(x,y+35);g.lineTo(x+30,y+75);g.moveTo(x,y+110);g.lineTo(x-22,y+190);g.moveTo(x,y+110);g.lineTo(x+22,y+190);g.stroke();};
   const wom=(x,y)=>{g.beginPath();g.arc(x,y,20,0,7);g.stroke();g.beginPath();g.moveTo(x,y+20);g.lineTo(x-36,y+130);g.lineTo(x+36,y+130);g.closePath();g.stroke();g.beginPath();g.moveTo(x-10,y+40);g.lineTo(x-34,y+90);g.moveTo(x+10,y+40);g.lineTo(x+34,y+90);g.moveTo(x-12,y+130);g.lineTo(x-12,y+195);g.moveTo(x+12,y+130);g.lineTo(x+12,y+195);g.stroke();};
   man(78,60);wom(178,60);g.beginPath();g.moveTo(128,40);g.lineTo(128,280);g.stroke();});
- rbox(11.21,.24,Z1-.13,11.53,.42,Z1,.03,wh);
- {const b=mesh(new THREE.CylinderGeometry(.17,.12,.2,32),wh,11.37,.3,5.4);b.scale.set(1,1,1.25);
-  const l=mesh(new THREE.CylinderGeometry(.18,.18,.02,40),[std({color:'#4f4448',roughness:.2}),std({map:seatT,roughness:.2}),std({color:'#4f4448',roughness:.2})],11.37,.41,5.4);l.scale.set(1,1,1.3);l.rotation.y=-Math.PI/2;kEnvM.push(l.material[1]);}
- rbox(11.25,.95,Z1-.012,11.49,1.11,Z1,.008,wh);box(11.265,.965,Z1-.016,11.367,1.095,Z1-.012,wh);box(11.373,.965,Z1-.016,11.475,1.095,Z1-.012,wh);
+ rbox(TX-.16,.197,Z1-.13,TX+.16,.377,Z1,.03,wh);
+ {const b=mesh(new THREE.CylinderGeometry(.17,.12,.2,32),wh,TX,.257,5.4);b.scale.set(1,1,1.25);
+  const an=std({color:'#3a3b3e',roughness:.3});const se=mesh(new THREE.CylinderGeometry(.175,.175,.016,40),an,TX,.362,5.4);se.scale.set(1,1,1.3);for(const [dx,dz] of [[-.1,-.12],[.1,-.12],[-.12,.08],[.12,.08]])mesh(new THREE.CylinderGeometry(.008,.008,.008,10),std({color:'#e8e2d0'}),TX+dx,.354,5.4+dz,false);const l=mesh(new THREE.CylinderGeometry(.18,.18,.016,40),[an,std({map:seatT,roughness:.5,emissive:'#ffffff',emissiveMap:seatT,emissiveIntensity:.25}),an],TX,.387,5.4);l.scale.set(1.3,1,1);l.rotation.y=-Math.PI/2;}
+ {// plaque de chasse : haut droit, côtés qui se resserrent, bas arrondi ; deux touches (la plus large à gauche vue de face)
+  const W2=.115,H=.135,pl=new THREE.Shape();pl.moveTo(-W2,0);pl.lineTo(W2,0);pl.bezierCurveTo(W2+.004,-.05,W2-.012,-H+.02,W2-.03,-H);pl.lineTo(-W2+.03,-H);pl.bezierCurveTo(-W2+.012,-H+.02,-W2-.004,-.05,-W2,0);
+  const pm=mesh(new THREE.ExtrudeGeometry(pl,{depth:.012,bevelEnabled:true,bevelThickness:.003,bevelSize:.003,bevelSegments:2}),wh,TX,1.12,Z1-.015);pm.rotation.y=Math.PI;
+  const bt=(x0,x1,c0,c1)=>{const b=new THREE.Shape();b.moveTo(x0,-.03);b.lineTo(x1,-.03);b.quadraticCurveTo(x1+c1,-.065,x1,-.1);b.lineTo(x0,-.1);b.quadraticCurveTo(x0+c0,-.065,x0,-.03);return b;};
+  for(const sh of [bt(-.003,.07,0,.008),bt(-.06,-.007,-.006,.008)]){const m=mesh(new THREE.ExtrudeGeometry(sh,{depth:.004,bevelEnabled:false,curveSegments:12}),std({color:'#f6f5f1',roughness:.25,emissive:'#ffffff',emissiveIntensity:.18}),TX,1.12,Z1-.03,false);m.rotation.y=Math.PI;}}
+
  // ---- mur de la porte, côté WC : diffuseur blanc et porte-rouleau chromé
  KCUR='Z';
  rbox(X0+.006,1.3,5.66,X0+.05,1.42,5.72,.015,wh);
- box(X0+.006,.66,5.6,X0+.02,.7,5.64,chr);mesh(new THREE.CylinderGeometry(.006,.006,.13,10),chr,X0+.08,.68,5.62).rotation.z=Math.PI/2;
- mesh(new THREE.CylinderGeometry(.055,.055,.1,24),wh,X0+.08,.62,5.62).rotation.z=Math.PI/2;
+  box(X0+.006,.64,5.67,X0+.022,.7,5.69,chr);box(X0+.006,.705,5.668,X0+.03,.735,5.692,std({color:'#3a2a20',roughness:.5}));box(X0+.022,.66,5.672,X0+.075,.672,5.686,chr);box(X0+.063,.66,5.56,X0+.075,.672,5.686,chr);
+ {const r=mesh(new THREE.CylinderGeometry(.055,.055,.1,24),wh,X0+.069,.61,5.6);r.rotation.x=Math.PI/2;mesh(new THREE.CylinderGeometry(.02,.02,.102,14),std({color:'#b89a78'}),X0+.069,.61,5.6,false).rotation.x=Math.PI/2;}
+ // brosse WC au sol entre la cuvette et l'angle, et bombe désodorisante dans l'angle (sans marque)
+ {const hx=X0+.075,hz=Z1-.17,hm=std({color:'#f2efe8',roughness:.35});
+  const s=new THREE.Shape();s.absarc(0,0,.055,Math.PI*.15,Math.PI*.85+Math.PI,false);s.lineTo(0,.11);const hd=mesh(new THREE.ExtrudeGeometry(s,{depth:.28,bevelEnabled:true,bevelThickness:.008,bevelSize:.006,bevelSegments:2}),hm,hx,0,hz);hd.rotation.x=-Math.PI/2;hd.rotation.z=Math.PI;
+  mesh(new THREE.CylinderGeometry(.045,.045,.18,16),std({color:'#151515'}),hx,.1,hz+.005,false);mesh(new THREE.SphereGeometry(.04,12,8),std({color:'#f2f2ee'}),hx,.17,hz,false);
+  const hn=mesh(new THREE.CylinderGeometry(.009,.011,.42,10),hm,hx+.03,.4,hz+.02);hn.rotation.z=-.18;
+  const ax=X0+.035,az=Z1-.04;mesh(new THREE.CylinderGeometry(.03,.03,.17,18),std({map:ctex(64,64,(g,w,h)=>{g.fillStyle='#eee8b8';g.fillRect(0,0,w,h);g.fillStyle='#3f7a46';g.fillRect(0,h*.15,w,h*.3);g.fillStyle='#d9c88a';g.fillRect(0,h*.55,w,h*.15);}),roughness:.35,metalness:.2}),ax,.085,az);
+  mesh(new THREE.CylinderGeometry(.027,.03,.04,18),std({color:'#ece6a8',roughness:.3}),ax,.19,az);}
  // ---- mur nord : sèche-serviettes blanc + serviette gris foncé, combiné interrupteur et prise près de la porte
  KCUR='X';
- for(const x of [12.16,12.64])box(x-.015,.55,Z0+.03,x+.015,1.75,Z0+.06,wh);
- for(let i=0;i<20;i++){const y=.6+i*.058;mesh(new THREE.CylinderGeometry(.01,.01,.48,10),wh,12.4,y,Z0+.045).rotation.z=Math.PI/2;}
- {const tw=std({color:'#6a6463',roughness:1});box(12.24,.95,Z0+.065,12.56,1.6,Z0+.09,tw);box(12.24,1.55,Z0+.03,12.56,1.6,Z0+.09,tw);}
+ for(const x of [12.06,12.54])box(x-.015,.55,Z0+.03,x+.015,1.75,Z0+.06,wh);
+ for(let i=0;i<20;i++){const y=.6+i*.058;mesh(new THREE.CylinderGeometry(.01,.01,.48,10),wh,12.3,y,Z0+.045).rotation.z=Math.PI/2;}
+ {const tw=std({color:'#6a6463',roughness:1});box(12.14,.95,Z0+.065,12.46,1.6,Z0+.09,tw);box(12.14,1.55,Z0+.03,12.46,1.6,Z0+.09,tw);}
  box(11.1,1.0,Z0+.006,11.19,1.18,Z0+.018,wh);box(11.115,1.1,Z0+.018,11.175,1.165,Z0+.022,wh);
  box(11.12,1.02,Z0+.018,11.17,1.07,Z0+.02,std({color:'#e6e6e3'}));
  // ---- plafond bois clair (lames) et poutre au-dessus de la douche
@@ -994,11 +1043,14 @@ ROOT=S;
   const m=mesh(new THREE.PlaneGeometry(.44,.44),new THREE.MeshStandardMaterial({map:ck,transparent:true,roughness:.6}),NW/2,1.75,ND+.012,false);}
  // poutre bois le long du mur est
  KCUR='Z';box(Wd-.16,2.08,0,Wd,2.3,L,std({color:'#c8a27a',roughness:.75}));
- // radiateur blanc près de la porte
- box(Wd-.08,.12,L-1.75,Wd-.02,.72,L-1.05,wht);for(let i=0;i<14;i++)box(Wd-.085,.14,L-1.74+i*.05,Wd-.08,.7,L-1.72+i*.05,std({color:'#e4e3df'}),false);
- // porte ouverte contre le mur est, chambranle
- const dw=std({color:'#b99a7c',roughness:.55});
- {const P=new THREE.Group();P.position.set(Wd-.03,0,L-.02);P.rotation.y=-65*Math.PI/180;G.add(P);const RR=ROOT;ROOT=P;box(-.96,0,-.02,0,2.02,.02,dw);mesh(new THREE.CylinderGeometry(.01,.01,.12,10),kSteel,-.86,1.02,-.06).rotation.x=Math.PI/2;mesh(new THREE.CylinderGeometry(.01,.01,.12,10),kSteel,-.86,1.02,.06).rotation.x=Math.PI/2;{const wl=std({color:'#f4f1ea',roughness:1});for(let i=0;i<14;i++){const a=i/14*Math.PI*2;mesh(new THREE.SphereGeometry(.035,8,6),wl,-.48+Math.cos(a)*.07,1.55+Math.sin(a)*.07,.04,false);}mesh(new THREE.SphereGeometry(.06,10,8),wl,-.48,1.55,.04,false);mesh(new THREE.SphereGeometry(.025,8,6),std({color:'#2a2522'}),-.48,1.52,.09,false);}ROOT=RR;}
+ // radiateur vertical blanc à panneau lisse, contre le mur est juste à côté des charnières de la porte, vanne en bas
+ {const rz0=L-.78,rz1=L-.32,rm=std({color:'#f1efe9',roughness:.35});rbox(Wd-.085,.13,rz0,Wd-.025,1.78,rz1,.008,rm);box(Wd-.025,.2,(rz0+rz1)/2-.03,Wd-.005,.3,(rz0+rz1)/2+.03,rm,false);
+  const v=mesh(new THREE.CylinderGeometry(.012,.012,.08,12),kSteel,Wd-.05,.1,rz1-.05);v.rotation.x=Math.PI/2;mesh(new THREE.CylinderGeometry(.022,.022,.05,16),std({color:'#f4f4f2',roughness:.4}),Wd-.05,.1,rz1+.0);}
+ // porte fermée, chambranle
+ const dw=std({map:ctex(256,256,(g,w,h)=>{g.fillStyle='#bf9c78';g.fillRect(0,0,w,h);for(let i=0;i<150;i++){g.strokeStyle=rnd()<.5?'rgba(140,100,62,.25)':'rgba(236,212,180,.3)';g.lineWidth=.6+rnd()*1.6;const y=rnd()*h;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(w*.3,y+(rnd()-.5)*5,w*.7,y+(rnd()-.5)*5,w,y+(rnd()-.5)*3);g.stroke();}}),roughness:.55});
+ // prise suisse blanche à côté de la porte (mur sud)
+ KCUR='X';{const pw=std({color:'#f6f5f1',roughness:.4});box(.55,.4,L-.012,.63,.48,L,pw);for(const [dx,dy] of [[-.015,.01],[.015,.01],[0,-.012]])mesh(new THREE.CylinderGeometry(.004,.004,.004,8),std({color:'#333'}),.59+dx,.44+dy,L-.013,false).rotation.x=Math.PI/2;}KCUR=null;
+ {const P=new THREE.Group();P.position.set(Wd-.03,0,L-.02);P.rotation.y=0;G.add(P);const RR=ROOT;ROOT=P;box(-.96,0,-.02,0,2.02,.02,dw);for(const z of [-.025,.025]){const sg=z>0?1:-1;mesh(new THREE.CylinderGeometry(.034,.034,.014,16),kSteel,-.86,1.05,z,false).rotation.x=Math.PI/2;const h=mesh(new THREE.CylinderGeometry(.009,.009,.125,10),kSteel,-.86+.057,1.05,z+sg*.023,false);h.rotation.z=Math.PI/2;mesh(new THREE.CylinderGeometry(.009,.009,.025,10),kSteel,-.86,1.05,z+sg*.012,false).rotation.x=Math.PI/2;mesh(new THREE.CylinderGeometry(.02,.02,.011,14),kSteel,-.86,.95,z,false).rotation.x=Math.PI/2;}{const wl=std({color:'#f4f1ea',roughness:1});for(let i=0;i<14;i++){const a=i/14*Math.PI*2;mesh(new THREE.SphereGeometry(.035,8,6),wl,-.48+Math.cos(a)*.07,1.55+Math.sin(a)*.07,.04,false);}mesh(new THREE.SphereGeometry(.06,10,8),wl,-.48,1.55,.04,false);mesh(new THREE.SphereGeometry(.025,8,6),std({color:'#2a2522'}),-.48,1.52,.09,false);}ROOT=RR;}
  KCUR='X';const dx0=.97;box(dx0-.06,0,L-.01,dx0,2.08,L+.03,dw);box(dx0-.06,2.02,L-.01,Wd,2.08,L+.03,dw);
  KCUR=null;
  // colonne de livres
@@ -1063,51 +1115,88 @@ function stairFade(cam){if(!STAIRM.length)return;const d=new THREE.Vector3();cam
  for(let i=1;i<N;i++){const x=X0+i*go+go*.5,y0=i*rise+.12*Math.cos(ang);mesh(new THREE.CylinderGeometry(.006,.006,.82,6),inx,x,y0+.41,ZI+.03);}
  {const m=mesh(new THREE.CylinderGeometry(.025,.025,len+.1,14),rail,(X0+X1)/2+.06,HC/2+.92,ZI+.03);m.rotation.z=ang-Math.PI/2;}
  // meuble blanc bas sous l'escalier, pieds bois, 2 portes à vague + 3 tiroirs (celui du haut en bois)
- {const MG=new THREE.Group();MG.position.x=8.05+9.55;MG.scale.x=-1;HG.add(MG);ROOT=MG;const W=std({color:'#f4f3ef',roughness:.35}),wd=std({color:'#c99a63',roughness:.55});const x0=8.05,x1=9.55,z0=5.43,z1=ZS-.01,y0=.14,y1=.8;
+ {const SG=new THREE.Group(),KI=1/K,MA=10.85-.95/K;SG.scale.setScalar(KI);SG.position.set(MA*(1-KI),0,(ZS-.01)*(1-KI));HG.add(SG);window.MA=MA;// meuble réel 148×40×80 cm : tout le meuble et sa déco à l'échelle réelle, côté enceinte à 95 cm de la porte des WC
+  const MG=new THREE.Group();MG.position.x=8.05+MA;MG.scale.x=-1;SG.add(MG);ROOT=MG;const W=std({color:'#f4f3ef',roughness:.35}),wd=std({color:'#c99a63',roughness:.55});const x0=8.05,x1=9.53,z1=ZS-.01,z0=z1-.40,y0=.14,y1=.8;
   box(x0,y0,z0,x1,y1,z1,W);for(const [x,z] of [[x0+.06,z0+.05],[x1-.06,z0+.05],[x0+.06,z1-.05],[x1-.06,z1-.05]]){const l=mesh(new THREE.CylinderGeometry(.015,.01,y0,10),wd,x,y0/2,z);}
-  const xm=x0+(x1-x0)*.66;for(const xa of [x0,x0+(xm-x0)/2]){box(xa+.005,y0+.01,z0-.012,xa+(xm-x0)/2-.005,y1-.01,z0,W);
-   const c=mesh(new THREE.CylinderGeometry(.05,.05,.014,20,1,false,0,Math.PI),std({color:'#2a2a2c'}),xa+(xm-x0)/4,y1-.01,z0-.004);c.rotation.x=Math.PI/2;c.rotation.z=Math.PI;}
+  const xm=x0+(x1-x0)*.66;for(const xa of [x0,x0+(xm-x0)/2]){box(xa+.005,y0+.01,z0-.012,xa+(xm-x0)/2-.005,y1-.01,z0,W);}
   const dh=(y1-y0)/3;for(let k=0;k<3;k++){box(xm+.005,y1-(k+1)*dh+.005,z0-.012,x1-.005,y1-k*dh-.005,z0,k===0?wd:W);
-   const c=mesh(new THREE.CylinderGeometry(.04,.04,.014,20,1,false,0,Math.PI),std({color:'#2a2a2c'}),(xm+x1)/2,y1-k*dh-.012,z0-.004);c.rotation.x=Math.PI/2;c.rotation.z=Math.PI;}
-  // déco (de gauche à droite face au meuble) : enceinte, lanterne, cloche, coupelle plume, tablette sur bambou + plateau, petit appareil blanc, cruche, cadre, coupelle maison
-  const B=std({color:'#141416',roughness:.6}),gold=std({color:'#c8a24e',roughness:.3,metalness:.8}),bam=std({color:'#d2a873',roughness:.5});
-  {const sx=x0+.06,sz=z0+.1;rbox(sx,y1,sz,sx+.25,y1+.17,sz+.15,.015,B);
+   if(k>0){const c=mesh(new THREE.CylinderGeometry(.04,.04,.014,20,1,false,0,Math.PI),std({color:'#2a2a2c'}),(xm+x1)/2,y1-k*dh-.012,z0-.004);c.rotation.x=Math.PI/2;c.rotation.z=Math.PI;}}
+  // déco (de gauche à droite face au meuble), placée d'après les vues de dessus
+  const B=std({color:'#141416',roughness:.6}),gold=std({color:'#c8a24e',roughness:.3,metalness:.8}),bam=std({color:'#d2a873',roughness:.5});const ZW=z1-.01;
+  // enceinte contre le mur, au bord gauche
+  {const sx=x0+.01,s1=x0+.28,sz=ZW-.18;rbox(sx,y1,sz,s1,y1+.17,ZW,.015,B);
    const gr=ctex(128,96,(g,w,h)=>{g.fillStyle='#bdbab2';g.fillRect(0,0,w,h);g.fillStyle='#8f8c86';for(let y=2;y<h;y+=4)for(let x=(y/4%2)*2;x<w;x+=4)g.fillRect(x,y,2,2);g.strokeStyle='#d7b25a';g.lineWidth=4;g.lineCap='round';g.beginPath();g.moveTo(30,46);g.bezierCurveTo(44,30,60,62,74,44);g.bezierCurveTo(84,34,92,52,100,44);g.stroke();});
-   box(sx+.015,y1+.025,sz-.002,sx+.235,y1+.14,sz,[0,0,0,0,0,std({map:gr,roughness:.8})].map(m=>m||B),false);box(sx+.015,y1+.012,sz-.003,sx+.235,y1+.022,sz,gold,false);
-   box(sx+.06,y1+.168,sz+.03,sx+.19,y1+.172,sz+.08,gold,false);for(let i=0;i<3;i++){mesh(new THREE.CylinderGeometry(.009,.009,.014,12),B,sx+.08+i*.035,y1+.177,sz+.055);mesh(new THREE.CylinderGeometry(.004,.004,.003,8),gold,sx+.08+i*.035,y1+.185,sz+.055,false);}
-   box(sx+.2,y1+.17,sz+.05,sx+.205,y1+.19,sz+.06,gold,false);}
-  {const lx=x0+.41,lz=z0+.2,L=std({color:'#3a2a22',roughness:.6});box(lx-.045,y1,lz-.045,lx+.045,y1+.012,lz+.045,L);for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])box(lx+a*.04-.004,y1+.012,lz+b*.04-.004,lx+a*.04+.004,y1+.17,lz+b*.04+.004,L);
+   box(sx+.015,y1+.025,sz-.002,s1-.015,y1+.14,sz,[0,0,0,0,0,std({map:gr,roughness:.8})].map(m=>m||B),false);box(sx+.015,y1+.012,sz-.003,s1-.015,y1+.022,sz,gold,false);
+   const cz=(sz+ZW)/2;rbox(sx+.04,y1+.168,cz-.022,s1-.04,y1+.174,cz+.022,.02,std({color:'#d8c79a',roughness:.4,metalness:.4}));
+   const kx=[.06,.09,.12,.15,.18,.21,.235];kx.forEach((k,i)=>{const big=i>=2&&i<=4;mesh(new THREE.CylinderGeometry(big?.009:.005,big?.009:.005,big?.016:.008,12),i===6?gold:B,sx+k,y1+.18,cz);});
+   }
+  // lanterne presque collée à l'enceinte
+  {const lx=x0+.34,lz=ZW-.07,L=std({color:'#3a2a22',roughness:.6});box(lx-.045,y1,lz-.045,lx+.045,y1+.012,lz+.045,L);for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])box(lx+a*.04-.004,y1+.012,lz+b*.04-.004,lx+a*.04+.004,y1+.17,lz+b*.04+.004,L);
    box(lx-.046,y1+.17,lz-.046,lx+.046,y1+.24,lz+.046,L);box(lx-.03,y1+.2,lz-.047,lx+.0,y1+.215,lz-.046,std({color:'#d0452e',roughness:.6}),false);
-   const lp=mesh(new THREE.TorusGeometry(.02,.003,6,16),B,lx,y1+.26,lz);mesh(new THREE.CylinderGeometry(.003,.003,.12,5),B,lx,y1+.3,lz).rotation.z=.15;}
-  {const gx=x0+.58,gz=z0+.22;mesh(new THREE.CylinderGeometry(.075,.08,.025,24),bam,gx,y1+.012,gz);const gl=new THREE.MeshPhysicalMaterial({color:'#eef4f4',roughness:.04,transparent:true,opacity:.22,depthWrite:false});
-   mesh(new THREE.CylinderGeometry(.06,.06,.17,24,1,true),gl,gx,y1+.11,gz,false);mesh(new THREE.SphereGeometry(.06,24,10,0,7,0,Math.PI/2),gl,gx,y1+.195,gz,false);
-   const fc=['#e8d8a8','#e6c24a','#c8d4a0','#d8b07a','#f0e6c8'];for(let i=0;i<16;i++){const s=mesh(new THREE.CylinderGeometry(.002,.002,.15,4),std({color:'#8a7a4a'}),gx+(rnd()-.5)*.04,y1+.1,gz+(rnd()-.5)*.04);s.rotation.z=(rnd()-.5)*.6;s.rotation.x=(rnd()-.5)*.4;
-    const f=mesh(new THREE.SphereGeometry(.012+rnd()*.008,6,5),std({color:fc[i%5],roughness:.9}),s.position.x-Math.sin(s.rotation.z)*.07,y1+.15+rnd()*.05,s.position.z+Math.sin(s.rotation.x)*.07);f.scale.set(1,1.6,1);}}
-  {const fs=new THREE.Shape();fs.moveTo(-.22,0);fs.quadraticCurveTo(-.1,.07,.12,.03);fs.lineTo(.24,0);fs.lineTo(.12,-.02);fs.quadraticCurveTo(-.1,-.07,-.22,0);
-   const f=mesh(new THREE.ExtrudeGeometry(fs,{depth:.008,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:1}),std({color:'#b8a272',roughness:.35,metalness:.7}),x0+.3,y1+.004,z0+.07);f.rotation.x=Math.PI/2;f.rotation.z=-.12;}
-  {const tx=x0+.83,tz=z0+.25;box(tx-.13,y1,tz-.02,tx+.13,y1+.015,tz+.1,bam);box(tx-.11,y1,tz+.08,tx+.11,y1+.3,tz+.095,bam);const t=new THREE.Group();t.position.set(tx,y1+.015,tz);t.rotation.x=.2;MG.add(t);
-   const sc=ctex(320,200,(g,w,h)=>{g.fillStyle='#141b24';g.fillRect(0,0,w,h);g.fillStyle='#e8ecf0';g.font='bold 22px sans-serif';g.fillText('08:56',12,30);
-    const pal=['#2c3a4a','#33465a','#2a4050'];for(let r=0;r<3;r++)for(let c=0;c<4;c++){g.fillStyle=pal[(r+c)%3];g.fillRect(12+c*76,46+r*50,68,42);}g.fillStyle='#6ab0e8';g.fillRect(170,52,140,80);g.fillStyle='#e8e2d4';g.fillRect(190,64,100,56);g.fillStyle='#c8a26a';g.fillRect(200,74,40,36);g.fillStyle='#5aa06a';for(let i=0;i<6;i++)g.fillRect(24+i*30,150,18,18);});
-   sc.wrapS=THREE.RepeatWrapping;sc.repeat.x=-1;const ms=new THREE.Mesh(new THREE.BoxGeometry(.24,.155,.012),[B,B,B,B,B,std({map:sc,emissive:'#ffffff',emissiveMap:sc,emissiveIntensity:.55,roughness:.2})]);ms.position.set(0,.085,0);ms.castShadow=true;t.add(ms);
-   box(tx-.15,y1,z0+.02,tx+.15,y1+.025,z0+.18,bam);box(tx-.13,y1+.012,z0+.04,tx-.03,y1+.028,z0+.16,B,false);box(tx-.01,y1+.012,z0+.04,tx+.13,y1+.032,z0+.16,B,false);
-   {const cb=new THREE.CatmullRomCurve3([[tx-.12,y1+.1,tz+.0],[tx-.16,y1+.06,tz+.02],[tx-.17,y1+.005,tz+.06]].map(p=>new THREE.Vector3(...p)));mesh(new THREE.TubeGeometry(cb,12,.003,5),B,0,0,0,false);}}
-  {const dx=x0+1.02,dz=z0+.15;const d=mesh(new THREE.SphereGeometry(.035,18,10),std({color:'#f3f2ee',roughness:.4}),dx,y1+.018,dz);d.scale.set(1,.55,1);mesh(new THREE.CylinderGeometry(.036,.036,.004,18),std({color:'#2a3a5a'}),dx,y1+.016,dz,false);}
-  {const jx=x0+1.12,jz=z0+.22;const pr=[[0,0],[.045,0],[.06,.04],[.062,.08],[.052,.13],[.032,.18],[.03,.22],[.042,.24]].map(p=>new THREE.Vector2(p[0],p[1]));
+   box(lx-.012,y1+.24,lz-.012,lx+.012,y1+.243,lz+.012,std({color:'#e8e2d4'}),false);const lp=mesh(new THREE.TorusGeometry(.022,.003,6,16),B,lx,y1+.262,lz);}
+  // cloche en verre sur socle bois, bouquet bas et touffu
+  {const gx=x0+.47,gz=ZW-.08;mesh(new THREE.CylinderGeometry(.075,.08,.025,24),bam,gx,y1+.012,gz);const gl=new THREE.MeshPhysicalMaterial({color:'#eef4f4',roughness:.04,transparent:true,opacity:.22,depthWrite:false});
+   mesh(new THREE.CylinderGeometry(.062,.062,.15,24,1,true),gl,gx,y1+.1,gz,false);mesh(new THREE.SphereGeometry(.062,24,10,0,7,0,Math.PI/2),gl,gx,y1+.175,gz,false);
+   const fc=['#e8d8a8','#e6c24a','#c8d4a0','#d8b07a','#f0e6c8','#b89a5a'];for(let i=0;i<40;i++){const a=rnd()*7,r=rnd()*.045,h=.03+rnd()*.09;const f=mesh(new THREE.SphereGeometry(.008+rnd()*.008,5,4),std({color:fc[i%6],roughness:.9}),gx+Math.cos(a)*r,y1+.025+h,gz+Math.sin(a)*r,false);f.scale.set(1,1.5,1);}
+   for(let i=0;i<8;i++){const s=mesh(new THREE.CylinderGeometry(.0015,.0015,.12,3),std({color:'#7a6a3a'}),gx+(rnd()-.5)*.05,y1+.09,gz+(rnd()-.5)*.05,false);s.rotation.z=(rnd()-.5)*.8;}}
+  // coupelle plume dorée devant l'enceinte et la lanterne : pointe à gauche, tige à droite
+  {const fs=new THREE.Shape();const N=14;fs.moveTo(-.22,0);for(let i=1;i<=N;i++){const t=i/N,x=-.22+t*.4,w=Math.sin(t*Math.PI)*.07*(1-.25*t);fs.lineTo(x-.012,w*(i%2?1:.8));}fs.lineTo(.18,0);
+   for(let i=N;i>=1;i--){const t=i/N,x=-.22+t*.4,w=Math.sin(t*Math.PI)*.07*(1-.25*t);fs.lineTo(x-.012,-w*(i%2?.8:1));}fs.lineTo(-.22,0);
+   for(const [hx,hy] of [[-.05,.03],[.03,-.035],[.09,.028]]){const hp=new THREE.Path();hp.absellipse(hx,hy,.012,.006,0,Math.PI*2,false,.3);fs.holes.push(hp);}
+   const fm=std({color:'#b89a5c',roughness:.35,metalness:.75});const f=mesh(new THREE.ExtrudeGeometry(fs,{depth:.006,bevelEnabled:true,bevelThickness:.004,bevelSize:.003,bevelSegments:1}),fm,x0+.24,y1+.004,z0+.1);f.rotation.x=Math.PI/2;
+   const st=mesh(new THREE.CylinderGeometry(.004,.004,.11,6),fm,x0+.24+.235,y1+.01,z0+.1);st.rotation.z=Math.PI/2;
+   for(let i=0;i<9;i++){const v=mesh(new THREE.BoxGeometry(.003,.002,.06),std({color:'#8a6e3a',metalness:.6,roughness:.4}),x0+.24-.16+i*.035,y1+.013,z0+.1,false);v.rotation.y=(i%2?1:-1)*.6;}
+   box(x0+.04,y1+.011,z0+.098,x0+.42,y1+.014,z0+.102,std({color:'#8a6e3a',metalness:.6,roughness:.4}),false);}
+  // tablette contre le mur, inclinée, planche bambou derrière + plateau devant
+  {const tx=x0+.71,tz=ZW-.06;box(tx-.12,y1,ZW-.03,tx+.12,y1+.02,ZW,bam);const pl=box(tx-.1,y1+.01,ZW-.02,tx+.1,y1+.32,ZW-.008,bam);
+   const t=new THREE.Group();t.position.set(tx,y1+.02,tz);t.rotation.x=.25;MG.add(t);box(tx-.13,y1,tz-.03,tx+.13,y1+.025,tz-.01,bam);
+   const tcv=document.createElement('canvas');tcv.width=320;tcv.height=200;const sc=new THREE.CanvasTexture(tcv);sc.colorSpace=THREE.SRGBColorSpace;
+   window.tabDraw=(on,txt)=>{const g=tcv.getContext('2d'),w=320,h=200;g.fillStyle=on?'#141b24':'#030405';g.fillRect(0,0,w,h);if(on){g.fillStyle='#e8ecf0';g.font='bold 22px sans-serif';g.fillText(txt,12,30);
+    const pal=['#2c3a4a','#33465a','#2a4050'];for(let r=0;r<3;r++)for(let c=0;c<4;c++){g.fillStyle=pal[(r+c)%3];g.fillRect(12+c*76,46+r*50,68,42);}g.fillStyle='#6ab0e8';g.fillRect(170,52,140,80);g.fillStyle='#e8e2d4';g.fillRect(190,64,100,56);g.fillStyle='#c8a26a';g.fillRect(200,74,40,36);g.fillStyle='#5aa06a';for(let i=0;i<6;i++)g.fillRect(24+i*30,150,18,18);}sc.needsUpdate=true;};
+   tabDraw(true,'08:56');
+   sc.wrapS=THREE.RepeatWrapping;sc.repeat.x=-1;const ms=new THREE.Mesh(new THREE.BoxGeometry(.25,.16,.012),[B,B,B,B,B,std({map:sc,emissive:'#ffffff',emissiveMap:sc,emissiveIntensity:.55,roughness:.2})]);ms.position.set(0,.085,0);ms.castShadow=true;t.add(ms);window.tabObj=ms;window.tabScrM=ms.material[5];
+   {const cb=new THREE.CatmullRomCurve3([[tx-.125,y1+.04,tz],[tx-.15,y1+.01,tz+.01],[tx-.16,y1+.004,tz-.05]].map(p=>new THREE.Vector3(...p)));mesh(new THREE.TubeGeometry(cb,12,.003,5),B,0,0,0,false);}
+   const r0=z0+.13,r1=tz-.05;rbox(tx-.13,y1,r0,tx+.13,y1+.025,r1,.008,bam);box(tx-.12,y1+.02,r1-.03,tx-.04,y1+.026,r1-.012,std({color:'#a8804e'}),false);box(tx+.02,y1+.02,r1-.03,tx+.11,y1+.026,r1-.012,std({color:'#a8804e'}),false);
+   rbox(tx-.12,y1+.015,r0+.015,tx-.02,y1+.03,r1-.04,.006,B);rbox(tx+.0,y1+.015,r0+.015,tx+.12,y1+.035,r1-.04,.006,B);}
+  // petit appareil blanc isolé
+  {const dx=x0+.94,dz=ZW-.12,wm=std({color:'#f3f2ee',roughness:.4}),bm=std({color:'#23345a',roughness:.5});
+   mesh(new THREE.SphereGeometry(.032,24,14,0,Math.PI*2,0,Math.PI/2),wm,dx,y1+.034,dz);const lo=mesh(new THREE.SphereGeometry(.032,24,14,0,Math.PI*2,Math.PI/2,Math.PI/2),wm,dx,y1+.03,dz);lo.scale.set(1,.95,1);
+   mesh(new THREE.CylinderGeometry(.0325,.0325,.006,24),bm,dx,y1+.032,dz,false);window.shellyObj=mesh(new THREE.SphereGeometry(.001,4,2),bm,dx,y1+.032,dz,false);
+   // étiquette au-dessus (dans KG, hors du groupe miroir, pour que le texte se lise à l'endroit)
+   const lc=document.createElement('canvas');lc.width=256;lc.height=96;const lt=new THREE.CanvasTexture(lc);lt.colorSpace=THREE.SRGBColorSpace;
+   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:lt,transparent:true,depthTest:false}));sp.renderOrder=20;sp.position.set(MA*(1-1/K)+(8.05+MA-dx)/K,(y1+.16)/K,(ZS-.01)*(1-1/K)+dz/K);sp.scale.set(.2,.075,1);KG.add(sp);
+   window.shellyLabel=(a,b,ex)=>{const g=lc.getContext('2d');g.clearRect(0,0,256,96);g.fillStyle='rgba(20,22,28,.85)';g.beginPath();g.roundRect(4,4,248,88,22);g.fill();g.fillStyle='#fff';g.textAlign='center';g.font='600 40px system-ui,sans-serif';g.fillText(a+'  '+b,128,ex?50:60);if(ex){g.fillStyle='#f2c46a';g.font='22px system-ui,sans-serif';g.fillText('exemple',128,80);}lt.needsUpdate=true;};
+   shellyLabel('19,4 °C','47 %',true);}
+  // cruche près du mur, bec à gauche, anse à droite vers l'avant
+  {const jx=x0+1.1,jz=ZW-.09;const pr=[[0,0],[.045,0],[.06,.04],[.062,.08],[.052,.13],[.032,.18],[.03,.22],[.042,.24]].map(p=>new THREE.Vector2(p[0],p[1]));
    const jt=ctex(64,128,(g,w,h)=>{g.fillStyle='#f4f2ee';g.fillRect(0,0,w,h);const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#2f8a86');gr.addColorStop(.6,'#4fb0a6');gr.addColorStop(.78,'#cfe8e2');gr.addColorStop(.8,'#f4f2ee');g.fillStyle=gr;g.fillRect(0,0,w,h*.8);g.fillStyle='rgba(240,240,230,.5)';for(let i=0;i<60;i++)g.fillRect(rnd()*w,rnd()*h*.25,2,2);});
-   jt.flipY=false;const jm=mesh(new THREE.LatheGeometry(pr,28),std({map:jt,roughness:.25}),jx,y1,jz);jt.flipY=true;jt.needsUpdate=true;
-   const h=mesh(new THREE.TorusGeometry(.045,.008,6,18,Math.PI*1.1),std({color:'#3f9a94',roughness:.25}),jx+.06,y1+.15,jz);h.rotation.z=-Math.PI/2;
-   const sp=mesh(new THREE.ConeGeometry(.02,.04,10,1,true),std({color:'#3f9a94',roughness:.25,side:THREE.DoubleSide}),jx-.04,y1+.235,jz);sp.rotation.z=Math.PI/2.6;}
-  {const fx=x0+1.33,fz=z0+.25;const t=ctex(128,160,(g,w,h)=>{g.fillStyle='#c9a77c';g.fillRect(0,0,w,h);g.fillStyle='#111';g.fillRect(36,40,56,80);g.fillStyle='#f7f5f0';g.fillRect(40,44,48,72);g.fillStyle='#555';for(let i=0;i<6;i++)g.fillRect(62,52+i*10,4,5);for(let i=0;i<5;i++)g.fillRect(48+i*7,84,5,4);});
-   const f=box(fx-.13,y1,fz-.012,fx+.13,y1+.3,fz+.012,[bam,bam,bam,bam,bam,std({map:t,roughness:.7})]);f.rotation.x=.12;}
-  {const hs=new THREE.Shape();hs.moveTo(-.06,-.05);hs.lineTo(.06,-.05);hs.lineTo(.06,.02);hs.lineTo(0,.065);hs.lineTo(-.06,.02);hs.lineTo(-.06,-.05);
+   jt.flipY=false;mesh(new THREE.LatheGeometry(pr,28),std({map:jt,roughness:.25}),jx,y1,jz);
+   const hd=new THREE.Group();hd.position.set(jx,0,jz);hd.rotation.y=.5;MG.add(hd);const RR=ROOT;ROOT=hd;
+   const h=mesh(new THREE.TorusGeometry(.045,.008,6,18,Math.PI*1.1),std({color:'#3f9a94',roughness:.25}),.06,y1+.15,0);h.rotation.z=-Math.PI/2;
+   const sp=mesh(new THREE.ConeGeometry(.02,.04,10,1,true),std({color:'#3f9a94',roughness:.25,side:THREE.DoubleSide}),-.04,y1+.235,0);sp.rotation.z=Math.PI/2.6;ROOT=RR;}
+  // coupelle maison devant la cruche, toit vers le mur
+  {const hs=new THREE.Shape();hs.moveTo(-.055,-.05);hs.lineTo(.055,-.05);hs.lineTo(.055,.02);hs.lineTo(0,.065);hs.lineTo(-.055,.02);hs.lineTo(-.055,-.05);
    const hm=std({map:ctex(64,64,(g,w,h)=>{g.fillStyle='#6a3e22';g.fillRect(0,0,w,h);g.strokeStyle='#f2ece0';g.lineWidth=2;g.strokeRect(14,30,12,14);g.strokeRect(38,30,12,14);g.beginPath();g.moveTo(8,22);g.lineTo(32,6);g.lineTo(56,22);g.stroke();for(let x=10;x<56;x+=6){g.beginPath();g.arc(x,24,2,0,Math.PI);g.stroke();}}),roughness:.4});
-   const d=mesh(new THREE.ExtrudeGeometry(hs,{depth:.01,bevelEnabled:true,bevelThickness:.003,bevelSize:.003,bevelSegments:1}),hm,x0+1.24,y1+.004,z0+.09);d.rotation.x=-Math.PI/2;}
+   const d=mesh(new THREE.ExtrudeGeometry(hs,{depth:.01,bevelEnabled:true,bevelThickness:.003,bevelSize:.003,bevelSegments:1}),hm,x0+1.17,y1+.004,z0+.13);d.rotation.x=Math.PI/2;d.rotation.z=.35;}
+  // cadre près du bout droit, en biais (bord gauche vers l'avant), sur pied arrière
+  {const fx=x0+1.36,fz=ZW-.13;const t=ctex(128,160,(g,w,h)=>{g.fillStyle='#c9a77c';g.fillRect(0,0,w,h);g.fillStyle='#111';g.fillRect(36,40,56,80);g.fillStyle='#f7f5f0';g.fillRect(40,44,48,72);g.fillStyle='#555';for(let i=0;i<6;i++)g.fillRect(62,52+i*10,4,5);for(let i=0;i<5;i++)g.fillRect(48+i*7,84,5,4);});
+   const fg=new THREE.Group();fg.position.set(fx,y1,fz);fg.rotation.y=.4;MG.add(fg);const RR=ROOT;ROOT=fg;
+   const f=box(-.12,0,-.012,.12,.29,.012,[bam,bam,bam,bam,bam,std({map:t,roughness:.7})]);f.rotation.x=.12;const lg=box(-.01,0,.02,.01,.2,.03,bam);lg.rotation.x=-.35;ROOT=RR;}
   // fleurs séchées au sol et bougie
   {const vx=x1+.12,vz=ZS-.2;mesh(new THREE.CylinderGeometry(.06,.05,.25,16),std({color:'#5a4a3a',roughness:.7}),vx,.125,vz);for(let i=0;i<10;i++){const s=mesh(new THREE.CylinderGeometry(.004,.004,.5,4),std({color:'#9a7a4a'}),vx+(rnd()-.5)*.05,.48,vz+(rnd()-.5)*.05);s.rotation.z=(rnd()-.5)*.6;s.rotation.x=(rnd()-.5)*.4;mesh(new THREE.SphereGeometry(.02,6,5),std({color:['#d9a44a','#e8d8b0','#c97a3a'][i%3],roughness:.9}),s.position.x-Math.sin(s.rotation.z)*.24,.72,s.position.z+Math.sin(s.rotation.x)*.24);}
    mesh(new THREE.CylinderGeometry(.035,.035,.12,16),std({color:'#f1ece0',roughness:.8}),vx+.14,.06,vz+.02);}ROOT=HG;}
  // mur sud : tableau électrique encastré, double interrupteur au pied de l'escalier, radiateur vertical près de l'entrée
  const wh=std({color:'#f6f6f3',roughness:.3});
- KCUR='Q';box(9.95,.95,ZS-.012,10.35,1.65,ZS,wh);box(9.97,.97,ZS-.016,10.33,1.63,ZS-.012,std({color:'#efefec',roughness:.4}));
+ KCUR='Q';{// coffret électrique réel 35 × 65 cm, bord côté WC à 51 cm du mur des toilettes, bas à 93 cm du sol
+ const xe=10.85-.51/K,xw=10.85-.86/K,yb=.93/K,yt=yb+.65/K,f=.035/K,dm=std({color:'#f2f1ed',roughness:.3});
+ rbox(xw,yb,ZS-.012,xe,yt,ZS,.006,std({color:'#f4f3ef',roughness:.25}));box(xw+f,yb+f,ZS-.0135,xe-f,yt-f,ZS-.012,std({color:'#4a4844'}),false);
+ box(xw+f+.0025,yb+f+.0025,ZS-.017,xe-f-.0025,yt-f-.0025,ZS-.0135,dm);const ym=(yb+yt)/2-.04,dx0=xw+f+.006,ph=.042,pw=.014;
+ // loquet : plaque en D sur la porte (bord plat côté bord de porte), bouton rond cerné d'un fin cercle sombre
+ {const sh=new THREE.Shape();sh.moveTo(0,-ph/2);sh.lineTo(pw,-ph/2);sh.absarc(pw,0,ph/2,-Math.PI/2,Math.PI/2,false);sh.lineTo(0,ph/2);sh.lineTo(0,-ph/2);
+  mesh(new THREE.ExtrudeGeometry(sh,{depth:.0018,bevelEnabled:false,curveSegments:20}),dm,dx0,ym,ZS-.0188,false);
+  const kx=dx0+pw*.85;const rg=mesh(new THREE.RingGeometry(.0125,.0137,28),std({color:'#55524c'}),kx,ym,ZS-.01885,false);rg.rotation.y=Math.PI;
+  const kb=mesh(new THREE.CylinderGeometry(.0125,.0125,.0022,24),dm,kx,ym,ZS-.0195,false);kb.rotation.x=Math.PI/2;}
+ const lk=mesh(new THREE.CylinderGeometry(.007,.007,.003,14),std({color:'#b8b6b0',roughness:.4,metalness:.3}),xe-f-.05,yb+f+.06,ZS-.0185,false);lk.rotation.x=Math.PI/2;}
  box(6.16,.96,ZS-.012,6.24,1.12,ZS,wh);box(6.17,1.04,ZS-.016,6.23,1.11,ZS-.012,wh);box(6.17,.97,ZS-.016,6.23,1.035,ZS-.012,wh);box(4.93,2.02,ZS-.008,4.99,2.08,ZS,wh);mesh(new THREE.SphereGeometry(.006,8,6),std({color:'#9a9a98'}),4.96,2.05,ZS-.008);
  {const rt=ctex(330,1000,(g,w,h)=>{g.fillStyle='#f6f6f3';g.fillRect(0,0,w,h);const land=(x,y,pw,ph,a)=>{g.save();g.translate(x+pw/2,y+ph/2);g.rotate(a);g.fillStyle='#fbfbf8';g.fillRect(-pw/2-3,-ph/2-3,pw+6,ph+6);const t=rnd()*4|0;const sky=['#8ec3e8','#f2b880','#a9c8e0','#6a8fb8'][t],gr=['#5a8a4a','#c9a46a','#3f6f8a','#7a8a5a'][(rnd()*4)|0];g.fillStyle=sky;g.fillRect(-pw/2,-ph/2,pw,ph);g.fillStyle=gr;g.beginPath();g.moveTo(-pw/2,ph/2);g.lineTo(-pw/2,0);g.lineTo(-pw/6,-ph*.15);g.lineTo(pw/6,ph*.05);g.lineTo(pw/2,-ph*.1);g.lineTo(pw/2,ph/2);g.fill();if(rnd()<.5){g.fillStyle='#f5e08a';g.beginPath();g.arc(pw*.25,-ph*.25,ph*.1,0,7);g.fill();}g.restore();g.fillStyle='#222';g.beginPath();g.arc(x+pw/2,y+4,4,0,7);g.fill();};for(let r=0;r<9;r++)for(let k=0;k<4;k++){if(r>6&&k>2)continue;const pw=60+rnd()*25,ph=45+rnd()*30;land(8+k*78+rnd()*8,20+r*68+rnd()*10,pw,ph,(rnd()-.5)*.15);}g.fillStyle='#d8d4cc';g.save();g.translate(40,720);g.beginPath();g.moveTo(0,10);g.bezierCurveTo(-30,-25,-60,15,0,55);g.bezierCurveTo(60,15,30,-25,0,10);g.restore();g.fill();g.fillStyle='#c8302a';g.beginPath();g.arc(285,330,26,0,7);g.fill();g.fillStyle='#111';g.beginPath();g.arc(285,333,6,0,7);g.fill();g.save();g.translate(150,800);g.rotate(-.18);g.fillStyle='#fdfdfb';g.fillRect(-120,-35,240,80);g.strokeStyle='#8a8a90';g.lineWidth=2;g.beginPath();g.moveTo(-40,0);g.bezierCurveTo(-20,-20,0,20,30,-5);g.stroke();g.restore();});box(4.78,.1,ZS-.055,5.25,1.72,ZS-.025,[wh,wh,wh,wh,wh,std({map:rt,roughness:.5})]);}box(4.8,.08,ZS-.04,4.82,.1,ZS-.02,wh);mesh(new THREE.CylinderGeometry(.018,.018,.06,14),wh,4.81,.05,ZS-.06);
  // mur de l'entrée : porte en bois clair à bande vitrée foncée, chambranle, couronne, combiné interrupteur-prise
@@ -1117,27 +1206,68 @@ function stairFade(cam){if(!STAIRM.length)return;const d=new THREE.Vector3();cam
  {const r=mesh(new THREE.TorusGeometry(.06,.007,8,30),std({color:'#b07a6a',roughness:.6}),4.758,1.4,4.32);r.rotation.y=Math.PI/2;mesh(new THREE.CylinderGeometry(.002,.002,.16,4),std({color:'#b07a6a'}),4.756,1.54,4.32);mesh(new THREE.SphereGeometry(.012,8,6),std({color:'#8a5a4a'}),4.762,1.35,4.33);}
  box(4.75,.98,4.5,4.762,1.18,4.58,wh);
  // porte de la douche / WC côté couloir : chambranle + porte fermée avec quatre peintures d'enfant
- box(10.81,0,4.64,10.85,1.86,4.7,dw);box(10.81,0,5.5,10.85,1.86,5.56,dw);box(10.81,1.8,4.64,10.85,1.86,5.56,dw);
- box(10.86,0,4.7,10.9,1.8,5.5,dw);mesh(new THREE.CylinderGeometry(.01,.01,.12,10),kSteel,10.83,.95,4.8).rotation.z=Math.PI/2;
- {const pal=[['#2a4ab0','#1a1a1a','#e0c040'],['#d03030','#e86a2a','#c02060'],['#2a6ad0','#202020','#e8b040'],['#d02a2a','#e84a6a','#f0a030']];
-  pal.forEach((p,i)=>{const t=ctex(128,96,(g,w,h)=>{g.fillStyle='#f7f4ee';g.fillRect(0,0,w,h);for(let k=0;k<26;k++){g.fillStyle=p[k%3];g.globalAlpha=.75;g.beginPath();g.ellipse(10+rnd()*(w-20),10+rnd()*(h-20),4+rnd()*14,3+rnd()*9,rnd()*3,0,7);g.fill();}g.globalAlpha=1;});
-   box(10.84,1.55-i*.24,5.0,10.86,1.77-i*.24,5.3,[0,std({map:t,roughness:.8}),0,0,0,0].map(m=>m||std({color:'#f7f4ee'})),false);});}
+ {// cadre côté droit à 38 cm du mur du coffret ; largeur cadre 86 cm (mesure)
+  const FR=ZS-.38/K,FL=FR-.86/K,fw=.055/K,FT=2.07/K,LT=FT-.055/K,dl=std({map:ctex(256,256,(g,w,h)=>{g.fillStyle='#c9a37a';g.fillRect(0,0,w,h);for(let i=0;i<140;i++){g.strokeStyle=rnd()<.5?'rgba(150,105,60,.25)':'rgba(240,215,180,.3)';g.lineWidth=.6+rnd()*1.6;const y=rnd()*h;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(w*.3,y+(rnd()-.5)*5,w*.7,y+(rnd()-.5)*5,w,y+(rnd()-.5)*3);g.stroke();}}),roughness:.55});
+  box(10.815,0,FL,10.85,FT,FL+fw,dl);box(10.815,0,FR-fw,10.85,FT,FR,dl);box(10.815,LT,FL,10.85,FT,FR,dl);
+  const L0=FL+fw,L1=FR-fw;{const KC=KCUR;KCUR='Z';box(10.85,0,4.69,10.925,FT,FL+.005,wallM);box(10.85,0,FR-.005,10.925,FT,5.51,wallM);KCUR=KC;}box(10.835,0,L0,10.89,LT,L1,dl);
+  // poignée inox à gauche, serrure ronde dessous, deux charnières à droite
+  const hy=1.05/K;mesh(new THREE.CylinderGeometry(.03,.03,.008,20),kSteel,10.83,hy,L0+.06,false).rotation.z=Math.PI/2;
+  const hb=mesh(new THREE.CylinderGeometry(.009,.009,.13,12),kSteel,10.805,hy,L0+.115,false);hb.rotation.x=Math.PI/2;mesh(new THREE.CylinderGeometry(.009,.009,.03,10),kSteel,10.817,hy,L0+.06,false).rotation.z=Math.PI/2;
+  mesh(new THREE.CylinderGeometry(.022,.022,.006,18),kSteel,10.832,hy-.1,L0+.06,false).rotation.z=Math.PI/2;box(10.826,hy-.108,L0+.057,10.829,hy-.09,L0+.063,std({color:'#222'}),false);
+  for(const y of [.25,1.45])mesh(new THREE.CylinderGeometry(.007,.007,.09,10),std({color:'#c8a24e',metalness:.8,roughness:.3}),10.833,y,L1+.004,false);
+  // plinthes gris foncé de part et d'autre
+  const pm=std({map:slateT,color:'#fff0e0',roughness:.6,emissive:'#ffffff',emissiveMap:slateT,emissiveIntensity:.06});box(10.84,0,4.3,10.85,.065,FL,pm);box(10.84,0,FR,10.85,.065,ZS,pm);
+  // quatre peintures d'enfant (dessins originaux, sans prénom), l'une sous l'autre, un peu à droite
+  const hand=(g,x,y,sc,c,a)=>{g.save();g.translate(x,y);g.rotate(a);g.fillStyle=c;g.beginPath();g.ellipse(0,0,9*sc,11*sc,0,0,7);g.fill();for(let f=0;f<5;f++){const fa=-1.1+f*.55;g.beginPath();g.ellipse(Math.sin(fa)*14*sc,-Math.cos(fa)*14*sc-(f===0?-6*sc:0),2.6*sc,7*sc,fa,0,7);g.fill();}g.restore();};
+  const blob=(g,x,y,rx,ry,c,al)=>{g.globalAlpha=al;g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,rnd()*3,0,7);g.fill();g.globalAlpha=1;};
+  const stroke=(g,c,wd,n,w,h)=>{g.strokeStyle=c;g.lineWidth=wd;g.lineCap='round';for(let i=0;i<n;i++){g.beginPath();let x=10+rnd()*(w-20),y=10+rnd()*(h-20);g.moveTo(x,y);for(let k=0;k<3;k++){x+=(rnd()-.5)*60;y+=(rnd()-.5)*30;g.lineTo(Math.max(6,Math.min(w-6,x)),Math.max(6,Math.min(h-6,y)));}g.stroke();}};
+  const sm=(g,c,wd,pts,al=.9)=>{g.globalAlpha=al;g.strokeStyle=c;g.lineWidth=wd;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let k=1;k<pts.length;k++)g.lineTo(pts[k][0],pts[k][1]);g.stroke();g.globalAlpha=1;};
+  const P=[(g,w,h)=>{// mains bleu foncé et vert-noir, taches orange
+     for(let i=0;i<5;i++)hand(g,30+i*15,40+(i%2)*6,.55,i%2?'#3a4a2a':'#2a3a4a',(rnd()-.5)*.5);
+     blob(g,110,52,30,22,'#1f4f8a',.9);hand(g,118,58,1.2,'#1f5590',.3);hand(g,150,70,1.1,'#244e7a',-.4);blob(g,140,90,22,14,'#2b3a2e',.8);
+     blob(g,62,78,26,18,'#2a3324',.85);blob(g,78,112,38,20,'#1a4f9a',.95);hand(g,24,115,1,'#1f55a0',.2);
+     sm(g,'#ee8a2a',5,[[95,36],[120,32]]);sm(g,'#ee8a2a',6,[[70,66],[98,62]]);sm(g,'#ee8a2a',4,[[120,118],[180,114]]);sm(g,'#2a2a1a',6,[[118,120],[160,118]]);},
+   (g,w,h)=>{// mains rouges, arc rouge, jaune au milieu, main violette
+     for(let i=0;i<10;i++)sm(g,'#f0d030',4+rnd()*4,[[40+rnd()*110,50+rnd()*60],[40+rnd()*110,50+rnd()*60]],.8);
+     for(const [x,y,c,a] of [[30,30,'#c8203a',0],[58,26,'#c02448',.2],[82,32,'#b83060',.1],[104,28,'#d84050',-.2],[170,30,'#c8203a',.1],[45,75,'#d02a3a',.3],[175,68,'#6a3a7a',.1]])hand(g,x,y,1,c,a);
+     sm(g,'#d82a3a',9,[[30,55],[90,48],[130,52]]);sm(g,'#d82a3a',7,[[32,58],[30,100]]);blob(g,40,118,18,12,'#9a2050',.85);blob(g,160,118,26,12,'#d02a40',.8);blob(g,100,124,16,8,'#d03040',.7);},
+   (g,w,h)=>{// arc bleu clair, grande boucle sombre, remplissage brun, points roses
+     sm(g,'#3a9ac8',8,[[25,40],[60,24],[110,20],[160,26],[185,40]]);sm(g,'#2a6aa8',5,[[18,52],[40,50]]);
+     blob(g,108,82,62,30,'#2c2a24',.9);g.globalAlpha=.9;g.strokeStyle='#3a3a44';g.lineWidth=7;g.beginPath();g.ellipse(100,74,78,26,-.05,0,6);g.stroke();g.globalAlpha=1;
+     blob(g,80,80,10,7,'#6a3a8a',.8);blob(g,120,72,8,6,'#6a3a8a',.8);blob(g,98,90,5,4,'#e8d040',.9);
+     for(let i=0;i<24;i++){g.fillStyle='#f4b8a8';g.globalAlpha=.7;g.beginPath();g.arc(20+rnd()*170,100+rnd()*32,2+rnd()*2,0,7);g.fill();}g.globalAlpha=1;},
+   (g,w,h)=>{// boucles et traits rouge-rose, un peu de violet, vert et jaune à gauche
+     for(let i=0;i<7;i++){const x=50+rnd()*120,y=30+rnd()*70;sm(g,i%2?'#e0305a':'#c81e3c',5+rnd()*4,[[x,y],[x+20+rnd()*20,y-15+rnd()*30],[x+rnd()*40,y+20],[x-10,y+5]]);}
+     sm(g,'#e8c030',3,[[18,60],[30,90],[24,110]]);sm(g,'#5aa03a',3,[[26,64],[36,100]]);sm(g,'#5aa03a',5,[[176,60],[182,90]]);
+     sm(g,'#7a3a9a',3,[[60,22],[80,18]]);sm(g,'#7a3a9a',3,[[150,96],[170,112]]);blob(g,110,108,48,10,'#c41c3a',.75);sm(g,'#3a2a2a',4,[[30,118],[50,122]]);}];
+  const sh=.27/K,sw=.40/K,zc=(L0+L1)/2,top=LT-.04/K;
+  P.forEach((dr,i)=>{const t=ctex(200,140,(g,w,h)=>{g.fillStyle='#f8f6f0';g.fillRect(0,0,w,h);dr(g,w,h);});const y1=top-i*(sh+.004/K);
+   box(10.831,y1-sh,zc-sw/2,10.835,y1,zc+sw/2,[0,std({map:t,roughness:.85}),0,0,0,0].map(m=>m||std({color:'#f8f6f0'})),false);});}
  // mur nord : dessin orange encadré, chambranles bureau et Nora, porte de Nora fermée avec petit cadre, interrupteur, applique
  KCUR='X';
  {const t=ctex(200,160,(g,w,h)=>{g.fillStyle='#f6efe4';g.fillRect(0,0,w,h);g.strokeStyle='#d8743a';g.lineCap='round';for(let k=0;k<14;k++){g.lineWidth=2+rnd()*5;g.globalAlpha=.6;g.beginPath();const x=30+rnd()*140,y=20+rnd()*120;g.moveTo(x,y);g.bezierCurveTo(x+rnd()*60-30,y+rnd()*40-20,x+rnd()*60-30,y+rnd()*40-20,x+rnd()*80-40,y+rnd()*50-25);g.stroke();}g.globalAlpha=1;});
   box(4.95,1.25,3.9,5.45,1.67,3.915,[0,0,0,0,std({map:t,roughness:.8}),0].map(m=>m||std({color:'#5a3e2a'})));}
  for(const [a,b] of [[5.6,6.45],[6.65,7.55]]){box(a-.06,0,3.87,a,1.86,3.92,dw);box(b,0,3.87,b+.06,1.86,3.92,dw);box(a-.06,1.8,3.87,b+.06,1.86,3.92,dw);}
  
+ // porte de Nora fermée : bois clair veiné horizontal, poignée inox des deux côtés, serrure ronde
+ {const nw=std({map:ctex(256,256,(g,w,h)=>{g.fillStyle='#bf9c78';g.fillRect(0,0,w,h);for(let i=0;i<150;i++){g.strokeStyle=rnd()<.5?'rgba(140,100,62,.25)':'rgba(236,212,180,.3)';g.lineWidth=.6+rnd()*1.6;const y=rnd()*h;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(w*.3,y+(rnd()-.5)*5,w*.7,y+(rnd()-.5)*5,w,y+(rnd()-.5)*3);g.stroke();}}),roughness:.55});
+  box(6.655,0,3.878,7.545,1.8,3.912,nw);const hx=7.46;for(const z of [3.86,3.93]){mesh(new THREE.CylinderGeometry(.03,.03,.012,16),kSteel,hx,.92,z,false).rotation.x=Math.PI/2;const h=mesh(new THREE.CylinderGeometry(.008,.008,.11,10),kSteel,hx-.05,.92,z+(z>3.9?.02:-.02),false);h.rotation.z=Math.PI/2;mesh(new THREE.CylinderGeometry(.018,.018,.01,14),kSteel,hx,.83,z,false).rotation.x=Math.PI/2;}}
  box(6.52,.96,3.9,6.58,1.06,3.912,wh);box(6.525,.97,3.912,6.575,1.05,3.915,wh);
  {const ap=std({color:'#f4f4f2',roughness:.4,emissive:'#fff1d8',emissiveIntensity:.15});box(7.02,1.92,3.9,7.18,1.99,3.97,ap);
   for(const [y,s] of [[2.0,1],[1.91,-1]]){const c=mesh(new THREE.ConeGeometry(.12,.35,20,1,true),new THREE.MeshBasicMaterial({color:'#fff1d0',transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide}),7.1,y+s*.17,3.93,false);if(s<0)c.rotation.x=Math.PI;}}
  KCUR=null;
  // murs au-dessus des portes (linteaux)
- KCUR='X';box(5.6,1.86,3.8,6.45,HC,3.9,wallM);box(6.65,1.86,3.8,7.55,HC,3.9,wallM);KCUR='Z';box(4.4,1.86,4.75,4.75,HC,5.6,wallM);box(10.85,1.86,4.7,10.95,HC,5.5,wallM);KCUR=null;
- // guirlande de boules en papier plissé près de l'entrée
- {const pm=std({color:'#f6f1e6',roughness:.9,emissive:'#fff0d0',emissiveIntensity:.15});const pts=[];
-  const gm=std({color:'#d9b46a',roughness:.5,metalness:.3});for(let i=0;i<9;i++){const t=i/8,x=5.85+t*.8,z=4.95+t*.1,y=2.05-Math.sin(t*Math.PI)*.3-(i%2)*.06;pts.push(new THREE.Vector3(x,y+.06,z));const b=mesh(new THREE.SphereGeometry(.04,10,8),i%3===1?gm:pm,x,y,z,false);b.scale.set(1,1.15,1);}
-  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),40,.0015,4),std({color:'#cfcac0'}),0,0,0,false);}
+ KCUR='X';box(5.6,1.86,3.8,6.45,HC,3.9,wallM);box(6.65,1.86,3.8,7.55,HC,3.9,wallM);KCUR='Z';box(4.4,1.86,4.75,4.75,HC,5.6,wallM);box(10.85,2.07/K,4.7,10.925,HC,5.5,wallM);KCUR=null;
+ // détecteur de fumée Shelly Plus Smoke : sous la 2e poutre depuis le fond du couloir, au milieu du passage
+ {const bm=std({color:'#d6ad78',roughness:.75});STAIRM.push(bm);box(8.43,HC-.2,3.9,8.57,HC,5.0,bm,false);
+  const fx=8.5,fz=4.4,fy=HC-.2,wm=std({color:'#f4f3ef',roughness:.45});
+  mesh(new THREE.CylinderGeometry(.065,.07,.035,32),wm,fx,fy-.018,fz,false);mesh(new THREE.CylinderGeometry(.05,.065,.012,32),wm,fx,fy-.041,fz,false);
+  for(let i=0;i<12;i++){const a=i/12*Math.PI*2;box(fx+Math.cos(a)*.062-.004,fy-.03,fz+Math.sin(a)*.062-.004,fx+Math.cos(a)*.062+.004,fy-.012,fz+Math.sin(a)*.062+.004,std({color:'#cfcdc6'}),false);}
+  window.smokeLedM=std({color:'#202020',emissive:'#30d060',emissiveIntensity:1.2});window.smokeObj=mesh(new THREE.CylinderGeometry(.008,.008,.004,12),smokeLedM,fx+.025,fy-.048,fz,false);
+  const lc=document.createElement('canvas');lc.width=256;lc.height=96;const lt=new THREE.CanvasTexture(lc);lt.colorSpace=THREE.SRGBColorSpace;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:lt,transparent:true,depthTest:false}));sp.renderOrder=20;sp.position.set(fx,fy-.2,fz);sp.scale.set(.32,.12,1);KG.add(sp);window.smokeSprite=sp;
+  window.smokeLabel=(alarm,txt,ex)=>{const g=lc.getContext('2d');g.clearRect(0,0,256,96);g.fillStyle=alarm?'rgba(200,30,30,.95)':'rgba(20,22,28,.85)';g.beginPath();g.roundRect(4,4,248,88,22);g.fill();g.fillStyle='#fff';g.textAlign='center';g.font=(alarm?'700 40px':'600 32px')+' system-ui,sans-serif';g.fillText(txt,128,ex?48:60);if(ex){g.fillStyle='#f2c46a';g.font='22px system-ui,sans-serif';g.fillText('exemple',128,80);}lt.needsUpdate=true;};
+  smokeLabel(false,'Aucune fumée',true);}
  ROOT=R0;}
 // reflets doux sur l'inox et le blanc brillant de la cuisine (le jour surtout)
 const KREF=[kWhite,kSteel,kGrip,...kEnvM];KREF.forEach(m=>{m.envMap=KENV;m.needsUpdate=true;});
@@ -1168,7 +1298,7 @@ addK('switch.lustre',12.1,PBELL-.2,2.76,2.6,9,[0,1,2,3,4].flatMap(i=>[[12.85-i*.
 addK('switch.spots',11.45,1.9,.8,1.8,6,[[11.0,2.03,.7,.5,.6],[11.9,2.03,.7,.5,.6]],[spotM],[.3,.9]);
 for(const [id,ent,name,[x,z]] of D.dev){if(ent.startsWith('cover'))continue;if(id==='lustre'||id==='spots')continue;const ceil=id==='lustre'||id==='spots';addLight(ent,x,ceil?1.15:.7,z,ceil?3.2:2.0,ceil?10:8,false);}
 {const L=LIGHTS.find(l=>l.ent==='light.sejour_iris_tv');if(L){L.mats.push(irisTvM);L.em=[.15,.9];}}
-{const L=LIGHTS.find(l=>l.ent==='light.sejour_iris_coin');if(L){L.mats.push(irisCoinM);L.em=[.15,.9];{const P=L.objs[0];P.position.set(13.99*K,.13*K,5.74*K);P.castShadow=true;P.shadow.mapSize.set(512,512);P.shadow.bias=-.003;P.shadow.radius=2;P.shadow.camera.near=.05;}}}
+{const L=LIGHTS.find(l=>l.ent==='light.sejour_iris_coin');if(L){L.mats.push(irisCoinM);L.em=[.15,.9];{const P=L.objs[0];P.position.set((13.99-.478/K)*K,.13*K,5.74*K);P.castShadow=true;P.shadow.mapSize.set(512,512);P.shadow.bias=-.003;P.shadow.radius=2;P.shadow.camera.near=.05;}}}
 {const L=LIGHTS.find(l=>l.ent==='light.sejour_abat_jour');if(L){L.mats.push(lampShadeM);L.em=[.2,1.0];L.objs[0].position.set(19.615*K,.85*K,5.63*K);}}
 // TV Samsung : l'écran s'allume avec la vraie TV, lueur bleutée la nuit
 {const TVE='media_player.tv_samsung_led65_ue60h7000';const p=new THREE.PointLight(0x8fb0ff,.6*K2,3.5*K,2);p.position.set(18.79*K,.95*K,1.15*K);S.add(p);LIGHTS.push({ent:TVE,on:false,objs:[p],mats:[tvScrM],em:[.35,.4]});}
@@ -1230,6 +1360,10 @@ function size(){const w=innerWidth,h=innerHeight;r.setSize(w,h,false);cam.aspect
 addEventListener('resize',size);size();place();
 // ?vue=nora : cadrage sur la chambre de Nora (même angle que la page Nora 3D)
 if(new URLSearchParams(location.search).get('vue')==='nora'){const tx=6.65*K+1.4*K,tz=.6*K+1.6*K,a=68*Math.PI/180,e=40*Math.PI/180,d=12.5*K;ctl.target.set(tx,.8*K,tz);cam.position.set(tx+d*Math.cos(e)*Math.sin(a),.8*K+d*Math.sin(e),tz+d*Math.cos(e)*Math.cos(a));ctl.update();need=true;}
+// ?vue=bureau (ou maquette « Bureau en 3D ») : seulement le bureau, le reste de la maison est coupé
+if(window.SOLO_BUREAU||new URLSearchParams(location.search).get('vue')==='bureau'){const m=.16,x0=4.75*K-m,x1=6.45*K+m,z0=.35*K-m,z1=3.8*K+m;
+ r.clippingPlanes=[new THREE.Plane(new THREE.Vector3(1,0,0),-x0),new THREE.Plane(new THREE.Vector3(-1,0,0),x1),new THREE.Plane(new THREE.Vector3(0,0,1),-z0),new THREE.Plane(new THREE.Vector3(0,0,-1),z1)];
+ const tx=(x0+x1)/2,tz=(z0+z1)/2,a=62*Math.PI/180,e=56*Math.PI/180,d=8.2;ctl.target.set(tx,.7,tz);cam.position.set(tx+d*Math.cos(e)*Math.sin(a),.7+d*Math.sin(e),tz+d*Math.cos(e)*Math.cos(a));ctl.minDistance=.35;ctl.maxDistance=14;ctl.update();need=true;}
 // double-tap / double-clic : plein écran
 function grand(){
  if(IS_GRAND)return;
@@ -1277,9 +1411,34 @@ const wp=o=>{o.updateWorldMatrix(true,false);return o.getWorldPosition(new THREE
 const ROOMBA='vacuum.roomba';
 function roLeds(){const x=hass()?.states[ROOMBA];if(!x){roombaLedM.emissiveIntensity=0;return;}const s=x.state;roombaLedM.emissive.set(s==='error'?'#ff3030':s==='cleaning'||s==='returning'?'#40b0ff':'#30d060');roombaLedM.emissiveIntensity=['unavailable','unknown'].includes(s)?0:1.4;need=true;}
 function roBulle(cx,cy){const x=hass()?.states[ROOMBA];if(!x){bulle(cx,cy,['Roomba','Pas relié à Home Assistant ici']);return;}const E={docked:'Sur sa base',cleaning:'En nettoyage',returning:'Retour à la base',paused:'En pause',idle:'À l\'arrêt',error:'Erreur',unavailable:'Indisponible',unknown:'Inconnu'};const a=x.attributes||{};bulle(cx,cy,['Roomba',E[x.state]||x.state,...(a.battery_level!=null?['Batterie '+a.battery_level+' %']:[])]);}
-function TAPS(){return [...LIGHTS.map(L=>[L.objs[0].position,()=>toggle([L.ent])]),...(gwLed?[[wp(gwLed),(x,y)=>gwBulle(x,y)],[wp(mdLed),(x,y)=>mdBulle(x,y)],[wp(ipLed),(x,y)=>ipBulle(x,y)]]:[]),...(roombaLed?[[wp(roombaLed),(x,y)=>roBulle(x,y)]]:[])];}
+// sonde Shelly H&T (meuble du couloir) et tablette Lenovo : vraies valeurs si Home Assistant est là, sinon exemple
+const SH='sensor.shellyht_799efa_',TAB='lenovo_tab_m10_hd_';
+const frc=v=>String(v).replace('.',',');
+function shVals(){const h=hass(),g=k=>h?.states[SH+k]?.state,T=g('temperature'),H=g('humidite'),ok=v=>v!==undefined&&!['unavailable','unknown'].includes(v);
+ return ok(T)?{t:frc((+T).toFixed(1))+' °C',hu:ok(H)?Math.round(+H)+' %':'—',b:g('batterie'),ex:false}:{t:'19,4 °C',hu:'47 %',b:null,ex:true};}
+let shLast='';function shSync(){if(typeof shellyLabel!=='function')return;const v=shVals(),k=v.t+v.hu+v.ex;if(k!==shLast){shLast=k;shellyLabel(v.t,v.hu,v.ex);need=true;}}
+function shBulle(cx,cy){const v=shVals();bulle(cx,cy,['Sonde Shelly (couloir)',`Température ${v.t}`,`Humidité ${v.hu}`,...(v.b&&!isNaN(+v.b)?[`Batterie ${Math.round(+v.b)} %`]:[]),...(v.ex?['Valeurs d\'exemple : pas reliée à Home Assistant ici']:[])]);}
+let tabLast='';function tabSync(){if(typeof tabDraw!=='function')return;const h=hass(),e=h?.states['switch.'+TAB+'ecran'],on=!e||e.state!=='off',d=new Date(),txt=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'),k=on+txt;
+ if(k!==tabLast){tabLast=k;tabDraw(on,txt);tabScrM.emissiveIntensity=on?.55:0;need=true;}}
+function tabBulle(cx,cy){const h=hass(),g=k=>h?.states[k];if(!h||!g('sensor.'+TAB+'batterie')){bulle(cx,cy,['Tablette Lenovo','Batterie 80 % · branchée · écran allumé','Valeurs d\'exemple : pas reliée à Home Assistant ici']);return;}
+ const b=g('sensor.'+TAB+'batterie')?.state,p=g('binary_sensor.'+TAB+'branche')?.state,e=g('switch.'+TAB+'ecran')?.state,tb=g('sensor.'+TAB+'temperature_de_la_batterie')?.state;
+ bulle(cx,cy,['Tablette Lenovo',`Batterie ${isNaN(+b)?b:Math.round(+b)+' %'}`,p==='on'?'Branchée':p==='off'?'Débranchée':'Charge inconnue',e==='on'?'Écran allumé':e==='off'?'Écran éteint':'Écran inconnu',...(tb&&!isNaN(+tb)?[`Batterie à ${frc((+tb).toFixed(0))} °C`]:[])]);}
+// détecteur de fumée du couloir : vert si rien, rouge clignotant et étiquette rouge s'il y a de la fumée
+const SMK='binary_sensor.shellyplussmoke_d48afc43eb94_fumee',SMB=['sensor.shellyplussmoke_d48afc43eb94_batterie','sensor.shellyplussmoke_d48afc43eb94_battery'];
+function smVals(){const h=hass(),e=h?.states[SMK];if(!e)return{s:'off',b:'90',ex:true};const b=SMB.map(k=>h.states[k]?.state).find(v=>v!==undefined&&!isNaN(+v));return{s:e.state,b,ex:false};}
+let smLast='';function smSync(){if(typeof smokeLabel!=='function')return;const v=smVals(),al=v.s==='on',bad=['unavailable','unknown'].includes(v.s),blink=al&&(Date.now()/500|0)%2;
+ smokeLedM.emissive.set(al?'#ff2020':bad?'#e0a040':'#30d060');smokeLedM.emissiveIntensity=al?(blink?3:.4):1.2;smokeSprite.scale.set(al?.5:.32,al?.19:.12,1);
+ const k=v.s+v.ex;if(k!==smLast){smLast=k;smokeLabel(al,al?'FUMÉE !':bad?'Indisponible':'Aucune fumée',v.ex);}need=true;}
+function smBulle(cx,cy){const v=smVals();bulle(cx,cy,['Détecteur de fumée (couloir)',v.s==='on'?'⚠ FUMÉE DÉTECTÉE':v.s==='off'?'Aucune fumée':'Indisponible',...(v.b!==undefined&&!isNaN(+v.b)?[`Batterie ${Math.round(+v.b)} %`]:[]),...(v.ex?['Valeurs d\'exemple : pas relié à Home Assistant ici']:[])]);}
+// brosse à dents Sonicare de Nora : détail au toucher
+const SON='sonicare_hx6340_557c';
+function soBulle(cx,cy){const h=hass(),g=k=>h?.states[k]?.state;if(!h||g('sensor.'+SON+'_batterie')===undefined){bulle(cx,cy,['Brosse à dents de Nora','En charge · batterie 85 %','Valeurs d\'exemple : pas reliée à Home Assistant ici']);return;}
+ const b=g('sensor.'+SON+'_batterie'),br=g('binary_sensor.'+SON+'_brossage'),ch=g('binary_sensor.'+SON+'_en_charge'),ls=g('sensor.'+SON+'_derniere_seance'),d=g('sensor.'+SON+'_duree_de_la_derniere_seance');
+ const t=ls&&!isNaN(Date.parse(ls))?new Date(ls).toLocaleString('fr-CH',{weekday:'short',hour:'2-digit',minute:'2-digit'}):null;
+ bulle(cx,cy,['Brosse à dents de Nora',br==='on'?'Brossage en cours':ch==='on'?'En charge':'Au repos',...(isNaN(+b)?[]:[`Batterie ${Math.round(+b)} %`]),...(t?[`Dernier brossage : ${t}${d&&!isNaN(+d)?' · '+Math.round(+d)+' s':''}`]:[])]);}
+function TAPS(){return [...(typeof soniObj!=='undefined'?[[wp(soniObj),(x,y)=>soBulle(x,y)]]:[]),...(typeof smokeObj!=='undefined'?[[wp(smokeObj),(x,y)=>smBulle(x,y)]]:[]),...(typeof shellyObj!=='undefined'?[[wp(shellyObj),(x,y)=>shBulle(x,y)],[wp(tabObj),(x,y)=>tabBulle(x,y)]]:[]),...LIGHTS.map(L=>[L.objs[0].position,()=>toggle([L.ent])]),...(gwLed?[[wp(gwLed),(x,y)=>gwBulle(x,y)],[wp(mdLed),(x,y)=>mdBulle(x,y)],[wp(ipLed),(x,y)=>ipBulle(x,y)]]:[]),...(roombaLed?[[wp(roombaLed),(x,y)=>roBulle(x,y)]]:[])];}
 setInterval(()=>{if(drawClock())need=true;},1000);
-setInterval(sync,1000);apply();sync();document.getElementById('load').remove();
+setInterval(()=>{sync();shSync();tabSync();},1000);setInterval(smSync,500);shSync();tabSync();smSync();apply();sync();document.getElementById('load').remove();
 (function loop(){requestAnimationFrame(loop);const moved=ctl.update();if(moved||need||st.T){wallsFor(cam);r.render(S,cam);need=false;}})();
 }
 </script></body></html>
