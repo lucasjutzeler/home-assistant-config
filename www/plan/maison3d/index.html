@@ -1671,7 +1671,7 @@ const sansAcc=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 function pcInfo(h){const E=h.entities||{},D=h.devices||{},S=h.states,nm=id=>sansAcc((S[id].attributes?.friendly_name||'')+' '+id.split('.')[1].replace(/_/g,' '));
  const caps=Object.keys(S).filter(i=>i.startsWith('sensor.'));
  const ancre=caps.find(i=>/hass\.?agent/i.test(D[E[i]?.device_id]?.manufacturer||''))||caps.find(i=>(!E[i]?.platform||E[i].platform==='mqtt')&&(/etat de la session|session ?state/.test(nm(i))));if(!ancre)return null;
- const dev=E[ancre]?.device_id,pre=ancre.replace(/_?(etat_de_la_session|session_?state)$/,'_'),L=caps.filter(i=>dev?E[i]?.device_id===dev:pre!==ancre&&i.startsWith(pre)).map(i=>({i,n:nm(i),s:S[i].state,a:S[i].attributes||{},ok:!['unavailable','unknown',''].includes(S[i].state)}));
+ const dev=E[ancre]?.device_id,pre=ancre.replace(/_?(etat_?de_?la_?session|session_?state)$/,'_'),L=caps.filter(i=>dev?E[i]?.device_id===dev:pre!==ancre&&i.startsWith(pre)).map(i=>({i,n:nm(i),s:S[i].state,a:S[i].attributes||{},ok:!['unavailable','unknown',''].includes(S[i].state)}));
  const g=re=>L.find(l=>l.ok&&re.test(l.n)),num=(l,mx=100)=>l&&!isNaN(+l.s)&&+l.s>=0&&+l.s<=mx?+l.s:null,se=g(/etat de la session|session ?state/),po=g(/powerline|alimentation/),cs=g(/charge status/),bo=g(/dernier demarrage|last ?boot/);
  const at=(a,re)=>{const k=Object.keys(a).find(k=>re.test(k.replace(/[_ ]/g,'')));const v=k===undefined?NaN:parseFloat(String(a[k]).replace(',','.'));return isNaN(v)?null:v;};
  const disques=L.filter(l=>l.ok&&/(^|[ _])[a-z]$/.test(l.i.split('.')[1].replace(/_/g,' '))).map(l=>{const tot=at(l.a,/^total(size|space)(mb)?$/i),lib=at(l.a,/^(available|free)(space|size)?(mb)?$/i);let p=at(l.a,/^used(space)?perc/i);if(p===null&&tot&&lib!==null)p=(1-lib/tot)*100;const go=v=>v>=1048576?frc((v/1048576).toFixed(2))+' To':Math.round(v/1024)+' Go';
@@ -1683,7 +1683,7 @@ function nasRendu(d,{ligne,note,petit}){const ET={normal:'Normal',warning:'Atten
  if(!d)return note('Aucun Synology trouvé dans Home Assistant. Il faut ajouter l\'intégration « Synology DSM ».');if(!d.ok)return note('Le serveur ne répond pas.');
  petit('En marche'+jours(d.depuis),d.dsm);
   if(d.cpu!==null)ligne('Processeur',Math.round(d.cpu)+' %',d.cpu);if(d.ram!==null)ligne('Mémoire',Math.round(d.ram)+' %',d.ram);
-  for(const v of d.vols){if(v.p!==null)ligne(v.nom,Math.round(v.p)+' %',v.p);if(v.u||v.s)petit(v.u&&v.t?`${v.u} sur ${v.t}`:v.u,v.s&&et(v.s));}
+  for(const v of d.vols){if(v.p!==null)ligne(v.nom,Math.round(v.p)+' %',v.p);if(v.u||v.s)petit(v.u&&v.t?`${v.u} sur ${v.t}`:v.u&&v.u+' utilisés',v.s&&et(v.s));}
   if(d.temp!==null)ligne('Température',Math.round(d.temp)+' °C');for(const q of d.disques)ligne(q.nom,[q.t!==null&&Math.round(q.t)+' °C',q.s&&et(q.s)].filter(Boolean).join(' · '));
   if(d.down)ligne('Réception',d.down);if(d.up)ligne('Envoi',d.up);if(d.sec!==null)ligne('Sécurité',d.sec?'Tout va bien':'À vérifier');if(d.maj)note('Mise à jour DSM : '+d.maj);
 }
@@ -1697,7 +1697,7 @@ function pcRendu(d,{ligne,note,petit}){if(!d)return note('Portable introuvable d
 // imprimante Canon noire : intégration IPP (le capteur d'état porte toujours state_reason). S'il y a plusieurs imprimantes, on ne prend que la Canon.
 const encreNom=n=>/pgbk/i.test(n)?'Noir texte (PGBK)':/black|\bbk\b/i.test(n)?'Noir photo (BK)'.replace(/ photo \(BK\)/,/bk/i.test(n)?'$&':''):/gr[ae]y/i.test(n)?'Gris':/yellow/i.test(n)?'Jaune':/colou?r/i.test(n)?'Couleur':n;
 function impInfo(h){const E=h.entities||{},D=h.devices||{},S=h.states,A=Object.keys(S).filter(i=>i.startsWith('sensor.')&&(E[i]?.platform?E[i].platform==='ipp'&&(E[i].translation_key?E[i].translation_key==='printer':!S[i].attributes?.marker_type&&!S[i].attributes?.unit_of_measurement&&S[i].attributes?.device_class!=='timestamp'):'state_reason'in(S[i].attributes||{})&&'command_set'in S[i].attributes));
- const fab=i=>[D[E[i]?.device_id]?.manufacturer,D[E[i]?.device_id]?.name,S[i].attributes?.friendly_name,S[i].attributes?.info].filter(Boolean).join(' '),c=A.filter(i=>/canon/i.test(fab(i))),a=c[0]||(A.length===1&&!D[E[A[0]]?.device_id]?.manufacturer?A[0]:null);if(!a)return null;
+ const fab=i=>[D[E[i]?.device_id]?.manufacturer,D[E[i]?.device_id]?.name,S[i].attributes?.friendly_name,S[i].attributes?.info].filter(Boolean).join(' '),c=A.filter(i=>/canon/i.test(fab(i))),a=c.find(i=>/canon/i.test(i+' '+(S[i].attributes?.friendly_name||'')))||c[0]||(A.length===1&&!D[E[A[0]]?.device_id]?.manufacturer?A[0]:null);if(!a)return null;
  const x=S[a],dev=E[a]?.device_id,nomA=x.attributes?.friendly_name||'',L=Object.keys(S).filter(i=>i!==a&&i.startsWith('sensor.')&&(dev?E[i]?.device_id===dev:i.startsWith(a+'_')));
  const encres=L.filter(i=>(S[i].attributes?.unit_of_measurement==='%'||S[i].attributes?.marker_type||E[i]?.translation_key==='marker')).map(i=>{const t=S[i].attributes,n=t.friendly_name||i;const p=parseFloat(S[i].state);return{nom:encreNom((nomA&&n.startsWith(nomA)?n.slice(nomA.length):n).trim()||n),p:isNaN(p)?null:p,bas:+t.marker_low_level||10};});
  const pg=L.find(i=>['pages_completed','impressions_completed'].includes(E[i]?.translation_key)&&!isNaN(parseFloat(S[i].state)));
